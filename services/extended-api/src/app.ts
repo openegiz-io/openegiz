@@ -1,4 +1,4 @@
-import express, { Express } from 'express';
+import express, { Express, NextFunction, Request, Response } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { router } from './router';
 import { config } from './config';
@@ -32,6 +32,12 @@ export const createApp = (): Express => {
 
     // routes (/api/v1/* and legacy /api/*)
     router(app);
+
+    // JSON error handler for unhandled route/middleware errors
+    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+        const status = typeof err?.status === 'number' ? err.status : 500;
+        res.status(status).json({ error: err?.message || 'Internal server error' });
+    });
 
     return app;
 };

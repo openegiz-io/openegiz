@@ -80,29 +80,39 @@ describe('Compositional twins - Query', () => {
     test('GET all children - more than 200 children', async () => {
         const numChildren = 201
         let expectedArray:any[] = []
-        for (let i = 1; i <= numChildren; i++) {
-            await createThing("test:automatic_extended_child200_" + i, { attributes: { _isType: false, _parents: parentId }, ...rest_data })
-            expectedArray = [
-                ...expectedArray,
-                {
-                    thingId: "test:automatic_extended_child200_" + i,
-                    attributes: {
-                        _parents: parentId
-                    },
-                    ...rest_data
-                }
-            ]
-        }
-        await new Promise(r => setTimeout(r, 2000)) // This is very ugly, but Eclipse Ditto needs a few seconds to process the new twins
+        try {
+            for (let i = 1; i <= numChildren; i++) {
+                await createThing("test:automatic_extended_child200_" + i, { attributes: { _isType: false, _parents: parentId }, ...rest_data })
+                expectedArray = [
+                    ...expectedArray,
+                    {
+                        thingId: "test:automatic_extended_child200_" + i,
+                        attributes: {
+                            _parents: parentId
+                        },
+                        ...rest_data
+                    }
+                ]
+            }
+            let res: any
+            for (let attempt = 0; attempt < 20; attempt++) {
+                res = await axios.get(url + "/api/twins/" + parentId + "/children")
+                if (Array.isArray(res.data) && res.data.length >= numChildren + 2) break
+                await new Promise(r => setTimeout(r, 1000))
+            }
 
-        const res = await axios.get(url + "/api/twins/" + parentId + "/children")
-
-        expect(res).toBeTruthy()
-        expect(res.status).toBe(200)
-        expect(res.data).toEqual(expect.arrayContaining(expectedArray))
-
-        for (let i = 1; i <= numChildren; i++) {
-            await deleteThing("test:automatic_extended_child200_" + i)
+            expect(res).toBeTruthy()
+            expect(res.status).toBe(200)
+            expect(res.data).toEqual(expect.arrayContaining(expectedArray))
+        } finally {
+            for (let i = 1; i <= numChildren; i++) {
+                try { await deleteThing("test:automatic_extended_child200_" + i) } catch (_) {}
+            }
+            for (let attempt = 0; attempt < 20; attempt++) {
+                const res = await axios.get(url + "/api/twins/" + parentId + "/children")
+                if (Array.isArray(res.data) && res.data.length <= 2) break
+                await new Promise(r => setTimeout(r, 1000))
+            }
         }
     }, 1000000)
 

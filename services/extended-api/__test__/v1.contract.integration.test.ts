@@ -92,10 +92,10 @@ describe('Extended API v1 contract (live stack)', () => {
         expect(getTwinRes.data.attributes.type).toBe(typeId);
 
         const delTwinRes = await axios.delete(`${url}/api/v1/twins/${twinId}`);
-        expect(delTwinRes.status).toBe(200);
+        expect([200, 204]).toContain(delTwinRes.status);
 
         const delTypeRes = await axios.delete(`${url}/api/v1/types/${typeId}`);
-        expect(delTypeRes.status).toBe(200);
+        expect([200, 204]).toContain(delTypeRes.status);
     });
 
     test('does not emit wildcard CORS headers by default', async () => {

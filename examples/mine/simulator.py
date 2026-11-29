@@ -254,6 +254,7 @@ def main():
                     f"{NAMESPACE}:{name}",
                     features,
                     plain_json=not args.ditto_protocol,
+                    dry_run=args.dry_run,
                 )
                 if args.dry_run:
                     print(f"{topic} {payload}")

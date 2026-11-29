@@ -126,6 +126,7 @@ class TelemetryPublisher:
         plain_json: bool = True,
         qos: int = 0,
         wait: bool = False,
+        dry_run: bool = False,
     ) -> tuple[str, str]:
         """Publish Telemetry for `thing_id`.
 
@@ -141,10 +142,16 @@ class TelemetryPublisher:
             topic = f"telemetry/{thing_id}"
             payload = json.dumps(build_ditto_modify_envelope(thing_id, features))
 
-        if self._client is not None:
-            info = self._client.publish(topic, payload, qos=qos)
-            if wait:
-                info.wait_for_publish(timeout=5)
+        if dry_run:
+            return topic, payload
+        if self._client is None:
+            raise RuntimeError("TelemetryPublisher is not connected; call connect() first or pass dry_run=True")
+
+        info = self._client.publish(topic, payload, qos=qos)
+        if getattr(info, "rc", 0) != 0:
+            raise ConnectionError(f"MQTT publish to {topic} failed with rc={info.rc}")
+        if wait:
+            info.wait_for_publish(timeout=5)
         return topic, payload
 
     def close(self) -> None:

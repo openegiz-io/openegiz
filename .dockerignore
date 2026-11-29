@@ -12,3 +12,11 @@
 !packaging/grafana-plugins/
 !packaging/grafana-plugins/**
 !openegiz_logo_dark.svg
+!sdk/
+!sdk/python/
+!sdk/python/**
+!examples/
+!examples/mine/
+!examples/mine/**
+!examples/opcua/
+!examples/opcua/**

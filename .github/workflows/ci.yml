@@ -71,6 +71,11 @@ jobs:
         run: make smoke
       - name: Start Example Mine on the Production Profile
         run: make example-mine
+      - name: Verify OPC UA / Telegraf industrial gateway on Production Profile
+        run: |
+          make example-opcua
+          make verify-opcua-gateway
+          make example-opcua-stop
       - name: Verify Twin and Telemetry persistence across Production Profile restart
         run: bash scripts/compose-smoke.sh --restart
       - name: Verify optional MQTTS listener (port 8883)

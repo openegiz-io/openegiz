@@ -153,3 +153,15 @@ export const executeDELETE = async (path: string = ""): Promise<RequestResponse>
 export const executePOST_DEVOPS = async (path: string = "", data: any = {}): Promise<RequestResponse> => {
     return await executeRequestWithData(Method.POST, tokenDevops, path, data)
 }
+
+export const executeGET_DEVOPS = async (path: string = ""): Promise<RequestResponse> => {
+    return await executeRequestWithoutData(Method.GET, tokenDevops, pathAPI + path)
+}
+
+export const executePOSTTextPlain_DEVOPS = async (path: string = "", data: any): Promise<RequestResponse> => {
+    return await executeRequestWithData(Method.POST, tokenDevops, pathAPI + path, data, "text/plain")
+}
+
+export const executeDELETE_DEVOPS = async (path: string = ""): Promise<RequestResponse> => {
+    return await executeRequestWithoutData(Method.DELETE, tokenDevops, pathAPI + path)
+}

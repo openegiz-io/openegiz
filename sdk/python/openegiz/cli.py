@@ -126,7 +126,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             pub = TelemetryPublisher(cfg)
             if args.dry_run:
-                topic, payload = pub.publish(args.thing_id, features, plain_json=not args.ditto_protocol)
+                topic, payload = pub.publish(
+                    args.thing_id,
+                    features,
+                    plain_json=not args.ditto_protocol,
+                    dry_run=True,
+                )
                 print(f"{topic} {payload}")
                 return 0
             with pub:

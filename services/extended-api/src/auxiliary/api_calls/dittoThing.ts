@@ -54,10 +54,12 @@ const getNameInThingId = (thingId: string): string => {
  * @returns True if the thing exists, false otherwise. If the request fails, returns the full response.
  */
 const checkThingExists = async (thingId: string): Promise<boolean | RequestResponse> => {
-    const response = await executeGET(countThingWithId(thingId))
+    // Use the strongly consistent Things API instead of the eventually consistent search index.
+    const response = await executeGET('/things/' + encodeURIComponent(thingId) + '?fields=thingId')
     if (statusIsCorrect(response.status)) {
-        const num = Number(response.message)
-        return num > 0
+        return true
+    } else if (response.status === 404) {
+        return false
     } else {
         return response
     }

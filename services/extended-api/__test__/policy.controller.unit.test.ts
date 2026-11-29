@@ -121,11 +121,18 @@ describe('OpenAPI v1 and health endpoints', () => {
         expect(res.body.status).toBe('ok');
     });
 
-    it('serves OpenAPI 3.0.3 spec at /api/v1/openapi.json', async () => {
+    it('serves OpenAPI 3.0.3 spec at /api/v1/openapi.json in sync with docs/openapi-v1.json and package.json', async () => {
+        const fs = require('fs');
+        const path = require('path');
+        const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'package.json'), 'utf8'));
+        const checkedIn = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'docs', 'openapi-v1.json'), 'utf8'));
+
         const app = createApp();
         const res = await request(app).get('/api/v1/openapi.json');
         expect(res.status).toBe(200);
         expect(res.body.openapi).toBe('3.0.3');
+        expect(res.body.info.version).toBe(pkg.version);
+        expect(res.body).toEqual(checkedIn);
         expect(res.body.paths['/twins']).toBeDefined();
         expect(res.body.paths['/types']).toBeDefined();
         expect(res.body.paths['/policies']).toBeDefined();

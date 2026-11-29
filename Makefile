@@ -20,12 +20,14 @@ MQTTS_ACTIVE  := $(if $(filter true,$(MQTTS_ENABLED)),yes,$(if $(filter false,$(
 # `make clean` forgets it.
 MINE_MARKER    := deploy/compose/.example-mine
 MINE_COMPOSE   := examples/mine/compose.yml
+OPCUA_MARKER   := deploy/compose/.example-opcua
 GATEWAY_COMPOSE := deploy/compose/docker-compose.gateway.yml
 OPCUA_COMPOSE  := examples/opcua/compose.yml
 COMPOSE_PROD_BASE   := $(COMPOSE_BASE) -f $(PROD_COMPOSE)$(if $(MQTTS_ACTIVE), -f $(MQTTS_COMPOSE))
 COMPOSE_ACTIVE_BASE := $(if $(wildcard $(PROD_MARKER)),$(COMPOSE_PROD_BASE),$(COMPOSE_BASE))
-COMPOSE_DEV         := $(COMPOSE_BASE)$(if $(wildcard $(MINE_MARKER)), -f $(MINE_COMPOSE))
-COMPOSE_PROD        := $(COMPOSE_PROD_BASE)$(if $(wildcard $(MINE_MARKER)), -f $(MINE_COMPOSE))
+COMPOSE_EXAMPLES    := $(if $(wildcard $(MINE_MARKER)), -f $(MINE_COMPOSE))$(if $(wildcard $(OPCUA_MARKER)), -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE))
+COMPOSE_DEV         := $(COMPOSE_BASE)$(COMPOSE_EXAMPLES)
+COMPOSE_PROD        := $(COMPOSE_PROD_BASE)$(COMPOSE_EXAMPLES)
 COMPOSE             := $(if $(wildcard $(PROD_MARKER)),$(COMPOSE_PROD),$(COMPOSE_DEV))
 
 ## Start the Dev Profile with Docker Compose (first run: generates credentials)
@@ -85,6 +87,7 @@ example-mine-stop:
 ## Run the simulated OPC UA + Telegraf industrial gateway Reference Example
 example-opcua: $(if $(wildcard $(PROD_MARKER)),up-prod,up)
 	$(COMPOSE_ACTIVE_BASE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) up -d --build --wait --wait-timeout 300
+	@touch $(OPCUA_MARKER)
 	@echo "OPC UA Reference Example running: org.openegiz.opcua:pump-01 -> Telegraf -> Ditto -> InfluxDB"
 
 ## Stop the simulated OPC UA server and Telegraf gateway (twins and data stay)
@@ -98,7 +101,7 @@ verify-opcua-gateway:
 ## Stop the platform and DELETE all its data and credentials
 clean:
 	docker compose -p openegiz down -v --remove-orphans
-	rm -f deploy/compose/.env $(MINE_MARKER) $(PROD_MARKER)
+	rm -f deploy/compose/.env $(MINE_MARKER) $(OPCUA_MARKER) $(PROD_MARKER)
 
 # ---------------------------------------------------------------------------
 # Helm v3 deployment (Kubernetes): charts/openegiz

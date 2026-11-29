@@ -104,11 +104,19 @@ class TestOpenEgizSdk(unittest.TestCase):
 
     def test_telemetry_publisher_dry_payload(self) -> None:
         pub = TelemetryPublisher(MqttConfig(host="localhost", port=1883))
-        topic, payload = pub.publish("org.openegiz:pump-01", {"temperature": 42.5}, plain_json=True)
+        with self.assertRaises(RuntimeError):
+            pub.publish("org.openegiz:pump-01", {"temperature": 42.5}, plain_json=True)
+
+        topic, payload = pub.publish("org.openegiz:pump-01", {"temperature": 42.5}, plain_json=True, dry_run=True)
         self.assertEqual(topic, "devices/org.openegiz/pump-01/telemetry")
         self.assertEqual(json.loads(payload), {"temperature": 42.5})
 
-        legacy_topic, legacy_payload = pub.publish("org.openegiz:pump-01", {"temperature": 42.5}, plain_json=False)
+        legacy_topic, legacy_payload = pub.publish(
+            "org.openegiz:pump-01",
+            {"temperature": 42.5},
+            plain_json=False,
+            dry_run=True,
+        )
         self.assertEqual(legacy_topic, "telemetry/org.openegiz:pump-01")
         self.assertEqual(json.loads(legacy_payload)["path"], "/features")
 
