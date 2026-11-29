@@ -1,0 +1,14 @@
+{
+  "app": {
+    "language": {
+      "auto": "Auto (Grafana language)",
+      "label": "Interface language"
+    },
+    "nav": {
+      "connections": "Connections",
+      "policies": "Policies",
+      "twins": "Twins",
+      "types": "Twin Types"
+    }
+  }
+}
