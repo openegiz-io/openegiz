@@ -12,12 +12,32 @@
 # and the final busybox runtime stage builds natively for linux/amd64 and
 # linux/arm64 (`docker buildx build --platform linux/amd64,linux/arm64`).
 
-FROM --platform=$BUILDPLATFORM docker.io/library/node:22-alpine AS builder
+FROM --platform=$BUILDPLATFORM docker.io/library/node:22.23.5-alpine AS builder
 WORKDIR /src
 COPY plugins/grafana-app/package.json plugins/grafana-app/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY plugins/grafana-app/ ./
-RUN npm run typecheck && npm run build
+RUN npm run typecheck && npm run build && node -e ' \
+  const fs = require("node:fs"), crypto = require("node:crypto"), path = require("node:path"); \
+  const dist = path.resolve("dist"); \
+  const meta = JSON.parse(fs.readFileSync(path.join(dist, "plugin.json"), "utf8")); \
+  if (meta.id !== "ertis-opentwins-app" || meta.name !== "OpenEgiz" || meta.info?.author?.name !== "ERTIS") process.exit(1); \
+  if (!fs.readFileSync(path.join(dist, "LICENSE"), "utf8").includes("Apache License")) process.exit(1); \
+  for (const svg of ["img/logo-mark.svg", "img/logo.svg", "img/logo-light.svg", "img/default-twin.svg"]) { \
+    if (fs.readFileSync(path.join(dist, svg), "utf8").toLowerCase().includes("<text")) process.exit(1); \
+  } \
+  const mod = fs.readFileSync(path.join(dist, "module.js"), "utf8"); \
+  const chunks = fs.readdirSync(dist).filter((f) => /^\d+\.js$/.test(f)); \
+  const m = mod.match(/sriHashes=\{([\s\S]*?)\}/); \
+  if (chunks.length && !m) process.exit(1); \
+  if (m) { \
+    const pinned = Object.fromEntries([...m[1].matchAll(/(\d+):"(sha256-[A-Za-z0-9+/=]+)"/g)].map((x) => [x[1] + ".js", x[2]])); \
+    for (const c of chunks) { \
+      const actual = "sha256-" + crypto.createHash("sha256").update(fs.readFileSync(path.join(dist, c))).digest("base64"); \
+      if (pinned[c] !== actual) process.exit(1); \
+    } \
+  } \
+  console.log("dist bundle verified inside image build");'
 
 FROM docker.io/library/busybox:1.38
 LABEL org.opencontainers.image.title="openegiz-grafana-plugins" \

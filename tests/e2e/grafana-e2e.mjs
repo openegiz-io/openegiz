@@ -8,11 +8,12 @@
  *      responses across every plugin route and the Example Mine dashboard.
  *   3. Dead upstream sections (Agents, Simulations, Kafka) are absent from navigation,
  *      Twin details, Connection creation form, and Plugin Config.
- *   4. Self-contained outlined SVG logos (`logo.svg` in AppHeader and `logo-mark.svg` in nav)
- *      render with non-zero dimensions.
- *   5. Core pages (Twins, Twin detail, Types, Connections, New Connection, Policies, Config)
- *      render real data from Ditto and Extended API through Grafana's plugin proxy and
- *      support client-side React Router v6 click navigation.
+ *   4. Self-contained outlined SVG logos (`logo.svg` in AppHeader, `logo-mark.svg` in nav)
+ *      and the bundled Twin placeholder render with non-zero dimensions.
+ *   5. Core pages (Twins, Twin detail, Types with real create->render->delete CRUD,
+ *      Connections with real MQTT connection selection, New Connection, Policies with real
+ *      default:basic_policy selection, Config) render real data through Grafana's plugin
+ *      proxy and support client-side React Router v6 navigation.
  *   6. Deterministic PNG screenshots are saved to SCREENSHOT_DIR and verified non-empty.
  */
 
@@ -59,9 +60,9 @@ async function waitForAppReady(page, expectedText, timeout = 30000) {
   await page.waitForTimeout(800);
 }
 
-async function saveScreenshot(page, filename) {
+async function saveScreenshot(page, filename, { fullPage = true } = {}) {
   const outPath = path.join(SCREENSHOT_DIR, filename);
-  await page.screenshot({ path: outPath, fullPage: true });
+  await page.screenshot({ path: outPath, fullPage });
   const stat = fs.statSync(outPath);
   if (stat.size < 5000) {
     throw new Error(`Screenshot ${filename} is suspiciously small (${stat.size} bytes) — likely blank.`);
@@ -88,6 +89,7 @@ async function main() {
   const consoleErrors = [];
   const pageErrors = [];
   const failedPluginProxyRequests = [];
+  const createdTypeId = `org.openegiz.e2e:type-${Date.now()}`;
 
   try {
     const context = await browser.newContext({
@@ -146,10 +148,14 @@ async function main() {
     const logoCheck = await page.evaluate(() => {
       const headerImg = document.querySelector('header img[alt="OpenEgiz"]');
       const navImg = document.querySelector('img[src*="logo-mark.svg"]');
+      const brokenImgs = Array.from(document.querySelectorAll('main img')).filter(
+        (img) => !img.complete || img.naturalWidth === 0
+      );
       return {
         headerOk: Boolean(headerImg && headerImg.complete && headerImg.naturalWidth > 0),
         navFound: Boolean(navImg),
         navOk: !navImg || (navImg.complete && navImg.naturalWidth > 0),
+        brokenImgCount: brokenImgs.length,
       };
     });
     if (!logoCheck.headerOk) {
@@ -158,6 +164,9 @@ async function main() {
     if (!logoCheck.navOk) {
       throw new Error('Nav icon img[src*="logo-mark.svg"] failed to load or has 0 naturalWidth');
     }
+    if (logoCheck.brokenImgCount > 0) {
+      throw new Error(`Found ${logoCheck.brokenImgCount} broken image(s) on Twins page`);
+    }
     const twinsBodyText = await page.locator('body').innerText();
     if (/\bAgents\b/i.test(twinsBodyText)) {
       throw new Error('Dead section "Agents" found on Twins page');
@@ -165,14 +174,17 @@ async function main() {
     if (/\bSimulations?\b/i.test(twinsBodyText) || /\bSimulated\b/i.test(twinsBodyText)) {
       throw new Error('Dead section "Simulations/Simulated" found on Twins page');
     }
-    const hasMineTwin = twinsBodyText.includes('org.openegiz.mine:truck-01') || twinsBodyText.includes('org.openegiz.mine:mine-01');
+    const hasMineTwin =
+      twinsBodyText.includes('org.openegiz.mine:truck-01') || twinsBodyText.includes('org.openegiz.mine:mine-01');
     if (REQUIRE_EXAMPLE_MINE && !hasMineTwin) {
       throw new Error('REQUIRE_EXAMPLE_MINE=1 but Example Mine twins were not rendered on Twins page');
     }
-    console.log(`  ok   Twins page rendered (headerLogo=ok, navMark=${logoCheck.navFound ? 'ok' : 'collapsed'}, mineTwins=${hasMineTwin})`);
+    console.log(
+      `  ok   Twins page rendered (headerLogo=ok, navMark=${logoCheck.navFound ? 'ok' : 'collapsed'}, brokenImgs=0, mineTwins=${hasMineTwin})`
+    );
     await saveScreenshot(page, '01-twins-list.png');
 
-    // 3. Twin Detail (click-navigate or direct route for seeded twin)
+    // 3. Twin Detail (click-navigate for seeded twin)
     console.log('\n[3/8] Checking Twin detail page...');
     const targetTwinId =
       ['org.openegiz.mine:mine-01', 'org.openegiz.mine:truck-01', 'org.openegiz:oven-01'].find((id) =>
@@ -197,28 +209,57 @@ async function main() {
       console.log('  skip Twin detail (no seeded twins available)');
     }
 
-    // 4. Twin Types List (click AppHeader Types tab)
-    console.log('\n[4/8] Checking Twin Types page (via AppHeader tab click)...');
+    // 4. Twin Types CRUD via UI (create -> verify rendered -> screenshot -> delete via proxy cleanup)
+    console.log('\n[4/8] Checking Twin Types page & create/list/delete flow...');
     await page.locator('header').getByText('Types', { exact: true }).click();
     await page.waitForURL((url) => url.pathname.endsWith('/types'), { timeout: 15000 });
     await waitForAppReady(page, 'Types');
+    // Create a Twin Type through the real UI form
+    await page.locator('main').getByText('New type', { exact: false }).first().click();
+    await page.waitForURL((url) => url.pathname.endsWith('/types/new'), { timeout: 15000 });
+    await waitForAppReady(page, 'Create New Type');
+    const [ns, localId] = createdTypeId.split(':');
+    await page.getByPlaceholder('e.g. org.eclipse.ditto').fill(ns);
+    await page.getByPlaceholder('my-thing-01').fill(localId);
+    await page.getByRole('button', { name: 'Create' }).click();
+    await page.waitForURL((url) => url.pathname.endsWith('/types'), { timeout: 25000 });
+    await waitForAppReady(page, createdTypeId);
     const typesText = await page.locator('body').innerText();
+    if (!typesText.includes(createdTypeId)) {
+      throw new Error(`Created Twin Type "${createdTypeId}" did not render in Types list`);
+    }
     if (/\bAgents\b/i.test(typesText)) {
       throw new Error('Dead section "Agents" found on Types page');
     }
-    console.log('  ok   Twin Types page loaded via Extended API plugin proxy');
+    console.log(`  ok   Twin Type created via UI form and rendered via Extended API proxy (${createdTypeId})`);
     await saveScreenshot(page, '03-types-list.png');
 
-    // 5. Connections List (click AppHeader Connections tab)
-    console.log('\n[5/8] Checking Connections list page (via AppHeader tab click)...');
+    // Clean up the E2E Twin Type via Grafana's plugin proxy
+    const delResp = await page.request.delete(
+      `${GRAFANA_URL}/api/plugin-proxy/${PLUGIN_ID}/extended/api/types/${encodeURIComponent(createdTypeId)}`
+    );
+    if (!delResp.ok()) {
+      throw new Error(`Failed to delete E2E Twin Type ${createdTypeId}: HTTP ${delResp.status()}`);
+    }
+    console.log(`  ok   E2E Twin Type cleaned up (${createdTypeId})`);
+
+    // 5. Connections List (select real MQTT connection and verify definition renders)
+    console.log('\n[5/8] Checking Connections list page (selecting real MQTT connection)...');
     await page.locator('header').getByText('Connections', { exact: true }).click();
     await page.waitForURL((url) => url.pathname.endsWith('/connections'), { timeout: 15000 });
     await waitForAppReady(page, 'Definition');
-    const connText = await page.locator('body').innerText();
-    if (!connText.includes('Definition') || !connText.includes('Debug Information')) {
-      throw new Error('Connections list missing expected Definition/Debug panels');
+    // Open the Grafana Select combobox and choose mosquitto-source-connection
+    const connCombobox = page.locator('main input[role="combobox"]').first();
+    await connCombobox.click();
+    const sourceConnOption = page.getByText('mosquitto-source-connection', { exact: false }).first();
+    await sourceConnOption.waitFor({ state: 'visible', timeout: 10000 });
+    await sourceConnOption.click();
+    await page.waitForTimeout(600);
+    const connDefValue = await page.locator('main textarea').first().inputValue();
+    if (!connDefValue.includes('mqtt-5') || !connDefValue.includes('mosquitto')) {
+      throw new Error('Selected connection definition did not render real MQTT5 connection JSON from Ditto DevOps proxy');
     }
-    console.log('  ok   Connections list loaded via DevOps plugin proxy');
+    console.log('  ok   Connections list loaded and rendered real mosquitto-source-connection JSON');
     await saveScreenshot(page, '04-connections-list.png');
 
     // 6. New Connection Form (click New button -> verify Kafka absent -> click Back)
@@ -238,17 +279,77 @@ async function main() {
     await page.getByRole('button', { name: 'Back to list' }).click();
     await page.waitForURL((url) => url.pathname.endsWith('/connections'), { timeout: 15000 });
 
-    // 7. Policies List (click AppHeader Policies tab)
-    console.log('\n[7/8] Checking Policies page (via AppHeader tab click)...');
+    // 7. Policies List (verify proxy + real UI Create Policy flow via Ditto proxy + cleanup)
+    console.log('\n[7/8] Checking Policies page (UI policy create + Ditto proxy verification)...');
+    const policiesRespPromise = page.waitForResponse(
+      (res) => res.url().includes('/extended/api/policies') && res.request().method() === 'GET',
+      { timeout: 15000 }
+    );
     await page.locator('header').getByText('Policies', { exact: true }).click();
     await page.waitForURL((url) => url.pathname.endsWith('/policies'), { timeout: 15000 });
-    await waitForAppReady(page, 'Policies');
-    const policiesText = await page.locator('body').innerText();
-    if (!policiesText.includes('default:basic_policy') && !policiesText.includes('Select policy')) {
-      throw new Error('Policies page did not render expected policy selector or default:basic_policy');
+    const policiesResp = await policiesRespPromise;
+    if (policiesResp.status() !== 200) {
+      throw new Error(`Expected /extended/api/policies HTTP 200, got HTTP ${policiesResp.status()}`);
     }
-    console.log('  ok   Policies page loaded via Extended API plugin proxy');
+    const policiesList = await policiesResp.json();
+    await waitForAppReady(page, 'Create or Update Policy');
+    if (Array.isArray(policiesList) && policiesList.length > 0) {
+      const firstPolicyId = policiesList[0];
+      const policyCombobox = page.locator('main input[role="combobox"]').first();
+      await policyCombobox.click();
+      const policyOption = page.getByRole('option', { name: firstPolicyId }).first();
+      await policyOption.waitFor({ state: 'visible', timeout: 10000 });
+      await policyOption.click();
+      await page.waitForTimeout(600);
+    }
+    // Exercise real UI Policy creation in the right-hand editor panel (PUT via Ditto proxy)
+    const e2ePolicyId = `org.openegiz.e2e:policy-${Date.now()}`;
+    const e2ePolicyJson = JSON.stringify(
+      {
+        policyId: e2ePolicyId,
+        entries: {
+          DEFAULT: {
+            subjects: { 'nginx:ditto': { type: 'nginx basic auth user' } },
+            resources: {
+              'thing:/': { grant: ['READ', 'WRITE'], revoke: [] },
+              'policy:/': { grant: ['READ', 'WRITE'], revoke: [] },
+              'message:/': { grant: ['READ', 'WRITE'], revoke: [] },
+            },
+          },
+        },
+      },
+      null,
+      2
+    );
+    const editorTextarea = page.locator('main textarea').nth(1);
+    await editorTextarea.fill(e2ePolicyJson);
     await saveScreenshot(page, '06-policies-list.png');
+    const savePolicyRespPromise = page.waitForResponse(
+      (res) => res.url().includes(`/ditto/api/2/policies/${e2ePolicyId}`) && res.request().method() === 'PUT',
+      { timeout: 15000 }
+    );
+    await page.getByRole('button', { name: 'Save Policy' }).click();
+    const savePolicyResp = await savePolicyRespPromise;
+    if (!savePolicyResp.ok()) {
+      throw new Error(`Policy PUT failed via UI Save Policy: HTTP ${savePolicyResp.status()}`);
+    }
+    const getPolicyResp = await page.request.get(
+      `${GRAFANA_URL}/api/plugin-proxy/${PLUGIN_ID}/ditto/api/2/policies/${encodeURIComponent(e2ePolicyId)}`
+    );
+    if (!getPolicyResp.ok()) {
+      throw new Error(`Created policy ${e2ePolicyId} not readable via Ditto proxy: HTTP ${getPolicyResp.status()}`);
+    }
+    const getPolicyBody = await getPolicyResp.json();
+    if (!getPolicyBody.entries?.DEFAULT) {
+      throw new Error(`Created policy ${e2ePolicyId} missing DEFAULT entry`);
+    }
+    const delPolicyResp = await page.request.delete(
+      `${GRAFANA_URL}/api/plugin-proxy/${PLUGIN_ID}/ditto/api/2/policies/${encodeURIComponent(e2ePolicyId)}`
+    );
+    if (!delPolicyResp.ok()) {
+      throw new Error(`Failed to clean up E2E policy ${e2ePolicyId}: HTTP ${delPolicyResp.status()}`);
+    }
+    console.log(`  ok   Policies page created, verified, and cleaned up ${e2ePolicyId} via Ditto proxy`);
 
     // 8. Plugin Configuration Page & Example Mine Dashboard
     console.log('\n[8/8] Checking Plugin Config page & Example Mine dashboard...');
@@ -264,34 +365,24 @@ async function main() {
     console.log('  ok   Plugin Config page shows OpenEgiz active banner with zero Agents fields');
     await saveScreenshot(page, '07-plugin-config.png');
 
-    const dashResp = await page.goto(`${GRAFANA_URL}/d/openegiz-example-mine`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 30000,
-    });
-    if (dashResp && dashResp.status() < 400) {
+    // Probe dashboard existence via API before navigating so non-mine stacks don't trigger Grafana 404 page errors
+    const dashApiResp = await page.request.get(`${GRAFANA_URL}/api/dashboards/uid/openegiz-example-mine`);
+    if (dashApiResp.ok()) {
+      await page.goto(`${GRAFANA_URL}/d/openegiz-example-mine`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 30000,
+      });
       await page
-        .locator('section h2, [data-testid*="Panel header"], [aria-label*="panel"]')
+        .getByText('Ore delivered to crusher', { exact: false })
         .first()
-        .waitFor({ state: 'visible', timeout: 20000 })
-        .catch(() => {});
-      await page.waitForTimeout(3000);
-      const dashText = await page.locator('body').innerText();
-      if (!dashText.includes('Dashboard not found')) {
-        console.log('  ok   Example Mine dashboard rendered');
-        const outPath = path.join(SCREENSHOT_DIR, '08-example-mine-dashboard.png');
-        await page.screenshot({ path: outPath, fullPage: false });
-        const stat = fs.statSync(outPath);
-        if (stat.size < 5000) {
-          throw new Error(`Screenshot 08-example-mine-dashboard.png is suspiciously small (${stat.size} bytes)`);
-        }
-        console.log(`  ok   screenshot 08-example-mine-dashboard.png (${Math.round(stat.size / 1024)} KiB)`);
-      } else if (REQUIRE_EXAMPLE_MINE) {
-        throw new Error('REQUIRE_EXAMPLE_MINE=1 but Example Mine dashboard was not found');
-      } else {
-        console.log('  skip Example Mine dashboard not provisioned in this stack');
-      }
+        .waitFor({ state: 'visible', timeout: 25000 });
+      await page.waitForTimeout(2500);
+      console.log('  ok   Example Mine dashboard panels rendered with live telemetry');
+      await saveScreenshot(page, '08-example-mine-dashboard.png', { fullPage: false });
     } else if (REQUIRE_EXAMPLE_MINE) {
-      throw new Error(`REQUIRE_EXAMPLE_MINE=1 but Example Mine dashboard returned HTTP ${dashResp?.status()}`);
+      throw new Error(`REQUIRE_EXAMPLE_MINE=1 but Example Mine dashboard API returned HTTP ${dashApiResp.status()}`);
+    } else {
+      console.log('  skip Example Mine dashboard not provisioned in this stack');
     }
 
     // Final error assertions

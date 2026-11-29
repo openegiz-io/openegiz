@@ -11,11 +11,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint --cache .",
     "lint:fix": "npm run lint -- --fix && prettier --write --list-different .",
-    "e2e": "playwright test",
-    "server": "docker compose up --build",
-    "sign": "npx --yes @grafana/sign-plugin@latest"
+    "server": "docker compose up --build"
   },
-  "author": "Grafana Labs",
+  "author": "OpenEgiz contributors; derived from ERTIS Research Group OpenTwins",
   "license": "Apache-2.0",
   "devDependencies": {
     "@grafana/eslint-config": "^9.0.0",

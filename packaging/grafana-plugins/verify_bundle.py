@@ -67,7 +67,7 @@ def check_source_app(root: Path) -> list[str]:
     else:
         out.append("    ertis-opentwins-app: Apache-2.0 LICENSE present")
 
-    for svg_rel in ("img/logo-mark.svg", "img/logo.svg", "img/logo-light.svg"):
+    for svg_rel in ("img/logo-mark.svg", "img/logo.svg", "img/logo-light.svg", "img/default-twin.svg"):
         svg_path = dist / svg_rel
         if not svg_path.is_file():
             out.append(f"!! ertis-opentwins-app: missing {svg_rel}")
@@ -83,22 +83,27 @@ def check_source_app(root: Path) -> list[str]:
         out.append("!! ertis-opentwins-app: dist/module.js missing")
         return out
 
+    root_chunks = {
+        int(m.group(1)): p
+        for p in dist.iterdir()
+        if p.is_file() and (m := CHUNK_NAME.match(p.name))
+    }
+
     module = module_path.read_bytes()
     block = SRI_BLOCK.search(module)
     if block is None:
-        out.append("    ertis-opentwins-app: no sriHashes block (single-chunk plugin)")
+        if root_chunks:
+            out.append(
+                f"!! ertis-opentwins-app: numeric chunk(s) {sorted(root_chunks)} shipped without sriHashes block"
+            )
+        else:
+            out.append("    ertis-opentwins-app: no sriHashes block (single-chunk plugin)")
         return out
 
     pinned = {int(cid): digest.decode() for cid, digest in SRI_ENTRY.findall(block.group(1))}
     if not pinned:
         out.append("!! ertis-opentwins-app: sriHashes block parses to no entries")
         return out
-
-    root_chunks = {
-        int(m.group(1)): p
-        for p in dist.iterdir()
-        if p.is_file() and (m := CHUNK_NAME.match(p.name))
-    }
 
     for cid, want in sorted(pinned.items()):
         if cid not in root_chunks:

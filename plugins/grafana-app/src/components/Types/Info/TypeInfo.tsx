@@ -29,7 +29,10 @@ enum Sections {
 export function TypeInfo({ path, id, meta, section }: Parameters) {
     const navigate = useNavigate();
 
-    const [selected, setSelectedState] = useState<string>(section || Sections.information);
+    const resolveSection = (raw?: string): Sections =>
+        raw && Object.values(Sections).includes(raw as Sections) ? (raw as Sections) : Sections.information;
+
+    const [selected, setSelectedState] = useState<string>(() => resolveSection(section));
     const [typeInfo, setTypeInfo] = useState<IDittoThing>({ thingId: "", policyId: "" });
 
     const getTypeInfoData = () => {
@@ -45,13 +48,10 @@ export function TypeInfo({ path, id, meta, section }: Parameters) {
 
     // --- Efectos ---
 
-    // 1. Sincronizar prop 'section' con estado interno (Navegación del browser)
     useEffect(() => {
-        if (section && section !== selected) {
-            setSelectedState(section)
-        } else if (!section && selected !== Sections.information) {
-             // Si la URL es /types/123 (sin sección), volver a info por defecto
-            setSelectedState(Sections.information);
+        const next = resolveSection(section);
+        if (next !== selected) {
+            setSelectedState(next);
         }
     }, [section])
 

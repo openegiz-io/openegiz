@@ -26,16 +26,18 @@ enum Sections {
 export function TwinInfo({ path, id, section }: Parameters) {
   const navigate = useNavigate();
 
-  const [selected, setSelectedState] = useState<string>(section || Sections.information);
+  const resolveSection = (raw?: string): Sections =>
+    raw && Object.values(Sections).includes(raw as Sections) ? (raw as Sections) : Sections.information;
+
+  const [selected, setSelectedState] = useState<string>(() => resolveSection(section));
   const [twinInfo, setTwinInfo] = useState<IDittoThing>({ thingId: '', policyId: '' });
 
   const absolutePath = `${PLUGIN_BASE_URL}/${path}`;
 
   useEffect(() => {
-    if (section && section !== selected) {
-      setSelectedState(section);
-    } else if (!section && selected !== Sections.information) {
-      setSelectedState(Sections.information);
+    const next = resolveSection(section);
+    if (next !== selected) {
+      setSelectedState(next);
     }
   }, [section]);
 

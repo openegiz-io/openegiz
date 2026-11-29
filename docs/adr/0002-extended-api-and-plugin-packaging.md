@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (partially superseded by ADR-0005)
 ---
 
 # First-party packaging of Extended API and Grafana Plugin Bundle

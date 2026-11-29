@@ -2,7 +2,7 @@
 import { AppEvents, SelectableValue, GrafanaTheme2 } from '@grafana/data'
 import { getAppEvents } from '@grafana/runtime'
 import { css } from '@emotion/css'
-import { Button, Form, FormAPI, RadioButtonGroup, Spinner, useStyles2 } from '@grafana/ui'
+import { Alert, Button, Form, FormAPI, RadioButtonGroup, Spinner, useStyles2 } from '@grafana/ui'
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -31,8 +31,9 @@ export function ConnectionForm({ path, existingConnectionId }: Parameters) {
     const [isSaving, setIsSaving] = useState(false)
     const [selectedProtocol, setSelectedProtocol] = useState<SelectableValue<Protocols>>(ProtocolOptions[0])
     const [jsonOtherConnection, setJsonOtherConnection] = useState<any>(defaultOtherConnection)
-    const [isLoading, setIsLoading] = useState(false)
-    const [isEditMode, setIsEditMode] = useState(!!existingConnectionId)
+    const [isLoading, setIsLoading] = useState(Boolean(existingConnectionId))
+    const [loadError, setLoadError] = useState<string | undefined>()
+    const [isEditMode, setIsEditMode] = useState(Boolean(existingConnectionId))
 
     const { currentConnection, setCurrentConnection, handlers } = useConnectionForm(initConnectionData)
 
@@ -50,29 +51,47 @@ export function ConnectionForm({ path, existingConnectionId }: Parameters) {
     }, [])
 
     useEffect(() => {
-        if (existingConnectionId) {
-            logger.info(`[ConnectionForm] Edit mode enabled. Loading ID: ${existingConnectionId}`)
+        let cancelled = false;
+        setLoadError(undefined);
+        setCurrentConnection(initConnectionData);
+        setJsonOtherConnection(defaultOtherConnection);
+        setSelectedProtocol(ProtocolOptions[0]);
+        setIsEditMode(Boolean(existingConnectionId));
 
-            setIsLoading(true)
-            setIsEditMode(true)
-
-            getConnectionByIdService(existingConnectionId)
-                .then(apiData => {
-                    const protocol = apiData.connectionType === 'mqtt-5' ? Protocols.MQTT5 : Protocols.OTHERS;
-                    if (protocol === Protocols.OTHERS) {
-                        setCurrentConnection({ ...initConnectionData, id: existingConnectionId });
-                        setJsonOtherConnection({ ...apiData, id: undefined })
-                    } else {
-                        const formData = transformApiDataToFormState(apiData);
-                        setCurrentConnection(formData);
-                    }
-                    setSelectedProtocol({ label: protocol, value: protocol });
-                })
-                .catch(e => {
-                    appEvents.publish({ type: AppEvents.alertError.name, payload: ["Failed to load connection data: " + e.message] });
-                })
-                .finally(() => setIsLoading(false))
+        if (!existingConnectionId) {
+            setIsLoading(false);
+            return;
         }
+
+        logger.info(`[ConnectionForm] Edit mode enabled. Loading ID: ${existingConnectionId}`)
+        setIsLoading(true)
+
+        getConnectionByIdService(existingConnectionId)
+            .then(apiData => {
+                if (cancelled) { return; }
+                const protocol = apiData.connectionType === 'mqtt-5' ? Protocols.MQTT5 : Protocols.OTHERS;
+                if (protocol === Protocols.OTHERS) {
+                    setCurrentConnection({ ...initConnectionData, id: existingConnectionId });
+                    setJsonOtherConnection({ ...apiData, id: undefined })
+                } else {
+                    const formData = transformApiDataToFormState(apiData);
+                    setCurrentConnection(formData);
+                }
+                setSelectedProtocol({ label: protocol, value: protocol });
+            })
+            .catch(e => {
+                if (cancelled) { return; }
+                const msg = "Failed to load connection data: " + e.message;
+                setLoadError(msg);
+                appEvents.publish({ type: AppEvents.alertError.name, payload: [msg] });
+            })
+            .finally(() => {
+                if (!cancelled) { setIsLoading(false); }
+            })
+
+        return () => {
+            cancelled = true;
+        };
     }, [existingConnectionId])
 
 
@@ -136,6 +155,21 @@ export function ConnectionForm({ path, existingConnectionId }: Parameters) {
 
     if (isLoading) {
         return <div style={{ display: 'flex', justifyContent: 'center', padding: 50 }}><Spinner size={20} /></div>
+    }
+
+    if (existingConnectionId && loadError) {
+        return (
+            <div className={styles.centeredWrapper}>
+                <div className={styles.formPanel}>
+                    <Alert title="Error loading connection">{loadError}</Alert>
+                    <div>
+                        <Button variant="secondary" fill="outline" icon="arrow-left" onClick={goBackToList}>
+                            Back to list
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        );
     }
 
     const buttonText = isSaving

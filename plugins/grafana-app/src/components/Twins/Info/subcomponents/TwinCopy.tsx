@@ -47,8 +47,8 @@ const useTwinCopy = (sourceId: string) => {
         }
     };
 
-    const goBackToList = () => {
-        navigate(`${PLUGIN_BASE_URL}/twins/${sourceId}`);
+    const goBackToList = (replace = false) => {
+        navigate(`${PLUGIN_BASE_URL}/twins/${sourceId}`, { replace });
     };
 
     return {
@@ -69,7 +69,7 @@ export function TwinCopy({ id }: TwinCopyProps) {
         checkIsEditor().then((res) => {
             if (!res) {
                 logger.warn("[Auth] User lacks permissions. Redirecting.");
-                goBackToList()
+                goBackToList(true);
             }
         })
     }, [])
@@ -84,7 +84,7 @@ export function TwinCopy({ id }: TwinCopyProps) {
                         <h2>Duplicate Twin</h2>
                         <p className={styles.subHeader}>{descriptionDuplicate}</p>
                     </div>
-                    <Button variant="secondary" fill="outline" icon="arrow-left" onClick={goBackToList}>
+                    <Button variant="secondary" fill="outline" icon="arrow-left" onClick={() => goBackToList()}>
                         Back
                     </Button>
                 </div>
