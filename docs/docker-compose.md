@@ -108,7 +108,7 @@ The provider must issue JWT access tokens with `sub`, `exp` and a `groups` array
 
 ### Policies
 
-The init job replaces `default:basic_policy` with a group-based template and adds the line templates `openegiz.lines:line-1` and `openegiz.lines:line-2` (`deploy/compose/init/oidc/`). Ditto knows each user as `oidc:user:<sub>` plus `oidc:group:<group>` for every group in the token, so grant Policy entries to group subjects such as `oidc:group:line-1-engineers`. Twins you create with one of these Policy IDs follow the IdP group membership.
+On the first OIDC start, the init job replaces the shared-mode `default:basic_policy` with a group-based template and creates the line templates `openegiz.lines:line-1` and `openegiz.lines:line-2` (`deploy/compose/init/oidc/`). Later runs keep these Policies as they are, so your edits survive restarts and upgrades. Switching back to Shared-Credential Auth Mode restores the shared `default:basic_policy`. Ditto knows each user as `oidc:user:<sub>` plus `oidc:group:<group>` for every group in the token, so grant Policy entries to group subjects such as `oidc:group:line-1-engineers`. Twins you create with one of these Policy IDs follow the IdP group membership.
 
 Switching back to Shared-Credential Auth Mode deletes the Identity Proxy datasource from Grafana again.
 
