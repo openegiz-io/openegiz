@@ -35,7 +35,9 @@ datasources:
 {{- $oidc := .Values.oidc -}}
 {{- $appData := dict "dittoURL" $dittoUrl "extendedURL" $extendedUrl "dittoUsername" "ditto" "dittoDevopsUsername" "devops" -}}
 {{- $appSecrets := dict "dittoPassword" "$DITTO_PASSWORD" "dittoBasicAuth" "$DITTO_BASIC_AUTH" "dittoDevopsPassword" "$DITTO_DEVOPS_PASSWORD" "dittoDevopsBasicAuth" "$DITTO_DEVOPS_BASIC_AUTH" -}}
-{{- $identityYaml := "" -}}
+{{- /* Shared-Credential Auth Mode deletes an Identity Proxy left over from an
+earlier OIDC install, so its stored devops password does not linger. */ -}}
+{{- $identityYaml := toYaml (dict "apiVersion" 1 "deleteDatasources" (list (dict "name" "OpenEgiz Identity Proxy" "orgId" 1))) -}}
 {{- if $oidc.enabled -}}
   {{- $_ := set $appData "authMode" "oidc" -}}
   {{- $_ := set $appData "identityDatasourceUid" "openegiz-identity" -}}
@@ -224,12 +226,10 @@ spec:
               mountPath: /etc/grafana/provisioning/datasources/influxdb.yaml
               subPath: datasource-influxdb.yaml
               readOnly: true
-            {{- if $oidc.enabled }}
             - name: config
               mountPath: /etc/grafana/provisioning/datasources/identity.yaml
               subPath: datasource-identity.yaml
               readOnly: true
-            {{- end }}
             - name: config
               mountPath: /etc/grafana/provisioning/plugins/openegiz-app.yaml
               subPath: plugin-openegiz-app.yaml

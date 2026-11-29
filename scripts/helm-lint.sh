@@ -63,7 +63,12 @@ def check_manifest(path: str, is_prod: bool, is_ext_secret: bool) -> None:
     with open(sys.argv[7], encoding="utf-8") as compose:
         expected = compose.read()
     expected = expected[expected.index("worker_processes"):]
-    expected = expected.replace("server gateway:8080;", "server custom-rel-openegiz-ditto-gateway:8080;")
+    # Compose re-resolves the gateway through Docker's DNS because a recreated
+    # container gets a new address; a Kubernetes Service keeps its ClusterIP, so
+    # the chart keeps a plain upstream. Everything else must match.
+    expected = re.sub(r"(?m)^  # Without `resolve`.*?\n(?:  #.*\n)*  resolver [^\n]*\n", "", expected, flags=re.S)
+    expected = expected.replace("    zone ditto-gateway 64k;\n", "")
+    expected = expected.replace("server gateway:8080 resolve;", "server custom-rel-openegiz-ditto-gateway:8080;")
     expected = expected.replace("server_name localhost;", "server_name _;")
     if textwrap.dedent(nginx[1]).strip() != expected.strip():
         raise SystemExit(f"FAIL {path}: nginx configuration diverges from Compose")

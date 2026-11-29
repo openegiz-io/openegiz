@@ -110,4 +110,14 @@ The provider must issue JWT access tokens with `sub`, `exp` and a `groups` array
 
 The init job replaces `default:basic_policy` with a group-based template and adds the line templates `openegiz.lines:line-1` and `openegiz.lines:line-2` (`deploy/compose/init/oidc/`). Ditto knows each user as `oidc:<sub>` plus `oidc:group:<group>` for every group in the token, so grant Policy entries to group subjects such as `oidc:group:line-1-engineers`. Twins you create with one of these Policy IDs follow the IdP group membership.
 
+Switching back to Shared-Credential Auth Mode deletes the Identity Proxy datasource from Grafana again.
+
 Grafana's local `admin` has no IdP token, so it sees no Twins in this mode. Keep it for break-glass Grafana administration. Telemetry history is not scoped per line: Grafana's history datasource uses one service credential.
+
+### Upgrading an existing stack
+
+`deploy/compose/ditto/nginx.conf` changed in this release: it closes an unauthenticated path to Ditto's pre-authenticated subject. Compose does not recreate a container when only a mounted file changes, so recreate the Ditto nginx once after upgrading:
+
+```bash
+docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml up -d --force-recreate ditto-nginx
+```
