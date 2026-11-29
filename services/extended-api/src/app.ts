@@ -13,7 +13,7 @@ export const createApp = (): Express => {
     app.set('port', process.env.PORT || 3001);
     app.set('json spaces', 2);
 
-    // config (body parsers + configurable CORS)
+    // config (configurable CORS + body parsers)
     config(app);
 
     // unauthenticated liveness/readiness endpoint
@@ -21,14 +21,14 @@ export const createApp = (): Express => {
         res.status(200).json({ status: 'ok', version: OPENAPI_VERSION });
     });
 
-    // Swagger UI + OpenAPI 3.0.3 JSON spec
+    // optional authentication (AUTH_ENABLED=true; disabled by default, see src/middleware/auth.ts)
+    app.use(authMiddleware);
+
+    // Swagger UI + OpenAPI 3.0.3 JSON spec (gated by authMiddleware when AUTH_ENABLED=true)
     app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
     app.get('/api/v1/openapi.json', (_req, res) => {
         res.status(200).json(openApiSpec);
     });
-
-    // optional authentication (AUTH_ENABLED=true; disabled by default, see src/middleware/auth.ts)
-    app.use(authMiddleware);
 
     // routes (/api/v1/* and legacy /api/*)
     router(app);
@@ -36,7 +36,12 @@ export const createApp = (): Express => {
     // JSON error handler for unhandled route/middleware errors
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
         const status = typeof err?.status === 'number' ? err.status : 500;
-        res.status(status).json({ error: err?.message || 'Internal server error' });
+        if (status >= 500) {
+            console.error('[Extended API] Unhandled error:', err?.message || err);
+            res.status(status).json({ error: 'Internal server error' });
+            return;
+        }
+        res.status(status).json({ error: err?.message || 'Bad request' });
     });
 
     return app;

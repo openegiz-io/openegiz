@@ -56,22 +56,20 @@ export const executeRequestWithoutData = async (method: Method, token: string, p
     } catch (err: any) {
         if(all_logs) console.log("[Request execution in Eclipse Ditto] ERROR")
         if (err.response) {
-            // The request was made and the server responded with a status code
-            // that falls out of the range of 2xx
             if(all_logs) console.log(err.response.data);
-            return err.response
+            return {
+                status: err.response.status,
+                message: err.response.data
+            }
         } else if (err.request) {
-            // The request was made but no response was received
-            // `error.request` is an instance of XMLHttpRequest in the browser and an instance of
-            // http.ClientRequest in node.js
-            console.log(err.request);
+            // Never log err.request (contains Authorization Basic credentials).
+            console.error('[Request execution in Eclipse Ditto] No response received:', err.code || err.message);
             return {
                 status: 500,
                 message: "The request to Eclipse Ditto was made but no response was received"
             }
         } else {
-            // Something happened in setting up the request that triggered an Error
-            console.log('Error', err.message);
+            console.error('[Request execution in Eclipse Ditto] Request setup error:', err.message);
             return {
                 status: 500,
                 message: "Something happened in setting up the request"
@@ -103,22 +101,20 @@ export const executeRequestWithData = async (method: Method, token: string, path
     } catch (err: any) {
         if(all_logs) console.log("[Request execution in Eclipse Ditto] ERROR")
         if (err.response) {
-            // The request was made and the server responded with a status code
-            // that falls out of the range of 2xx
             if(all_logs) console.log(err.response.data);
-            return err.response
+            return {
+                status: err.response.status,
+                message: err.response.data
+            }
         } else if (err.request) {
-            // The request was made but no response was received
-            // `error.request` is an instance of XMLHttpRequest in the browser and an instance of
-            // http.ClientRequest in node.js
-            console.log(err.request);
+            // Never log err.request (contains Authorization Basic credentials).
+            console.error('[Request execution in Eclipse Ditto] No response received:', err.code || err.message);
             return {
                 status: 500,
                 message: "The request to Eclipse Ditto was made but no response was received"
             }
         } else {
-            // Something happened in setting up the request that triggered an Error
-            console.log('Error', err.message);
+            console.error('[Request execution in Eclipse Ditto] Request setup error:', err.message);
             return {
                 status: 500,
                 message: "Something happened in setting up the request"

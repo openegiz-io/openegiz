@@ -53,11 +53,13 @@ class OpenEgizClient:
         self._ssl_context = ssl.create_default_context(cafile=ca_cert) if ca_cert else None
 
     def _auth_header(self, use_ditto: bool = False) -> str | None:
-        if not use_ditto and self.bearer_token:
+        if use_ditto:
+            if self.username and self.password:
+                encoded = base64.b64encode(f"{self.username}:{self.password}".encode("utf-8")).decode("ascii")
+                return f"Basic {encoded}"
+            return None
+        if self.bearer_token:
             return f"Bearer {self.bearer_token}"
-        if self.username and self.password:
-            encoded = base64.b64encode(f"{self.username}:{self.password}".encode("utf-8")).decode("ascii")
-            return f"Basic {encoded}"
         return None
 
     def _request(

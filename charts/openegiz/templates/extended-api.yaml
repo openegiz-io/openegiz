@@ -64,6 +64,8 @@ spec:
               value: {{ .Values.extendedApi.allLogs | quote }}
             - name: CORS_ORIGINS
               value: {{ .Values.extendedApi.corsOrigins | default "" | quote }}
+            - name: DEFAULT_POLICY_IDS
+              value: {{ .Values.extendedApi.defaultPolicyIds | default "default:basic_policy" | quote }}
             - name: AUTH_ENABLED
               value: {{ .Values.extendedApi.auth.enabled | quote }}
             {{- if .Values.extendedApi.auth.enabled }}

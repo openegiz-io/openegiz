@@ -239,10 +239,11 @@ const setParentOfThing = async (thingId: string, isType: boolean, parentId: stri
  */
 export const updateThing = async (thingId: string, isType: boolean, body?: DittoThing, newParentId?: string, numChild: number = 1, checkRestricted: boolean = true): Promise<RequestResponse> => {
     let finalResponse = Object.assign({}, SuccessfulResponse)
+    const encodedId = encodeURIComponent(thingId)
     console.log("[Create/Update thing] Checking if the thing " + thingId + " exists...")
     // Fetch without ?condition= so Ditto 3.8 does not return 412 on tombstoned IDs
     // that were previously deleted with a different _isType flag.
-    const response = await executeGET(queryThings + "/" + thingId)
+    const response = await executeGET(queryThings + "/" + encodedId)
     if (statusIsCorrect(response.status)) {
         const existingIsType = Boolean(response.message?.attributes?._isType)
         if (existingIsType !== isType) {
@@ -276,7 +277,7 @@ export const updateThing = async (thingId: string, isType: boolean, body?: Ditto
         // concurrent creation race from overwriting a Thing of the opposite kind.
         const isCreate = response.status === 404
         const putPath = isCreate
-            ? queryThings + "/" + thingId
+            ? queryThings + "/" + encodedId
             : queryThingWithId(thingId, isType)
         let responsePut = await executePUT(putPath, thing, isCreate ? { 'If-None-Match': '*' } : {})
         return modifyResponseThing(responsePut)

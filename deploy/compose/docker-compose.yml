@@ -285,6 +285,7 @@ services:
       DITTO_PASSWORD_DEVOPS: ${DITTO_DEVOPS_PASSWORD}
       ALL_LOGS: "false"
       CORS_ORIGINS: ${EXTENDED_API_CORS_ORIGINS:-}
+      DEFAULT_POLICY_IDS: ${EXTENDED_API_DEFAULT_POLICY_IDS:-default:basic_policy}
       # Authentication is off by default: in both profiles only Grafana's
       # plugin proxy (internal network) calls this API. Set
       # EXTENDED_API_AUTH_ENABLED=true and EXTENDED_API_AUTH_TOKEN to a

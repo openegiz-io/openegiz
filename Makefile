@@ -76,23 +76,23 @@ test-extended-api:
 
 ## Run the Example Mine (twins + haul-cycle simulator + Grafana dashboard) on the compose stack
 example-mine: $(if $(wildcard $(PROD_MARKER)),up-prod,up)
-	$(COMPOSE_ACTIVE_BASE) -f $(MINE_COMPOSE) up -d --build --wait --wait-timeout 300
+	$(COMPOSE) -f $(MINE_COMPOSE) up -d --build --wait --wait-timeout 300
 	@touch $(MINE_MARKER)
 	@echo "Example Mine running: Grafana -> Dashboards -> OpenEgiz Examples -> Example Mine"
 
 ## Stop the Example Mine simulator (twins and data stay)
 example-mine-stop:
-	$(COMPOSE_ACTIVE_BASE) -f $(MINE_COMPOSE) stop mine-simulator
+	$(COMPOSE) -f $(MINE_COMPOSE) stop mine-simulator
 
 ## Run the simulated OPC UA + Telegraf industrial gateway Reference Example
 example-opcua: $(if $(wildcard $(PROD_MARKER)),up-prod,up)
-	$(COMPOSE_ACTIVE_BASE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) up -d --build --wait --wait-timeout 300
+	$(COMPOSE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) up -d --build --wait --wait-timeout 300
 	@touch $(OPCUA_MARKER)
 	@echo "OPC UA Reference Example running: org.openegiz.opcua:pump-01 -> Telegraf -> Ditto -> InfluxDB"
 
 ## Stop the simulated OPC UA server and Telegraf gateway (twins and data stay)
 example-opcua-stop:
-	$(COMPOSE_ACTIVE_BASE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) stop telegraf-gateway opcua-simulator
+	$(COMPOSE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) stop telegraf-gateway opcua-simulator
 
 ## Verify simulated OPC UA -> Telegraf -> MQTT -> Ditto -> InfluxDB end-to-end
 verify-opcua-gateway:

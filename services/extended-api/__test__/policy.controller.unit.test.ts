@@ -149,4 +149,30 @@ describe('OpenAPI v1 and health endpoints', () => {
         expect(res.body.paths['/policies']).toBeDefined();
         expect(res.body.paths['/connections/{connectionId}'].delete).toBeDefined();
     });
+
+    it('gates /api/v1/openapi.json behind authMiddleware when AUTH_ENABLED=true while keeping /health public', async () => {
+        const prevEnabled = process.env.AUTH_ENABLED;
+        const prevToken = process.env.AUTH_TOKEN;
+        process.env.AUTH_ENABLED = 'true';
+        process.env.AUTH_TOKEN = 'spec-secret';
+        try {
+            const app = createApp();
+            const health = await request(app).get('/health');
+            expect(health.status).toBe(200);
+
+            const unauthSpec = await request(app).get('/api/v1/openapi.json');
+            expect(unauthSpec.status).toBe(401);
+
+            const authSpec = await request(app)
+                .get('/api/v1/openapi.json')
+                .set('Authorization', 'Bearer spec-secret');
+            expect(authSpec.status).toBe(200);
+            expect(authSpec.body.openapi).toBe('3.0.3');
+        } finally {
+            if (prevEnabled === undefined) delete process.env.AUTH_ENABLED;
+            else process.env.AUTH_ENABLED = prevEnabled;
+            if (prevToken === undefined) delete process.env.AUTH_TOKEN;
+            else process.env.AUTH_TOKEN = prevToken;
+        }
+    });
 });
