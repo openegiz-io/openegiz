@@ -99,18 +99,31 @@ async function main() {
     page.on('pageerror', (err) => {
       pageErrors.push(`${page.url()}: ${err.message}`);
     });
+    const gnet404Urls = new Set();
+    page.on('response', (res) => {
+      if (res.url().includes(`/api/plugin-proxy/${PLUGIN_ID}/`) && res.status() >= 400) {
+        failedPluginProxyRequests.push(`${res.status()} ${res.url()}`);
+      }
+      if (res.url().includes('/api/gnet/plugins/') && res.status() === 404) {
+        gnet404Urls.add(res.url());
+      }
+    });
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
         const text = msg.text();
         if (text.includes('favicon.ico')) {
           return;
         }
+        // Grafana's plugin settings page probes /api/gnet/plugins/<id> on grafana.com
+        // for unsigned local plugins, which returns 404 by design.
+        if (
+          page.url().includes(`/plugins/${PLUGIN_ID}`) &&
+          text.includes('404 (Not Found)') &&
+          gnet404Urls.size > 0
+        ) {
+          return;
+        }
         consoleErrors.push(`${page.url()}: ${text}`);
-      }
-    });
-    page.on('response', (res) => {
-      if (res.url().includes(`/api/plugin-proxy/${PLUGIN_ID}/`) && res.status() >= 400) {
-        failedPluginProxyRequests.push(`${res.status()} ${res.url()}`);
       }
     });
 
@@ -161,11 +174,10 @@ async function main() {
 
     // 3. Twin Detail (click-navigate or direct route for seeded twin)
     console.log('\n[3/8] Checking Twin detail page...');
-    const targetTwinId = twinsBodyText.includes('org.openegiz.mine:truck-01')
-      ? 'org.openegiz.mine:truck-01'
-      : twinsBodyText.includes('org.openegiz:oven-01')
-        ? 'org.openegiz:oven-01'
-        : null;
+    const targetTwinId =
+      ['org.openegiz.mine:mine-01', 'org.openegiz.mine:truck-01', 'org.openegiz:oven-01'].find((id) =>
+        twinsBodyText.includes(id)
+      ) || null;
     if (targetTwinId) {
       await page.getByText(targetTwinId, { exact: false }).first().click();
       await page.waitForURL((url) => url.pathname.includes('/twins/'), { timeout: 15000 });
@@ -211,7 +223,7 @@ async function main() {
 
     // 6. New Connection Form (click New button -> verify Kafka absent -> click Back)
     console.log('\n[6/8] Checking New Connection form (Kafka absence + Back navigation)...');
-    await page.getByRole('link', { name: 'New' }).or(page.getByRole('button', { name: 'New' })).first().click();
+    await page.locator('main').getByText('New', { exact: true }).first().click();
     await page.waitForURL((url) => url.pathname.endsWith('/connections/new'), { timeout: 15000 });
     await waitForAppReady(page, 'Create New Connection');
     const newConnText = await page.locator('body').innerText();
@@ -257,12 +269,22 @@ async function main() {
       timeout: 30000,
     });
     if (dashResp && dashResp.status() < 400) {
-      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-      await page.waitForTimeout(1500);
+      await page
+        .locator('section h2, [data-testid*="Panel header"], [aria-label*="panel"]')
+        .first()
+        .waitFor({ state: 'visible', timeout: 20000 })
+        .catch(() => {});
+      await page.waitForTimeout(3000);
       const dashText = await page.locator('body').innerText();
       if (!dashText.includes('Dashboard not found')) {
         console.log('  ok   Example Mine dashboard rendered');
-        await saveScreenshot(page, '08-example-mine-dashboard.png');
+        const outPath = path.join(SCREENSHOT_DIR, '08-example-mine-dashboard.png');
+        await page.screenshot({ path: outPath, fullPage: false });
+        const stat = fs.statSync(outPath);
+        if (stat.size < 5000) {
+          throw new Error(`Screenshot 08-example-mine-dashboard.png is suspiciously small (${stat.size} bytes)`);
+        }
+        console.log(`  ok   screenshot 08-example-mine-dashboard.png (${Math.round(stat.size / 1024)} KiB)`);
       } else if (REQUIRE_EXAMPLE_MINE) {
         throw new Error('REQUIRE_EXAMPLE_MINE=1 but Example Mine dashboard was not found');
       } else {

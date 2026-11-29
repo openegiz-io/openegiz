@@ -3,7 +3,7 @@ export const PLUGIN_BASE_URL = `/a/${PLUGIN_ID}`;
 export const APP_TITLE = 'OpenEgiz';
 export const APP_SUBTITLE = 'Industrial Digital Twin Platform';
 
-export const DEFAULT_IMAGE_TWIN = 'https://i.imgur.com/DhxyHBc.png' //'https://cdn.pixabay.com/photo/2020/10/31/19/25/robot-5702074_960_720.png'
+export const DEFAULT_IMAGE_TWIN = `public/plugins/${PLUGIN_ID}/img/defaultImageMainObject.png`;
 
 export const initResources = [
     {name: "policy:/", read: undefined, write: undefined, erasable: false, description: "Will be applied to the policy itself"},

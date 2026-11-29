@@ -32,5 +32,8 @@ export GRAFANA_URL
 export GRAFANA_USER="admin"
 export GRAFANA_PASSWORD="$GRAFANA_ADMIN_PASSWORD"
 export SCREENSHOT_DIR
+# Snap-packaged Chromium on Ubuntu cannot create profile locks under hidden
+# directories; ensure Playwright creates its ephemeral profile under /tmp.
+export TMPDIR="/tmp"
 
 exec node "$E2E_DIR/grafana-e2e.mjs"
