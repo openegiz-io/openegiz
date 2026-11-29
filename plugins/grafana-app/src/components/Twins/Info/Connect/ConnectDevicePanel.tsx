@@ -9,6 +9,10 @@ import type { IDittoThing } from 'utils/interfaces/dittoThing';
 import { buildDeviceSnippets, DeviceSnippetConfig } from 'telemetry/deviceSnippets';
 
 const getStyles = (theme: GrafanaTheme2) => ({
+  actions: css`
+    display: flex;
+    justify-content: flex-end;
+  `,
   content: css`
     display: grid;
     gap: ${theme.spacing(2)};
@@ -27,6 +31,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
 export function ConnectDevice({ twin, config }: { twin: IDittoThing; config?: DeviceSnippetConfig }) {
   const { search, hash } = useLocation();
   const navigate = useNavigate();
+  const styles = useStyles2(getStyles);
   const params = new URLSearchParams(search);
   const open = params.get('connect') === '1';
   const setOpen = (next: boolean) => {
@@ -40,9 +45,11 @@ export function ConnectDevice({ twin, config }: { twin: IDittoThing; config?: De
 
   return (
     <>
-      <Button size="sm" data-testid="connect-device-button" onClick={() => setOpen(true)}>
-        {t('twins.connect.title', 'Connect a device')}
-      </Button>
+      <div className={styles.actions}>
+        <Button icon="plug" variant="secondary" data-testid="connect-device-button" onClick={() => setOpen(true)}>
+          {t('twins.connect.title', 'Connect a device')}
+        </Button>
+      </div>
       {open && <ConnectDevicePanel twin={twin} config={config} onClose={() => setOpen(false)} />}
     </>
   );

@@ -22,7 +22,9 @@ class FakeEventSource {
   }
 }
 
-const setup = (fetchSnapshot = jest.fn().mockResolvedValue({ thingId: 'ns:a' })) => {
+// Most tests isolate other behaviour: the catch-up refresh is pushed out of
+// their time windows unless a test sets it.
+const setup = (fetchSnapshot = jest.fn().mockResolvedValue({ thingId: 'ns:a' }), catchUpMs = 1e9) => {
   const sources: FakeEventSource[] = [];
   const statuses: string[] = [];
   const onSnapshot = jest.fn();
@@ -31,6 +33,7 @@ const setup = (fetchSnapshot = jest.fn().mockResolvedValue({ thingId: 'ns:a' }))
     { onSnapshot, onStatus: (status) => statuses.push(status) },
     {
       fetchSnapshot,
+      catchUpMs,
       createEventSource: (url, handlers) => {
         const source = new FakeEventSource(url, handlers);
         sources.push(source);
@@ -65,6 +68,18 @@ describe('subscribeTwinChanges', () => {
     expect(s.fetchSnapshot).toHaveBeenCalledTimes(1);
     expect(s.onSnapshot).toHaveBeenCalledWith({ thingId: 'ns:a' });
     expect(s.statuses).toEqual(['connecting', 'live']);
+  });
+
+  it('refreshes again shortly after open to catch changes before the subscription was active', async () => {
+    const s = setup(undefined, 2000);
+    s.latest().open();
+    await advance(0);
+    expect(s.fetchSnapshot).toHaveBeenCalledTimes(1);
+    await advance(2000);
+    expect(s.fetchSnapshot).toHaveBeenCalledTimes(2);
+    s.unsubscribe();
+    await advance(5000);
+    expect(s.fetchSnapshot).toHaveBeenCalledTimes(2);
   });
 
   it('ignores keep-alives and coalesces a burst into one fetch', async () => {

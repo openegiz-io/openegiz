@@ -53,6 +53,8 @@ export interface TwinLiveDeps {
   pollMs?: number;
   sseRetryMs?: number;
   maxConsecutiveErrors?: number;
+  /** Delay of the catch-up refresh after each open (see `handleOpen`). */
+  catchUpMs?: number;
 }
 
 const defaultFactory: EventSourceFactory = (url, handlers) => {
@@ -92,6 +94,7 @@ export function subscribeTwinChanges(thingId: string, options: TwinLiveOptions, 
   const pollMs = deps.pollMs ?? 5000;
   const sseRetryMs = deps.sseRetryMs ?? 60000;
   const maxConsecutiveErrors = deps.maxConsecutiveErrors ?? 3;
+  const catchUpMs = deps.catchUpMs ?? 2000;
 
   const { onSnapshot, onStatus } = options;
 
@@ -100,6 +103,7 @@ export function subscribeTwinChanges(thingId: string, options: TwinLiveOptions, 
   let debounceTimer: any = null;
   let pollTimer: any = null;
   let retryTimer: any = null;
+  let catchUpTimer: any = null;
   let consecutiveErrors = 0;
   let fetchInFlight = false;
   let fetchPending = false;
@@ -122,6 +126,13 @@ export function subscribeTwinChanges(thingId: string, options: TwinLiveOptions, 
     if (retryTimer !== null) {
       timers.clearTimeout(retryTimer);
       retryTimer = null;
+    }
+  };
+
+  const clearCatchUp = () => {
+    if (catchUpTimer !== null) {
+      timers.clearTimeout(catchUpTimer);
+      catchUpTimer = null;
     }
   };
 
@@ -200,8 +211,15 @@ export function subscribeTwinChanges(thingId: string, options: TwinLiveOptions, 
     consecutiveErrors = 0;
     stopPolling();
     onStatus('live');
-    // Refresh once on every (re)open.
+    // Refresh once on every (re)open, and once more shortly after: Ditto
+    // answers the SSE request before its cluster subscription is active, so
+    // a change in that first moment produces no event.
     void refresh();
+    clearCatchUp();
+    catchUpTimer = timers.setTimeout(() => {
+      catchUpTimer = null;
+      void refresh();
+    }, catchUpMs);
   };
 
   const handleMessage = (event: { data?: string }) => {
@@ -242,6 +260,7 @@ export function subscribeTwinChanges(thingId: string, options: TwinLiveOptions, 
   function stop() {
     cancelled = true;
     clearDebounce();
+    clearCatchUp();
     stopPolling();
     clearRetry();
     closeStream();
