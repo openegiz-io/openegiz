@@ -199,6 +199,7 @@ lint:
 	python3 scripts/check-compose-profiles.py
 	python3 scripts/test-compose-prod-cli.py
 	python3 -m unittest discover -s sdk/python/tests -v
+	python3 -m unittest scripts/test_migrate_influx_history.py
 	@# Every compose image must be pinned to an exact x.y.z version (no
 	@# :latest, no floating major.minor tags).
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.yml
