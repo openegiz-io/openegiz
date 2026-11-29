@@ -10,5 +10,6 @@
     "version": "%VERSION%",
     "updated": "%TODAY%"
   },
+  "languages": ["en-US", "ru-RU", "kk-KZ"],
   "dependencies": { "grafanaDependency": ">=12.0.0", "plugins": [] }
 }
