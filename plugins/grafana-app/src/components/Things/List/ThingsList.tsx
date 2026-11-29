@@ -6,7 +6,7 @@ import {
   useStyles2, Input, Button
 } from '@grafana/ui';
 import { getAppEvents } from '@grafana/runtime';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { IDittoThing } from 'utils/interfaces/dittoThing';
 import { PLUGIN_BASE_URL } from 'utils/data/consts';

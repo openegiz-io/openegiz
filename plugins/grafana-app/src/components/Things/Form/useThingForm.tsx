@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { SelectableValue, AppEvents } from '@grafana/data';
 import { getAppEvents } from '@grafana/runtime';
 import { IDittoThing, IDittoThingData, IAttribute, IFeature, IThingId } from 'utils/interfaces/dittoThing';

@@ -2,7 +2,7 @@ import React, { useState, useEffect, Fragment, ChangeEvent } from 'react';
 import { AppEvents, SelectableValue } from "@grafana/data";
 import { useTheme2, Icon, Input, Button, Form, FormAPI, Select, InlineLabel } from '@grafana/ui';
 import { getAppEvents } from '@grafana/runtime';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 // Services & Interfaces
 import { LinkData } from 'utils/interfaces/dittoThing';

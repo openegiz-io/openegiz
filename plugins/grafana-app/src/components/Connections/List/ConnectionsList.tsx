@@ -2,7 +2,7 @@ import { AppEvents, SelectableValue } from '@grafana/data'
 import { getAppEvents } from '@grafana/runtime'
 import { Icon, LinkButton, Select, TextArea, useStyles2 } from '@grafana/ui'
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { PLUGIN_BASE_URL } from 'utils/data/consts';
 
 import { getCurrentUserRole, hasAuth, Roles } from 'utils/auxFunctions/auth'

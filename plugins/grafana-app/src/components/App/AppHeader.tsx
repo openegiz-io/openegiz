@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { useStyles2, useTheme2, TabsBar, Tab, IconName } from '@grafana/ui';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import logoDarkSrc from '../../img/logo.svg';
 import logoLightSrc from '../../img/logo-light.svg';
 

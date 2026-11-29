@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { AppEvents } from "@grafana/data";
 import { useTheme2 } from '@grafana/ui';
 import { getAppEvents } from '@grafana/runtime';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { PLUGIN_BASE_URL } from 'utils/data/consts';
 
 // Services & Interfaces

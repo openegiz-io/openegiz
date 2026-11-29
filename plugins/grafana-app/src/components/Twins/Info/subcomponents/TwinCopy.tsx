@@ -4,7 +4,7 @@ import { Button, Field, Form, Input, useStyles2, Spinner } from '@grafana/ui';
 import { getAppEvents } from '@grafana/runtime';
 import { css } from '@emotion/css';
 import { duplicateTwinService } from 'services/TwinsService';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { checkIsEditor } from 'utils/auxFunctions/auth';
 import { PLUGIN_BASE_URL } from 'utils/data/consts';
 import logger from 'utils/logger';

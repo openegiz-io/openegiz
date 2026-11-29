@@ -4,7 +4,7 @@ import { getAppEvents } from '@grafana/runtime'
 import { css } from '@emotion/css'
 import { Button, Form, FormAPI, RadioButtonGroup, Spinner, useStyles2 } from '@grafana/ui'
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 
 import { checkIsEditor } from 'utils/auxFunctions/auth'
 import { PLUGIN_BASE_URL } from 'utils/data/consts'

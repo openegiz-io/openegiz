@@ -1,6 +1,6 @@
 import { Button, ConfirmModal, Modal, Spinner } from "@grafana/ui"
 import React, { useState, Fragment, useEffect } from "react"
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { getCurrentUserRole, isEditor, Roles } from 'utils/auxFunctions/auth';
 import { enumNotification } from 'utils/auxFunctions/general';
 import { PLUGIN_BASE_URL } from 'utils/data/consts';

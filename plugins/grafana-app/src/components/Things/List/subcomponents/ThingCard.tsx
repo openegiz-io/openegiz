@@ -1,6 +1,6 @@
 import React from 'react';
 import { LinkButton } from '@grafana/ui';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { defaultIfNoExist, imageIsUndefined } from 'utils/auxFunctions/general';
 import { ThingCardProps } from '../ThingsList.types';
 

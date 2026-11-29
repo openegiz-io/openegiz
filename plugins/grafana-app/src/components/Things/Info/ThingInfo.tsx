@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { IDittoThing } from 'utils/interfaces/dittoThing';
 import { capitalize, defaultIfNoExist } from 'utils/auxFunctions/general';
 import { basicAttributesConst, linkAttributes, PLUGIN_BASE_URL } from 'utils/data/consts';

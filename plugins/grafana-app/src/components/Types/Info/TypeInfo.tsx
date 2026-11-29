@@ -1,6 +1,6 @@
 import React, { useState, useEffect, Fragment } from 'react'
 import { AppPluginMeta, KeyValue } from '@grafana/data'
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { PLUGIN_BASE_URL } from 'utils/data/consts';
 
 // Interfaces & Services

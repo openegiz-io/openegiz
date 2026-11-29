@@ -1,6 +1,6 @@
 import React from 'react';
 import { css } from '@emotion/css';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { GrafanaTheme2, AppPluginMeta, PageLayoutType } from '@grafana/data';
 import { useStyles2, Alert } from '@grafana/ui';
 import { PluginPage } from '@grafana/runtime';
