@@ -141,6 +141,53 @@ jobs:
           docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml ps -a
           docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml logs --no-color --tail=200
 
+  compose-oidc-e2e:
+    name: compose OIDC e2e (ubuntu-24.04)
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable Per-User OIDC Auth Mode with the bundled Reference IdP
+        run: |
+          bash scripts/compose-env.sh
+          sed -i 's/^OIDC_ENABLED=.*/OIDC_ENABLED=true/' deploy/compose/.env
+          grep -qx 'OIDC_ENABLED=true' deploy/compose/.env
+          grep -qx 'OIDC_BUNDLED_IDP=true' deploy/compose/.env
+      - name: make up-prod
+        run: make up-prod
+      - name: make smoke (Per-User OIDC Auth Mode)
+        run: make smoke
+      # `make test-extended-api` is not run here: the integration suite targets
+      # the Dev Profile. It needs the Extended API and Ditto on host ports (the
+      # Production Profile publishes neither) and sends no Bearer token, which
+      # every /api/* route except connections requires in this mode. The
+      # compose e2e job runs it; make smoke covers the OIDC behaviour here.
+      - name: Run two-user browser E2E and capture screenshots
+        run: |
+          (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright-core install chromium)
+          make e2e-ui
+      - name: Upload Grafana OIDC E2E screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: grafana-oidc-e2e-screenshots
+          path: tests/e2e/screenshots/
+          if-no-files-found: warn
+      - name: Memory actually used
+        if: always()
+        run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'
+      - name: Logs on failure
+        if: failure()
+        run: |
+          files=(-f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml
+                 -f deploy/compose/docker-compose.oidc.yml -f deploy/compose/docker-compose.keycloak.yml)
+          docker compose "${files[@]}" ps -a
+          docker compose "${files[@]}" logs --no-color --tail=200
+
   helm-e2e:
     name: helm e2e (kind)
     needs: lint
