@@ -15,9 +15,10 @@ interface Parameters {
     funcDelete: any
     funcDeleteChildren?: any
     enableCopy?: boolean
+    extraActions?: React.ReactNode
 }
 
-export const ThingHeader = ({ thing, isType, sections, selected, setSelected, funcDelete, funcDeleteChildren, enableCopy = false }: Parameters) => {
+export const ThingHeader = ({ thing, isType, sections, selected, setSelected, funcDelete, funcDeleteChildren, enableCopy = false, extraActions }: Parameters) => {
     
     // 1. Hook de estilos 
     const styles = useStyles2(getStyles);
@@ -67,6 +68,7 @@ export const ThingHeader = ({ thing, isType, sections, selected, setSelected, fu
 
             {/* SECCIÓN DERECHA: Acciones */}
             <div className={styles.actionsGroup}>
+                {extraActions}
                 <ButtonsInfo  
                     thingId={thing.thingId} 
                     isType={isType} 
@@ -163,5 +165,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
     actionsGroup: css`
         display: flex;
         justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: ${theme.spacing(1)};
     `
 });

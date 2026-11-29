@@ -7,6 +7,7 @@ import {
 } from '@grafana/ui';
 import { getAppEvents } from '@grafana/runtime';
 import { useNavigate } from 'react-router';
+import { t } from '@grafana/i18n';
 
 import { IDittoThing } from 'utils/interfaces/dittoThing';
 import { PLUGIN_BASE_URL } from 'utils/data/consts';
@@ -146,6 +147,14 @@ export function ThingsList({
 
   // --- RENDERIZADO AUXILIAR ---
 
+  const wizardPath = parentId ? `${resourceRoot}/${parentId}/wizard` : `${resourceRoot}/wizard`;
+  const renderWizardButton = () =>
+    !isType && userIsEditor ? (
+      <LinkButton icon="layer-group" variant="primary" href={wizardPath} data-testid="twins-new-from-type">
+        {t('twins.wizard.list-button', 'New Twin from Twin Type')}
+      </LinkButton>
+    ) : null;
+
   const renderPagination = () => {
     // Solo mostrar paginación si hay items o si estamos navegando (no en carga inicial vacía)
     if (things.length === 0 && currentPageIndex === 0) { return null };
@@ -193,9 +202,12 @@ export function ThingsList({
       <div className={styles.centerContent}>
         <h3>No {title}s found</h3>
         <p>{parentId ? `There are no children configured for this ${title} yet.` : `There are no ${title}s`}</p>
-        <LinkButton icon="plus" hidden={!userIsEditor} variant="primary" onClick={handleCreate}>
-          New {title}
-        </LinkButton>
+        <div className="d-flex justify-content-center flex-wrap" style={{ gap: 8 }}>
+          {renderWizardButton()}
+          <LinkButton icon="plus" hidden={!userIsEditor} variant={isType ? 'primary' : 'secondary'} onClick={handleCreate}>
+            New {title}
+          </LinkButton>
+        </div>
       </div>
     );
   }
@@ -239,8 +251,9 @@ export function ThingsList({
         </div>
 
         {/* DERECHA: Botón Nuevo */}
-        <div className="col-12 col-md-3 mb-2 d-flex justify-content-end">
-          <LinkButton icon="plus" hidden={!userIsEditor} variant="primary" onClick={handleCreate}>
+        <div className="col-12 col-md-3 mb-2 d-flex justify-content-end flex-wrap" style={{ gap: 8 }}>
+          {renderWizardButton()}
+          <LinkButton icon="plus" hidden={!userIsEditor} variant={isType ? 'primary' : 'secondary'} onClick={handleCreate}>
             New {title}
           </LinkButton>
         </div>

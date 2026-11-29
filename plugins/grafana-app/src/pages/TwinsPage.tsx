@@ -12,6 +12,7 @@ import { TwinInfo } from 'components/Twins/Info/TwinInfo';
 import { TwinsList } from 'components/Twins/List/TwinsList';
 import { TwinForm } from 'components/Twins/Form/TwinForm';
 import { TwinCopy } from 'components/Twins/Info/subcomponents/TwinCopy';
+import { TwinWizard } from 'components/Twins/Wizard/TwinWizard';
 
 export enum TwinsPageMode {
   List = 'list',
@@ -19,6 +20,7 @@ export enum TwinsPageMode {
   Create = 'create',
   Edit = 'edit',
   Copy = 'copy',
+  Wizard = 'wizard',
 }
 
 interface TwinsPageProps {
@@ -57,6 +59,10 @@ export const TwinsPage = ({ meta, pageMode = TwinsPageMode.List }: TwinsPageProp
         return <Alert title="Error">Missing Twin ID for copy mode.</Alert>;
       }
       return <TwinCopy id={id} />;
+    }
+
+    if (pageMode === TwinsPageMode.Wizard) {
+      return <TwinWizard key={id ?? ''} parentTwinId={id} />;
     }
 
     return <TwinsList />;

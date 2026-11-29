@@ -23,6 +23,90 @@
       "status-live": "Live",
       "status-offline": "Offline",
       "status-polling": "Polling"
+    },
+    "wizard": {
+      "back": "Back",
+      "cancel": "Cancel",
+      "content": {
+        "attributes": "Attributes",
+        "features": "Features",
+        "features-help": "Initial values are optional. A property left empty stays empty until Telemetry arrives.",
+        "invalid": "The value does not match the expected type.",
+        "kind-any": "Any value (JSON or text)",
+        "kind-array": "JSON array",
+        "kind-boolean": "True or false",
+        "kind-number": "Number",
+        "kind-object": "JSON object",
+        "kind-text": "Text",
+        "no-attributes": "This Twin Type has no additional attributes.",
+        "no-features": "This Twin Type has no features.",
+        "no-properties": "No properties.",
+        "not-set": "Not set"
+      },
+      "create": "Create",
+      "created": "Twin created",
+      "error": {
+        "exists": "A Twin with the ID {{id}} already exists"
+      },
+      "identity": {
+        "description": "Description",
+        "display-name": "Display name",
+        "display-name-help": "Left empty, the name above is used.",
+        "name": "Name",
+        "name-invalid": "The name cannot contain \"/\" or control characters.",
+        "name-required": "A name is required.",
+        "name-too-long": "Use at most {{max}} characters.",
+        "namespace": "Namespace",
+        "namespace-invalid": "Use dot-separated parts that start with a letter and contain only letters, digits and underscores.",
+        "namespace-required": "A namespace is required.",
+        "parent": "Parent Twin (optional)",
+        "parent-placeholder": "Search Twins by ID",
+        "policies-failed": "Could not load the list of Policies.",
+        "policy": "Policy",
+        "policy-help": "Defaults to the Policy of the Twin Type.",
+        "twin-id": "Twin ID: {{id}}",
+        "twins-failed": "Could not load the list of Twins."
+      },
+      "list-button": "New Twin from Twin Type",
+      "next": "Next",
+      "open-created": "Open the created Twin",
+      "retry": "Retry remaining steps",
+      "review": {
+        "children": "Child Twins are created too, from these Twin Types: {{list}}",
+        "create-failed": "Could not create the Twin",
+        "failed-step": "Failed step: {{step}}",
+        "intro": "These operations run in this order when you press Create.",
+        "op-feature-values": "Set the initial feature values",
+        "op-instantiate": "Create Twin {{twinId}} from Twin Type {{typeId}}",
+        "op-link-parent": "Link the Twin to parent Twin {{parentId}}",
+        "partial-failure": "The Twin was created, but a later step failed",
+        "status-done": "Done",
+        "status-failed": "Failed"
+      },
+      "step-of": "Step {{step}} of {{total}}",
+      "steps": {
+        "content": "Attributes and features",
+        "identity": "Identity",
+        "label": "Wizard steps",
+        "review": "Review",
+        "type": "Twin Type"
+      },
+      "title": "New Twin from Twin Type",
+      "type": {
+        "child-types": "Child Twin Types: {{list}}",
+        "feature-count": "Features: {{total}}",
+        "load-failed": "Could not load Twin Types",
+        "loading": "Loading Twin Types…",
+        "no-match": "No Twin Type matches your search.",
+        "none": "There are no Twin Types yet. Create a Twin Type first.",
+        "search-label": "Search Twin Types",
+        "search-placeholder": "Search by name, ID or description"
+      }
+    }
+  },
+  "types": {
+    "info": {
+      "create-twin": "Create Twin"
     }
   }
 }

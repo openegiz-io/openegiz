@@ -18,7 +18,25 @@ function requireCommonJs(file) {
   return m.exports;
 }
 
+const scaffold = requireCommonJs(path.join(__dirname, '.config', 'jest.config.js'));
+
+// d3-color >= 3.1.1 ships `main: dist/d3-color.mjs` (ESM only); the scaffolded
+// transform regex `^.+\\.(t|j)sx?$` never matches `.mjs`, so jest evaluates the
+// raw ESM file and any test importing `@grafana/data`/`@grafana/runtime` dies
+// with "Unexpected token 'export'". Teach the same swc transformer `.mjs` too.
 module.exports = {
   // Jest configuration provided by Grafana scaffolding
-  ...requireCommonJs(path.join(__dirname, '.config', 'jest.config.js')),
+  ...scaffold,
+  transform: {
+    ...scaffold.transform,
+    '^.+\\.(mjs)$': [
+      require.resolve('@swc/jest', { paths: [__dirname] }),
+      {
+        sourceMaps: 'inline',
+        jsc: {
+          parser: { syntax: 'ecmascript' },
+        },
+      },
+    ],
+  },
 };

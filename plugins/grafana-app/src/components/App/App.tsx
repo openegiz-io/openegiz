@@ -24,6 +24,8 @@ export const App = ({ meta }: AppRootProps) => {
         {/* TWINS */}
         <Route path="twins/new" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Create} />} />
         <Route path="twins/:id/new" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Create} />} />
+        <Route path="twins/wizard" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Wizard} />} />
+        <Route path="twins/:id/wizard" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Wizard} />} />
         <Route path="twins/:id/edit" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Edit} />} />
         <Route path="twins/:id/copy" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Copy} />} />
         <Route path="twins/:id/:section" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Check} />} />
