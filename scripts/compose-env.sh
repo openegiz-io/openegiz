@@ -34,6 +34,11 @@ PROD_DEFAULTS=(
 append_if_missing() {
   local key="$1" value="$2"
   if ! grep -qE "^${key}=" "$ENV_FILE"; then
+    # A hand-edited file may lack a final newline: never glue the new key
+    # onto the last value.
+    if [ -s "$ENV_FILE" ] && [ "$(tail -c 1 "$ENV_FILE" | od -An -c | tr -d ' ')" != '\n' ]; then
+      printf '\n' >>"$ENV_FILE"
+    fi
     printf '%s=%s\n' "$key" "$value" >>"$ENV_FILE"
     return 0
   fi

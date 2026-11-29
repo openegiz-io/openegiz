@@ -70,15 +70,23 @@ class MalformedInput(Exception):
 
 
 def split_blocks(text):
+    """Split annotated CSV into blocks of parsed CSV records.
+
+    Records are parsed over the whole text, so quoted values may contain
+    newlines and commas. An empty record (a blank line) ends a block.
+    """
     blocks = []
     current = []
-    for line in text.splitlines():
-        if line.strip() == "":
-            if current:
-                blocks.append(current)
-                current = []
-            continue
-        current.append(line)
+    try:
+        for record in csv.reader(io.StringIO(text)):
+            if not record or all(not field.strip() for field in record):
+                if current:
+                    blocks.append(current)
+                    current = []
+                continue
+            current.append(record)
+    except csv.Error as exc:
+        raise MalformedInput(f"unreadable CSV: {exc}") from exc
     if current:
         blocks.append(current)
     return blocks
@@ -99,22 +107,14 @@ def parse_blocks(text, source_name):
     for block_no, raw_lines in enumerate(split_blocks(text), start=1):
         annotations = {}
         pending = []
-        for line in raw_lines:
-            if line.startswith("#"):
-                key, _, rest = line[1:].partition(",")
-                try:
-                    values = next(csv.reader([rest]))
-                except csv.Error:
-                    values = [rest]
-                annotations[key] = values
+        for record in raw_lines:
+            if record[0].startswith("#"):
+                annotations[record[0][1:]] = record[1:]
             else:
-                pending.append(line)
+                pending.append(record)
         if not pending:
             raise MalformedInput(f"{source_name}: block {block_no}: no header")
-        try:
-            header_raw = next(csv.reader([pending[0]]))
-        except csv.Error as exc:
-            raise MalformedInput(f"{source_name}: block {block_no}: unreadable header: {exc}") from exc
+        header_raw = pending[0]
         named = [(idx, name) for idx, name in enumerate(header_raw) if name.strip()]
         named_names = [name for _, name in named]
         name_set = set(named_names)
@@ -134,15 +134,7 @@ def parse_blocks(text, source_name):
                 f"for {len(named_names)} named columns"
             )
         rows = []
-        for line_no, raw_line in enumerate(pending[1:], start=2):
-            try:
-                values = next(csv.reader([raw_line.rstrip("\r\n")]))
-            except csv.Error as exc:
-                raise MalformedInput(
-                    f"{source_name}: block {block_no}: unreadable row at line {line_no}: {exc}"
-                ) from exc
-            if not values:
-                continue
+        for values in pending[1:]:
             if len(values) < len(header_raw):
                 values = values + [""] * (len(header_raw) - len(values))
             rows.append(values)
@@ -250,7 +242,9 @@ def convert(sources):
                 if not feature:
                     other["empty-feature"] += 1
                     continue
-                if not value_raw.strip():
+                # An empty string is a valid string value; for other types it
+                # means the field is missing.
+                if not value_raw.strip() and block["value_dtype"] != "string":
                     other["missing-value"] += 1
                     continue
                 record = {
@@ -260,7 +254,7 @@ def convert(sources):
                     "parent": row_values.get("parent", "").strip(),
                     "unit": "",
                     "value_num": "",
-                    "value_str": "",
+                    "value_str": None,
                     "value_bool": "",
                     "_parsed": time_parsed,
                 }
@@ -343,8 +337,18 @@ def main(argv=None):
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(COLUMNS)
     for record in records:
-        writer.writerow([record["time"], record["thing_id"], record["feature"], record["parent"],
-                         record["unit"], record["value_num"], record["value_str"], record["value_bool"]])
+        line = io.StringIO()
+        csv.writer(line, lineterminator="").writerow(
+            [record["time"], record["thing_id"], record["feature"], record["parent"],
+             record["unit"], record["value_num"], record["value_str"] or "", record["value_bool"]])
+        text = line.getvalue()
+        if record["value_str"] == "":
+            # In PostgreSQL CSV an unquoted empty field is NULL; a real empty
+            # string must be written as "". value_str is the 7th column and
+            # is empty here, so the row ends with ",,<value_bool>" -> ',"",'.
+            head, _, tail = text.rpartition(",,")
+            text = f'{head},"",{tail}'
+        out.write(text + "\n")
     sys.stdout.write(out.getvalue())
 
     total_other = sum(stats["other"].values())

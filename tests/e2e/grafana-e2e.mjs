@@ -115,10 +115,18 @@ async function main() {
             .json()
             .catch(() => ({}))
             .then((body) => {
-              const errors = Object.entries(body.results || {})
+              const results = Object.entries(body.results || {});
+              const errors = results
                 .filter(([, result]) => result.error || (result.status && result.status >= 400))
                 .map(([refId, result]) => `${refId}: ${result.error || `status ${result.status}`}`);
-              return { url: page.url(), status: res.status(), errors };
+              // A result counts as data only if one of its frames has a row.
+              const empty = results
+                .filter(
+                  ([, result]) =>
+                    !(result.frames || []).some((frame) => ((frame.data?.values || [])[0] || []).length > 0)
+                )
+                .map(([refId]) => refId);
+              return { url: page.url(), status: res.status(), errors, empty };
             })
         );
       }
@@ -392,13 +400,25 @@ async function main() {
         .getByText('Ore delivered to crusher', { exact: false })
         .first()
         .waitFor({ state: 'visible', timeout: 25000 });
-      await page.waitForTimeout(2500);
-      const mineQueries = (await Promise.all(datasourceQueries)).filter((q) =>
-        q.url.includes('/d/openegiz-example-mine')
-      );
+      // Every panel with a query must answer with data: wait for one
+      // datasource response per such panel (Grafana queries per panel).
+      const dashboard = (await dashApiResp.json()).dashboard;
+      const expectedPanels = (dashboard.panels || []).filter((panel) => (panel.targets || []).length > 0).length;
+      const mineResponses = async () =>
+        (await Promise.all(datasourceQueries)).filter((q) => q.url.includes('/d/openegiz-example-mine'));
+      for (let i = 0; i < 40 && (await mineResponses()).length < expectedPanels; i++) {
+        await page.waitForTimeout(500);
+      }
+      const mineQueries = await mineResponses();
+      if (mineQueries.length < expectedPanels) {
+        throw new Error(
+          `Example Mine dashboard answered ${mineQueries.length} of ${expectedPanels} panel queries within 20 s`
+        );
+      }
       const failedQueries = mineQueries.filter((q) => q.status >= 400 || q.errors.length > 0);
-      if (mineQueries.length === 0) {
-        throw new Error('Example Mine dashboard issued no datasource queries');
+      const emptyQueries = mineQueries.filter((q) => q.empty.length > 0);
+      if (emptyQueries.length > 0) {
+        throw new Error(`Example Mine dashboard queries returned no rows (${emptyQueries.length} responses)`);
       }
       if (failedQueries.length > 0) {
         throw new Error(
@@ -411,7 +431,7 @@ async function main() {
         throw new Error('Example Mine dashboard shows a panel error indicator');
       }
       console.log(
-        `  ok   Example Mine dashboard panels rendered with live telemetry (${mineQueries.length} datasource queries, 0 errors)`
+        `  ok   Example Mine dashboard panels rendered with live telemetry (${mineQueries.length} datasource queries for ${expectedPanels} panels, all with rows, 0 errors)`
       );
       await saveScreenshot(page, '08-example-mine-dashboard.png', { fullPage: false });
     } else if (REQUIRE_EXAMPLE_MINE) {

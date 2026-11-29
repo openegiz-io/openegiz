@@ -223,6 +223,22 @@ class MigrateInfluxHistoryTest(unittest.TestCase):
         rows = parse_output(stdout)
         self.assertEqual(rows[0]["value_str"], "running, hot")
 
+    def test_quoted_string_with_newline_and_empty_string(self):
+        text = csv_text(
+            block("string", [
+                row_timestamp("string", "line one\nline two", "value_state_properties_value", "2026-11-20T10:00:00Z"),
+                row_timestamp("string", "", "value_note_properties_value", "2026-11-20T10:00:00Z"),
+            ]),
+        )
+        code, stdout, stderr = run_cli(["-"], stdin_text=text)
+        self.assertEqual(code, 0, stderr)
+        self.assertIn(',"",', stdout)  # empty string, not NULL, for \copy
+        rows = parse_output(stdout)
+        by_feature = {row["feature"]: row for row in rows}
+        self.assertEqual(by_feature["state"]["value_str"], "line one\nline two")
+        self.assertEqual(by_feature["note"]["value_str"], "")
+        self.assertEqual(by_feature["note"]["value_num"], "")
+
     def test_stdin_input(self):
         text = csv_text(
             block("double", [

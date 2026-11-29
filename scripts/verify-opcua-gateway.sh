@@ -65,8 +65,10 @@ for feature in temperature_c pressure_bar flow_m3h; do
   sql="SELECT count(*) FROM telemetry WHERE thing_id = '$THING' AND feature = '$feature' AND time >= '$START_TS'"
   feature_ok=0
   for _ in $(seq 1 30); do
-    if "${COMPOSE[@]}" exec -T -e PGPASSWORD="$TELEMETRY_READER_PASSWORD" timescaledb \
-        psql -h 127.0.0.1 -U openegiz_reader -d openegiz -X -A -t -c "$sql" </dev/null 2>/dev/null \
+    # shellcheck disable=SC2016 # the password is expanded inside the container
+    if "${COMPOSE[@]}" exec -T timescaledb \
+        sh -c 'PGPASSWORD="$TELEMETRY_READER_PASSWORD" exec psql -h 127.0.0.1 -U openegiz_reader -d openegiz "$@"' psql \
+        -X -A -t -c "$sql" </dev/null 2>/dev/null \
         | grep -qE '^[1-9][0-9]*$'; then
       feature_ok=1
       break

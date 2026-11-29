@@ -13,7 +13,9 @@
   omit_hostname = true
 
 [[outputs.postgresql]]
-  connection = "host=%s port=%v dbname=%s user=openegiz_writer password=${TELEMETRY_WRITER_PASSWORD} sslmode=disable"
+  # The password comes from PGPASSWORD in the environment, so any characters
+  # are safe (a connection-string value would break on spaces or quotes).
+  connection = "host=%s port=%v dbname=%s user=openegiz_writer sslmode=disable"
   namepass = ["telemetry"]
   # The schema is owned by init-telemetry.sh; never let Telegraf create or
   # alter tables (the writer role cannot anyway).
@@ -80,7 +82,7 @@ spec:
           image: "{{ .Values.telegraf.image.repository }}:{{ .Values.telegraf.image.tag }}"
           imagePullPolicy: {{ .Values.telegraf.image.pullPolicy }}
           env:
-            - name: TELEMETRY_WRITER_PASSWORD
+            - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ include "openegiz.secretName" . }}

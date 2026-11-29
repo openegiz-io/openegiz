@@ -161,7 +161,7 @@ services:
     user: telegraf
     mem_limit: 256m
     environment:
-      TELEMETRY_WRITER_PASSWORD: ${TELEMETRY_WRITER_PASSWORD}
+      PGPASSWORD: ${TELEMETRY_WRITER_PASSWORD}
       MQTT_USERNAME: ""
       MQTT_PASSWORD: ""
     volumes:

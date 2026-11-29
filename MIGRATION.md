@@ -37,13 +37,18 @@ v2.1 replaces InfluxDB 2 and Flux with TimescaleDB and a normalized Telemetry sc
 
 ### Keep or import v2.0.0 history
 
-The v2.0.0 data stays readable as long as its volume or PVC exists. To read it, start a temporary InfluxDB 2 container on the old Compose volumes, which are named `<project>_influxdb-data` and `<project>_influxdb-config` (by default `openegiz_`):
+The v2.0.0 data stays readable as long as its volume or PVC exists. Never open the original volume with a different InfluxDB version: a newer server rewrites the stored tokens on first start, and an older one erases them. Copy the volumes first, then read the copy with the image v2.0.0 shipped, `influxdb:2.7.12-alpine`. The Compose volumes are named `<project>_influxdb-data` and `<project>_influxdb-config` (by default with the `openegiz_` prefix):
 
 ```bash
 . deploy/compose/.env   # INFLUXDB_TOKEN from v2.0.0
+for v in data config; do
+  docker volume create "openegiz-v20-influxdb-$v"
+  docker run --rm -v "openegiz_influxdb-$v:/from:ro" -v "openegiz-v20-influxdb-$v:/to" \
+    docker.io/library/alpine:3.22.2 cp -a /from/. /to/
+done
 docker run -d --name openegiz-influx-v20 \
-  -v openegiz_influxdb-data:/var/lib/influxdb2 -v openegiz_influxdb-config:/etc/influxdb2 \
-  docker.io/library/influxdb:2.10.1-alpine
+  -v openegiz-v20-influxdb-data:/var/lib/influxdb2 -v openegiz-v20-influxdb-config:/etc/influxdb2 \
+  docker.io/library/influxdb:2.7.12-alpine
 # Wait until "docker exec openegiz-influx-v20 influx ping" succeeds, then:
 docker exec openegiz-influx-v20 influx backup /tmp/v20-backup --token "$INFLUXDB_TOKEN"
 docker cp openegiz-influx-v20:/tmp/v20-backup ./influxdb-v20-backup   # archive this
@@ -53,7 +58,7 @@ docker exec openegiz-influx-v20 influx query --org openegiz --token "$INFLUXDB_T
 docker rm -f openegiz-influx-v20
 ```
 
-For Kubernetes, run the same `influx` commands in a temporary pod that mounts the retained PVC. For large histories, export one month at a time by changing `range()`.
+For Kubernetes, snapshot or clone the retained PVC and run the same `influx` commands with `influxdb:2.7.12-alpine` in a temporary pod that mounts the clone. For large histories, export one month at a time by changing `range()`.
 
 To import the export into the new schema, convert it and copy it into `telemetry`. The `telemetry_latest` trigger runs on these inserts as well:
 

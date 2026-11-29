@@ -245,6 +245,60 @@ sys.exit(1)
 ' "$3"
 }
 
+# grafana_feature_row TWIN FEATURE: queries the openegiz-telemetry datasource
+# through Grafana's /api/ds/query (table format) and prints the latest
+# "<value>|<unit>" of the feature, whatever its value column.
+grafana_feature_row() {
+  local query
+  query="$(python3 - "$1" "$2" <<'PY'
+import json
+import sys
+
+sql = (
+    "SELECT coalesce(value_num::text, value_str, value_bool::text) AS value, "
+    "coalesce(unit, '') AS unit FROM telemetry "
+    f"WHERE thing_id = '{sys.argv[1]}' AND feature = '{sys.argv[2]}' "
+    "AND $__timeFilter(time) ORDER BY time DESC LIMIT 1"
+)
+print(json.dumps({
+    "from": "now-1h",
+    "to": "now",
+    "queries": [{
+        "refId": "A",
+        "datasource": {"uid": "openegiz-telemetry", "type": "grafana-postgresql-datasource"},
+        "rawSql": sql,
+        "format": "table",
+        "rawQuery": True,
+        "editorMode": "code",
+    }],
+}))
+PY
+)" || return 1
+  grafana_http -H 'Content-Type: application/json' -d "$query" "$GRAFANA/api/ds/query" |
+    python3 -c '
+import json
+import sys
+
+result = json.load(sys.stdin)["results"]["A"]
+if result.get("status") != 200 or result.get("error"):
+    sys.exit(1)
+values = result["frames"][0]["data"]["values"]
+if not values or not values[0]:
+    sys.exit(1)
+print(f"{values[0][0]}|{values[1][0]}")
+'
+}
+
+# Asserts, through the Grafana datasource (not psql), that a unit-carrying
+# numeric feature and a string feature of the smoke Twin are queryable.
+check_grafana_typed_telemetry() {
+  local twin_id="$1" mode="$2"
+  check "Grafana returns plain-JSON pressure with its unit (3.14|bar)" \
+    sh -c '[ "$1" = "3.14|bar" ]' _ "$(grafana_feature_row "$twin_id" pressure 2>/dev/null)"
+  check "Grafana returns the string feature value ($mode)" \
+    sh -c '[ "$1" = "$2|" ]' _ "$(grafana_feature_row "$twin_id" mode 2>/dev/null)" "$mode"
+}
+
 twin_type_has_name() {
   grafana_http "$1" | python3 -c '
 import json

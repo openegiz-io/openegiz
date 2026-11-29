@@ -74,10 +74,12 @@ check_ditto() {
 }
 
 # The smoke-lib.sh Telemetry checks query TimescaleDB as the read-only role
-# Grafana uses, over TCP inside the container.
+# Grafana uses, over TCP inside the container. The password is taken from the
+# container's own environment, so it never appears in command arguments.
 telemetry_psql() {
-  "${COMPOSE[@]}" exec -T -e PGPASSWORD="$TELEMETRY_READER_PASSWORD" timescaledb \
-    psql -h 127.0.0.1 -U openegiz_reader -d openegiz "$@" </dev/null
+  # shellcheck disable=SC2016 # expanded inside the container
+  "${COMPOSE[@]}" exec -T timescaledb \
+    sh -c 'PGPASSWORD="$TELEMETRY_READER_PASSWORD" exec psql -h 127.0.0.1 -U openegiz_reader -d openegiz "$@"' psql "$@" </dev/null
 }
 
 run_oven_generator() {
@@ -284,6 +286,7 @@ if point_before="$(grafana_telemetry_point "$THING" smoke "$value" 2>/dev/null)"
 else
   fail "Grafana did not return the expected MQTT Telemetry point"
 fi
+check_grafana_typed_telemetry "$THING" "$mode"
 
 if [ "${1:-}" = "--restart" ] && [ "$FAILED" = 0 ]; then
   echo "Compose restart persistence"

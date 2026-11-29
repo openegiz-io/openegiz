@@ -73,10 +73,12 @@ secret_key() {
 
 # The smoke-lib.sh Telemetry checks query TimescaleDB as the read-only role
 # Grafana uses, over TCP inside the container.
+# The password is read from the pod's own environment, so it never appears in
+# kubectl arguments or in audited exec request URIs.
 telemetry_psql() {
-  k exec -i "$TIMESCALEDB_POD" -- env \
-    "PGPASSWORD=$(secret_key telemetry-reader-password)" \
-    psql -h 127.0.0.1 -U openegiz_reader -d openegiz "$@" </dev/null
+  # shellcheck disable=SC2016 # expanded inside the pod
+  k exec -i "$TIMESCALEDB_POD" -- \
+    sh -c 'PGPASSWORD="$TELEMETRY_READER_PASSWORD" exec psql -h 127.0.0.1 -U openegiz_reader -d openegiz "$@"' psql "$@" </dev/null
 }
 
 start_port_forward() {
@@ -255,6 +257,7 @@ if point_before="$(grafana_telemetry_point "$TWIN_ID" smoke "$value" 2>/dev/null
 else
   fail "Grafana did not return the expected MQTT Telemetry point"
 fi
+check_grafana_typed_telemetry "$TWIN_ID" "$mode"
 
 echo "3D Scene server PVC persistence"
 check "scene-server serves /build/README.md" curl -sf -o /dev/null "$SCENE/build/README.md"

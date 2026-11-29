@@ -68,7 +68,8 @@ def _twin_units(extra):
 
 def _features_from_path(path, value):
     """Return a {featureId: featureJson} map for the event path, or None."""
-    segments = [s for s in path.split("/") if s]
+    # JSON Pointer (RFC 6901): Ditto escapes "~" as "~0" (and "/" as "~1").
+    segments = [s.replace("~1", "/").replace("~0", "~") for s in path.split("/") if s]
     if len(segments) == 0:
         if type(value) != "dict":
             return None
