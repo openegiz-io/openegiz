@@ -3,7 +3,7 @@
  * Headless browser E2E suite for the source-built OpenEgiz Grafana app plugin.
  *
  * Targets a live Grafana instance (Dev Profile or Production Profile) and verifies:
- *   1. Admin login succeeds and Grafana loads the OpenEgiz app plugin (`ertis-opentwins-app`).
+ *   1. Admin login succeeds and Grafana loads the OpenEgiz app plugin (`openegiz-app`).
  *   2. Zero uncaught page errors, zero console errors, and zero plugin-proxy HTTP >=400
  *      responses across every plugin route and the Example Mine dashboard.
  *   3. Dead upstream sections (Agents, Simulations, Kafka) are absent from navigation,
@@ -26,7 +26,7 @@ const GRAFANA_USER = process.env.GRAFANA_USER || 'admin';
 const GRAFANA_PASSWORD = process.env.GRAFANA_PASSWORD;
 const SCREENSHOT_DIR = path.resolve(process.env.SCREENSHOT_DIR || path.join(process.cwd(), 'screenshots'));
 const REQUIRE_EXAMPLE_MINE = process.env.REQUIRE_EXAMPLE_MINE === '1';
-const PLUGIN_ID = 'ertis-opentwins-app';
+const PLUGIN_ID = 'openegiz-app';
 
 if (!GRAFANA_PASSWORD) {
   console.error('ERROR: GRAFANA_PASSWORD environment variable is required.');

@@ -1,7 +1,6 @@
 import { getBackendSrv } from "@grafana/runtime";
 import { lastValueFrom } from "rxjs";
-
-const PLUGIN_ID = 'ertis-opentwins-app';
+import { PLUGIN_ID } from "utils/data/consts";
 
 // Base routes for the Grafana plugin proxy
 export const PROXY_EXTENDED_URL = `api/plugin-proxy/${PLUGIN_ID}/extended/api`;

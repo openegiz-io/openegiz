@@ -1,3 +1,26 @@
+# Upgrade from OpenEgiz v2.0.0 to v2.1
+
+v2.1 keeps every v2.0.0 data contract. The visible change is the Grafana app plugin identifier.
+
+## Grafana app plugin ID: `ertis-opentwins-app` → `openegiz-app`
+
+| Contract | v2.0.0 | v2.1 |
+|---|---|---|
+| App plugin ID | `ertis-opentwins-app` | `openegiz-app` |
+| App pages | `/a/ertis-opentwins-app/...` | `/a/openegiz-app/...` |
+| Plugin proxy routes | `/api/plugin-proxy/ertis-opentwins-app/{ditto,dittodevops,extended}/...` | `/api/plugin-proxy/openegiz-app/{ditto,dittodevops,extended}/...` |
+| Unity 3D Scene panel | `ertis-unity-panel` | Unchanged; the new glTF 3D Scene panel is `openegiz-gltf-panel` |
+
+Grafana keys app settings, navigation, and proxy routes by plugin ID, so the old ID stops resolving after the upgrade. One-time steps:
+
+1. **Compose and Helm with the shipped provisioning: nothing to do.** The Plugin Bundle installs `openegiz-app`, deletes a stale `ertis-opentwins-app` directory from the plugins volume, and the provisioning file (`deploy/compose/grafana/provisioning/plugins/openegiz-app.yaml`, or the Helm `grafana` ConfigMap) enables the new ID with the Ditto and Extended API settings. Run `make up` / `make up-prod` or `helm upgrade` as usual, then `make smoke` / `make helm-smoke`.
+2. **Custom provisioning or `grafana.ini`.** Replace `ertis-opentwins-app` with `openegiz-app` in your `apps:` provisioning (`type:`), `[plugins] allow_loading_unsigned_plugins`, and `[navigation.app_sections]`.
+3. **Settings entered in the UI.** If you configured the app on its Config page instead of provisioning it, open **Administration → Plugins → OpenEgiz → Configuration** and enter the Ditto and Extended API URLs and credentials again; Grafana does not carry them over to the new ID.
+4. **Links and scripts.** Update bookmarks, dashboard links, and scripts that call `/a/ertis-opentwins-app` or `/api/plugin-proxy/ertis-opentwins-app`. Dashboards that use the Unity panel need no change.
+5. **Leftover settings row (optional).** Grafana keeps the old, now unused, `ertis-opentwins-app` row in its `plugin_setting` table. It is harmless; delete it with `DELETE FROM plugin_setting WHERE plugin_id = 'ertis-opentwins-app';` if you want a clean database.
+
+If the Telemetry storage migration ships in the same v2.1 release, run its steps in the same maintenance window, after the plugin upgrade.
+
 # Migrate from OpenEgiz v1.x to v2.0.0
 
 Use a new v2 deployment alongside v1. The [read-only v1 archive](https://github.com/openegiz-io/openegiz-v1-archive/tree/v1.0.4) contains the old deployment and examples. The v2 chart is a new chart with different resource names, services, and storage. Treat the move as a data migration and keep the old deployment available until verification is complete.

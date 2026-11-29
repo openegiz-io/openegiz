@@ -1,4 +1,4 @@
-export const PLUGIN_ID = 'ertis-opentwins-app';
+export const PLUGIN_ID = 'openegiz-app';
 export const PLUGIN_BASE_URL = `/a/${PLUGIN_ID}`;
 export const APP_TITLE = 'OpenEgiz';
 export const APP_SUBTITLE = 'Industrial Digital Twin Platform';

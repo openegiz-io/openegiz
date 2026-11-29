@@ -1,6 +1,6 @@
 # OpenEgiz Plugin Bundle init container (issue #72, ADR-0005).
 #
-# Delivers the two Grafana plugins (`ertis-opentwins-app` built from first-party
+# Delivers the two Grafana plugins (`openegiz-app` built from first-party
 # monorepo TypeScript/React source in plugins/grafana-app/, and
 # `ertis-unity-panel` from vendor/grafana-plugins/ertis-unity-panel.zip) into
 # the Grafana plugins volume: the entrypoint installs both into PLUGINS_DIR and
@@ -21,7 +21,7 @@ RUN npm run typecheck && npm run build && node -e ' \
   const fs = require("node:fs"), crypto = require("node:crypto"), path = require("node:path"); \
   const dist = path.resolve("dist"); \
   const meta = JSON.parse(fs.readFileSync(path.join(dist, "plugin.json"), "utf8")); \
-  if (meta.id !== "ertis-opentwins-app" || meta.name !== "OpenEgiz" || meta.info?.author?.name !== "ERTIS") process.exit(1); \
+  if (meta.id !== "openegiz-app" || meta.name !== "OpenEgiz" || meta.info?.author?.name !== "ERTIS") process.exit(1); \
   if (!fs.readFileSync(path.join(dist, "LICENSE"), "utf8").includes("Apache License")) process.exit(1); \
   for (const svg of ["img/logo-mark.svg", "img/logo.svg", "img/logo-light.svg", "img/default-twin.svg"]) { \
     if (fs.readFileSync(path.join(dist, svg), "utf8").toLowerCase().includes("<text")) process.exit(1); \
@@ -46,7 +46,7 @@ FROM docker.io/library/busybox:1.38
 LABEL org.opencontainers.image.title="openegiz-grafana-plugins" \
       org.opencontainers.image.description="OpenEgiz Grafana Plugin Bundle init container" \
       org.opencontainers.image.source="https://github.com/openegiz-io/openegiz"
-COPY --from=builder /src/dist /bundle/ertis-opentwins-app
+COPY --from=builder /src/dist /bundle/openegiz-app
 COPY vendor/grafana-plugins/ertis-unity-panel.zip /bundle/ertis-unity-panel.zip
 COPY packaging/grafana-plugins/install-plugins.sh /usr/local/bin/install-plugins
 ENV PLUGINS_DIR=/plugins

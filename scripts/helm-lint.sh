@@ -39,10 +39,9 @@ import sys
 
 def check_manifest(path: str, is_prod: bool, is_ext_secret: bool) -> None:
     text = open(path, encoding="utf-8").read()
-    # 1. Zero unauthorized legacy identifiers outside the fixed Grafana plugin ID
+    # 1. Zero legacy identifiers (the app plugin ID is `openegiz-app` since v2.1)
     legacy_token = "open" + "twins"
-    scrubbed = re.sub(r"ertis-opentwins-app", "", text, flags=re.IGNORECASE)
-    m = re.search(legacy_token, scrubbed, flags=re.IGNORECASE)
+    m = re.search(legacy_token, text, flags=re.IGNORECASE)
     if m:
         raise SystemExit(f"FAIL {path}: found unauthorized legacy identifier in rendered manifest")
 

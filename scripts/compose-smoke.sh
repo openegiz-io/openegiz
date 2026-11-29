@@ -278,12 +278,12 @@ wait_influx "$plain_pres_flux" ",3.14,value_pressure_properties_value," \
 
 echo "Grafana"
 check "API healthy" curl_get "$GRAFANA/api/health"
-check "OpenEgiz app plugin enabled" curl_grep '"enabled":true' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/ertis-opentwins-app/settings"
+check "OpenEgiz app plugin enabled" curl_grep '"enabled":true' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/openegiz-app/settings"
 check "Unity panel plugin loaded" curl_get -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/ertis-unity-panel/settings"
 check "InfluxDB datasource healthy" curl_grep '"OK"' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/datasources/uid/openegiz-influxdb/health"
 # The OpenEgiz app reaches Ditto and the Extended API only through Grafana's
 # plugin proxy, from inside the Grafana container.
-PROXY="$GRAFANA/api/plugin-proxy/ertis-opentwins-app"
+PROXY="$GRAFANA/api/plugin-proxy/openegiz-app"
 check_ditto "OpenEgiz app reaches Ditto (plugin proxy)" curl_get -u "admin:$GRAFANA_ADMIN_PASSWORD" "$PROXY/ditto/api/2/search/things?option=size(1)"
 # The real Extended API resources, exactly the routes the app's Twins, Types
 # and Policies pages call. A bare root check would pass even with the API

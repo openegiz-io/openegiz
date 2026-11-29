@@ -4,7 +4,7 @@
 # compose service names; `localhost` here would be the Grafana container.
 apiVersion: 1
 apps:
-  - type: ertis-opentwins-app
+  - type: openegiz-app
     org_id: 1
     jsonData:
       dittoURL: http://ditto-nginx:80

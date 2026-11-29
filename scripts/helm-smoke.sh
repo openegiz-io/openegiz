@@ -8,7 +8,7 @@
 #   - MQTT authentication enforcement when allow_anonymous=false (Production Profile)
 #   - MQTT -> Ditto -> Twin Event -> Telegraf -> InfluxDB (org openegiz)
 #   - An authenticated HTTP update produces a Twin Event without Authorization
-#   - Grafana health, Plugin Bundle (ertis-opentwins-app + ertis-unity-panel),
+#   - Grafana health, Plugin Bundle (openegiz-app + ertis-unity-panel),
 #     time-series queries, and plugin proxy to Ditto & Extended API (/twins, /types, /policies)
 #   - 3D Scene server PVC persistence across pod deletion/restart
 #
@@ -274,11 +274,11 @@ fi
 
 echo "Grafana & Extended API"
 check "API healthy" curl -sf --max-time 15 "$GRAFANA/api/health"
-check "OpenEgiz app plugin enabled" sh -c "curl -sf --max-time 15 -u admin:$GRAFANA_ADMIN_PASSWORD $GRAFANA/api/plugins/ertis-opentwins-app/settings | grep -q '\"enabled\":true'"
+check "OpenEgiz app plugin enabled" sh -c "curl -sf --max-time 15 -u admin:$GRAFANA_ADMIN_PASSWORD $GRAFANA/api/plugins/openegiz-app/settings | grep -q '\"enabled\":true'"
 check "Unity panel plugin loaded" curl -sf --max-time 15 -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/ertis-unity-panel/settings"
 check "InfluxDB datasource healthy" sh -c "curl -sf --max-time 15 -u admin:$GRAFANA_ADMIN_PASSWORD $GRAFANA/api/datasources/uid/openegiz-influxdb/health | grep -q '\"OK\"'"
 
-PROXY="$GRAFANA/api/plugin-proxy/ertis-opentwins-app"
+PROXY="$GRAFANA/api/plugin-proxy/openegiz-app"
 check_ditto "OpenEgiz app reaches Ditto (plugin proxy)" curl -sf --max-time 15 -u "admin:$GRAFANA_ADMIN_PASSWORD" "$PROXY/ditto/api/2/search/things?option=size(1)"
 check_ditto "extended API twins via plugin proxy" curl -sf --max-time 15 -u "admin:$GRAFANA_ADMIN_PASSWORD" "$PROXY/extended/api/twins"
 check_ditto "extended API types via plugin proxy" curl -sf --max-time 15 -u "admin:$GRAFANA_ADMIN_PASSWORD" "$PROXY/extended/api/types"
