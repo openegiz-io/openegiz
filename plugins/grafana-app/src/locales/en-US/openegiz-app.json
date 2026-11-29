@@ -87,7 +87,7 @@
       "auth": "Broker authentication",
       "auth-label": "Require username and password",
       "datasource": "Telemetry datasource UID",
-      "datasource-description": "InfluxDB datasource used for Telemetry sparklines.",
+      "datasource-description": "PostgreSQL (TimescaleDB) datasource used for Telemetry sparklines.",
       "description": "Configure device connection snippets and the datasource for Telemetry sparklines.",
       "invalid-port": "Enter a port from 1 to 65535.",
       "public-host": "MQTT public host",

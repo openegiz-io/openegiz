@@ -37,9 +37,10 @@ describe('ThingInfo for a Twin', () => {
             A: {
               frames: [
                 {
-                  schema: { fields: [{ name: 'Time', type: 'time' }, { name: 'value_temperature_properties_value' }] },
+                  schema: { fields: [{ name: 'feature' }, { name: 'time', type: 'time' }, { name: 'value' }] },
                   data: {
                     values: [
+                      ['temperature', 'temperature'],
                       [1000, 2000],
                       [20, 21],
                     ],

@@ -11,7 +11,7 @@ it looks for the configured `field` and `thingId` in either form.
 
 | Frame shape | Twin ID | Value |
 |---|---|---|
-| Table | Value of the `thingId` column in the row | Column named `field`, e.g. `value_temperature_properties_value` |
+| Table | Value of the `thingId` column in the row | Column named `field`, e.g. `temperature` |
 | Series | Value field label `labels.thingId` | Field named `field` or with matching `config.displayName` |
 
 The latest matching numeric value wins using Grafana's time field (epoch
@@ -35,7 +35,7 @@ area. For example:
   {
     "node": "Tank",
     "thingId": "org.openegiz.example:pump-station-01",
-    "field": "value_temperature_properties_value",
+    "field": "temperature",
     "color": { "thresholds": [{ "value": 50, "color": "#f2cc0c" }] },
     "visible": { "op": ">=", "value": 0 },
     "rotate": { "axis": "y", "inputMin": 0, "inputMax": 100, "outMinDeg": 0, "outMaxDeg": 90 },

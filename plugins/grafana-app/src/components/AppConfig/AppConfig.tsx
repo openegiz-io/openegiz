@@ -6,6 +6,7 @@ import { t } from '@grafana/i18n';
 import { PluginConfigPageProps, AppPluginMeta, PluginMeta, GrafanaTheme2 } from '@grafana/data';
 import { getBackendSrv } from '@grafana/runtime';
 import { isSettingEnabled } from 'telemetry/deviceSnippets';
+import { DEFAULT_TELEMETRY_DATASOURCE_UID } from 'telemetry/historySource';
 
 export type JsonData = {
   dittoURL?: string;
@@ -90,7 +91,7 @@ const AppConfig = ({ plugin }: Props) => {
     mqttTls: isSettingEnabled(jsonData?.mqttTls),
     mqttAuthRequired: isSettingEnabled(jsonData?.mqttAuthRequired),
     mqttUsername: jsonData?.mqttUsername || '',
-    telemetryDatasourceUid: jsonData?.telemetryDatasourceUid || 'openegiz-influxdb',
+    telemetryDatasourceUid: jsonData?.telemetryDatasourceUid || DEFAULT_TELEMETRY_DATASOURCE_UID,
   });
 
   const [secureSettings, setSecureSettings] = useState<MySecureJsonData>({});
@@ -347,13 +348,13 @@ const AppConfig = ({ plugin }: Props) => {
           label={t('config.telemetry.datasource', 'Telemetry datasource UID')}
           description={t(
             'config.telemetry.datasource-description',
-            'InfluxDB datasource used for Telemetry sparklines.'
+            'PostgreSQL (TimescaleDB) datasource used for Telemetry sparklines.'
           )}
         >
           <Input
             width={40}
             value={settings.telemetryDatasourceUid}
-            placeholder="openegiz-influxdb"
+            placeholder={DEFAULT_TELEMETRY_DATASOURCE_UID}
             onChange={handleChange('telemetryDatasourceUid')}
           />
         </Field>

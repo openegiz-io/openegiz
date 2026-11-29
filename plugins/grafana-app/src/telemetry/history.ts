@@ -2,9 +2,9 @@
  * Storage-neutral Telemetry history seam.
  *
  * Anything that renders or requests history depends on this module only; all
- * Flux/InfluxDB-specific knowledge lives in `influxFluxHistorySource.ts`.
+ * TimescaleDB-specific knowledge lives in `timescaleHistorySource.ts`.
  *
- * To plug in another storage (#74): add an adapter file that implements
+ * To plug in another storage: add an adapter file that implements
  * `TelemetryHistorySource` (series keyed by `pathKey`, points as
  * `[epoch ms, value]` in ascending order, paths without data omitted, rejects on
  * query failure) and return it from `getTelemetryHistorySource` in

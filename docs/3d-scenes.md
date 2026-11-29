@@ -30,7 +30,8 @@ The sample bindings use Telemetry for Twin
 The panel accepts numeric Telemetry from Grafana data frames. In a table,
 provide a `thingId` column and a value column named in the binding. The
 [pump station dashboard](../deploy/compose/grafana/dashboards/3d-scene-gltf.json)
-uses a pivot query with fields such as `value_temperature_properties_value`.
+reads `telemetry_latest` through the `openegiz-telemetry` datasource and
+pivots each feature into a column, such as `temperature`.
 In a series, put the ID in the value field's `labels.thingId` and match the
 field's name or `config.displayName`. Among matching numeric values, the
 latest timestamp in the time field wins. If no matching row has a timestamp,
