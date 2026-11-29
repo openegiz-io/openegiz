@@ -41,12 +41,14 @@ apps:
       extendedURL: %s
       dittoUsername: ditto
       dittoDevopsUsername: devops
+      mqttPublicPort: %v
+      mqttAuthRequired: %t
     secureJsonData:
       dittoPassword: $DITTO_PASSWORD
       dittoBasicAuth: $DITTO_BASIC_AUTH
       dittoDevopsPassword: $DITTO_DEVOPS_PASSWORD
       dittoDevopsBasicAuth: $DITTO_DEVOPS_BASIC_AUTH
-` $dittoUrl $extendedUrl -}}
+` $dittoUrl $extendedUrl .Values.mosquitto.service.port (not .Values.mosquitto.allowAnonymous) -}}
 {{- $gltfDashboard := .Files.Get "dashboards/3d-scene-gltf.json" }}
 {{- $dashboardsYaml := `apiVersion: 1
 providers:

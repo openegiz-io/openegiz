@@ -7,9 +7,9 @@ export interface DeviceSnippetConfig {
   /** Public MQTT port; defaults to 1883, or 8883 when TLS. */
   mqttPublicPort?: number | string;
   /** Use MQTTS with a CA file. */
-  mqttTls?: boolean;
+  mqttTls?: boolean | string;
   /** Broker requires username/password. */
-  mqttAuthRequired?: boolean;
+  mqttAuthRequired?: boolean | string;
   /** MQTT username; defaults to `openegiz`. */
   mqttUsername?: string;
 }
@@ -66,18 +66,24 @@ export function samplePayloadForTwin(twin: IDittoThing): { payload: Record<strin
   return { payload, isSample: false };
 }
 
+/**
+ * Settings flag that may come from provisioning, where Grafana interpolates
+ * environment variables as strings ("true" / "false").
+ */
+export const isSettingEnabled = (value: unknown): boolean => value === true || value === 'true';
+
 /** Build all copy-pasteable snippets for one Twin. Never produces an empty payload. */
 export function buildDeviceSnippets(twin: IDittoThing, cfg: DeviceSnippetConfig = {}): DeviceSnippets {
   const topic = telemetryTopicFor(twin.thingId);
   const { payload, isSample } = samplePayloadForTwin(twin);
   const payloadText = JSON.stringify(payload);
 
-  const tls = Boolean(cfg.mqttTls);
+  const tls = isSettingEnabled(cfg.mqttTls);
   const host = cfg.mqttPublicHost || 'localhost';
   const port = Number(cfg.mqttPublicPort);
   const brokerPort = Number.isInteger(port) && port > 0 && port <= 65535 ? port : tls ? 8883 : 1883;
   const username = cfg.mqttUsername || 'openegiz';
-  const authRequired = Boolean(cfg.mqttAuthRequired);
+  const authRequired = isSettingEnabled(cfg.mqttAuthRequired);
 
   const parts: string[] = ['mosquitto_pub', '-h', escapeShellSingleQuotes(host), '-p', String(brokerPort)];
   if (authRequired) {

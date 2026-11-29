@@ -6,7 +6,7 @@ import { t } from '@grafana/i18n';
 import { useLocation, useNavigate } from 'react-router';
 
 import type { IDittoThing } from 'utils/interfaces/dittoThing';
-import { buildDeviceSnippets, DeviceSnippetConfig } from 'telemetry/deviceSnippets';
+import { buildDeviceSnippets, DeviceSnippetConfig, isSettingEnabled } from 'telemetry/deviceSnippets';
 
 const getStyles = (theme: GrafanaTheme2) => ({
   actions: css`
@@ -118,12 +118,12 @@ export function ConnectDevicePanel({
             )}
           </p>
         )}
-        {config?.mqttAuthRequired && (
+        {isSettingEnabled(config?.mqttAuthRequired) && (
           <p>
             {t('twins.connect.password-env', 'Set the MQTT_PASSWORD environment variable before running the snippet.')}
           </p>
         )}
-        {config?.mqttTls && (
+        {isSettingEnabled(config?.mqttTls) && (
           <p>{t('twins.connect.ca-file', 'Save the broker CA certificate as ca.crt in your working directory.')}</p>
         )}
         <pre className={styles.code} data-testid={`snippet-${current.id}`}>

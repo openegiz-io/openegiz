@@ -5,6 +5,7 @@ import { Button, Field, Input, SecretInput, useTheme2, Alert, VerticalGroup, Che
 import { t } from '@grafana/i18n';
 import { PluginConfigPageProps, AppPluginMeta, PluginMeta, GrafanaTheme2 } from '@grafana/data';
 import { getBackendSrv } from '@grafana/runtime';
+import { isSettingEnabled } from 'telemetry/deviceSnippets';
 
 export type JsonData = {
   dittoURL?: string;
@@ -13,8 +14,8 @@ export type JsonData = {
   dittoDevopsUsername?: string;
   mqttPublicHost?: string;
   mqttPublicPort?: number | string;
-  mqttTls?: boolean;
-  mqttAuthRequired?: boolean;
+  mqttTls?: boolean | string;
+  mqttAuthRequired?: boolean | string;
   mqttUsername?: string;
   telemetryDatasourceUid?: string;
 };
@@ -86,8 +87,8 @@ const AppConfig = ({ plugin }: Props) => {
     dittoDevopsUsername: jsonData?.dittoDevopsUsername || '',
     mqttPublicHost: jsonData?.mqttPublicHost || '',
     mqttPublicPort: jsonData?.mqttPublicPort ?? '',
-    mqttTls: jsonData?.mqttTls ?? false,
-    mqttAuthRequired: jsonData?.mqttAuthRequired ?? false,
+    mqttTls: isSettingEnabled(jsonData?.mqttTls),
+    mqttAuthRequired: isSettingEnabled(jsonData?.mqttAuthRequired),
     mqttUsername: jsonData?.mqttUsername || '',
     telemetryDatasourceUid: jsonData?.telemetryDatasourceUid || 'openegiz-influxdb',
   });

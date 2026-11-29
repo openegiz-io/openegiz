@@ -11,6 +11,13 @@ apps:
       extendedURL: http://extended-api:8080
       dittoUsername: ditto
       dittoDevopsUsername: devops
+      # "Connect a device" snippets: the broker as devices reach it. Set per
+      # Deployment Profile through the grafana service environment.
+      mqttPublicHost: $MQTT_PUBLIC_HOST
+      mqttPublicPort: $MQTT_PUBLIC_PORT
+      mqttTls: $MQTT_TLS
+      mqttAuthRequired: $MQTT_AUTH_REQUIRED
+      mqttUsername: $MQTT_USERNAME
     secureJsonData:
       dittoPassword: $DITTO_PASSWORD
       dittoBasicAuth: $DITTO_BASIC_AUTH
