@@ -73,7 +73,7 @@ Resources exhausted: Memory Exhausted while SpillPool (DiskManager is disabled)
 ```
 Server log:
 ```
-2026-11-29T16:36:49.002821Z ERROR influxdb3_server::http: Error while handling request error=datafusion error: Resources exhausted: Memory Exhausted while SpillPool (DiskManager is disabled) method=GET path=/api/v3/query_sql content_length=None database=bench client_ip=172.17.0.1
+2026-11-29T16:36:49.002821Z ERROR influxdb3_server::http: Error while handling request error=datafusion error: Resources exhausted: Memory Exhausted while SpillPool (DiskManager is disabled) method=GET path=/api/v3/query_sql content_length=None database=bench client_ip=<docker-bridge-gateway>
 ```
 Swapless, default flags:
 ```
