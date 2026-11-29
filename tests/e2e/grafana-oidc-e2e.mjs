@@ -289,7 +289,8 @@ async function checkAdmin(session) {
   await page.locator('header').getByText('Connections', { exact: true }).click();
   await page.waitForURL((url) => url.pathname.endsWith('/connections'), { timeout: 15000 });
   await waitForAppReady(page, 'Definition');
-  const combobox = page.locator('main input[role="combobox"]').first();
+  // The app header also holds a Select (language picker): target the connection picker.
+  const combobox = page.locator('main input[role="combobox"]:not(header input)').first();
   await combobox.click();
   for (const id of MQTT_CONNECTIONS) {
     await page.getByRole('option', { name: id, exact: true }).waitFor({ state: 'visible', timeout: 15000 });
