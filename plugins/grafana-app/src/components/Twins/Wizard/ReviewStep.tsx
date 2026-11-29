@@ -11,6 +11,8 @@ export interface CreationRun {
   completed: number;
   running: boolean;
   error?: string;
+  /** Index of the failed operation; differs from `completed` when the root Twin was stored anyway. */
+  failedIndex?: number;
 }
 
 interface Props {
@@ -78,12 +80,14 @@ export const ReviewStep = ({ plan, childTypes, run }: Props) => {
           title={
             run.completed === 0
               ? t('twins.wizard.review.create-failed', 'Could not create the Twin')
-              : t('twins.wizard.review.partial-failure', 'The Twin was created, but a later step failed')
+              : (run.failedIndex ?? run.completed) < run.completed
+                ? t('twins.wizard.created-incomplete', 'Twin created, but some child Twins may be missing')
+                : t('twins.wizard.review.partial-failure', 'The Twin was created, but a later step failed')
           }
         >
           <div>
             {t('twins.wizard.review.failed-step', 'Failed step: {{step}}', {
-              step: describeOperation(run.plan[run.completed]),
+              step: describeOperation(run.plan[Math.min(run.failedIndex ?? run.completed, run.plan.length - 1)]),
               interpolation: { escapeValue: false },
             })}
           </div>

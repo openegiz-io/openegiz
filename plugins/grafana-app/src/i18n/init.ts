@@ -34,14 +34,14 @@ export const getPluginLocale = (): PluginLocale => active;
 export function initI18n(): Promise<PluginLocale> {
   if (!ready) {
     ready = (async () => {
-      const { language } = await initPluginTranslations(PLUGIN_ID);
-      const locale = resolvePluginLocale(language, readLocaleOverride());
       try {
+        const { language } = await initPluginTranslations(PLUGIN_ID);
+        const locale = resolvePluginLocale(language, readLocaleOverride());
         const catalog = (await loaders[locale]()).default;
         host().addResourceBundle(language, PLUGIN_ID, catalog, true, true);
         active = locale;
       } catch (err) {
-        console.error(`[openegiz] could not load ${locale} translations, using English`, err);
+        console.error('[openegiz] could not load translations, using English', err);
       }
       return active;
     })();

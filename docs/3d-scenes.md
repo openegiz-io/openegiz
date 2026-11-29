@@ -12,8 +12,10 @@ The sample bindings use Telemetry for Twin
    DRACO and meshopt compression.
 2. In Compose, copy the file into `build/`. In Kubernetes, copy it into
    `build/` and run `make upload-build RELEASE_NAME=plant NAMESPACE=twins`
-   to upload to the 3D Scene server's PVC. For `.gltf` files, also upload the
-   buffers and textures at the paths referenced by the scene.
+   to upload to the 3D Scene server's PVC. Prefer a single `.glb`:
+   `make upload-build` uploads only the files directly in `build/`, not
+   subdirectories, so keep a `.gltf` file's buffers and textures next to it
+   rather than in folders.
 3. Add an **OpenEgiz 3D Scene (glTF)** visualization. Set **3D Scene URL** to
    the scene's browser-accessible HTTP(S) URL, such as
    `http://localhost:8090/build/station.glb` in the Compose Dev Profile, or

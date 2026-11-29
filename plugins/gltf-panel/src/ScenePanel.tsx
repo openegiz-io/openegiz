@@ -103,9 +103,12 @@ export function ScenePanel({ options, data, width, height }: PanelProps<Options>
 
   useEffect(() => {
     const color = options.background === 'transparent' ? null :
-      options.background === 'color' && options.backgroundColor ? options.backgroundColor : theme.colors.background.primary;
+      options.background === 'color' && options.backgroundColor
+        ? // The picker may return a Grafana palette name such as 'dark-blue'.
+          theme.visualization.getColorByName(options.backgroundColor)
+        : theme.colors.background.primary;
     view.current?.setBackground(color);
-  }, [options.sceneUrl, options.background, options.backgroundColor, theme.colors.background.primary]);
+  }, [options.sceneUrl, options.background, options.backgroundColor, theme]);
 
   useLayoutEffect(() => {
     if (state === 'ready') {
@@ -172,13 +175,13 @@ export function ScenePanel({ options, data, width, height }: PanelProps<Options>
         <div role={state === 'error' ? 'alert' : 'status'} style={{ position: 'absolute', top: 8, left: 8 }}>
           {state === 'error' && error ? messages[error] : progress === undefined
             ? t('gltf.loading', 'Loading 3D Scene…')
-            : t('gltf.progress', 'Loading 3D Scene… {{progress}}%', { progress })}
+            : t('gltf.progress', 'Loading 3D Scene… {{progress}}%', { progress, interpolation: { escapeValue: false } })}
         </div>
       )}
       {state === 'ready' && duplicates.length > 0 && (
         <div role="status" style={{ position: 'absolute', bottom: 8, left: 8, pointerEvents: 'none',
           background: theme.colors.background.secondary, padding: 4 }}>
-          {t('gltf.duplicate-nodes', 'Duplicate node names (using the first): {{names}}', { names: duplicates.join(', ') })}
+          {t('gltf.duplicate-nodes', 'Duplicate node names (using the first): {{names}}', { names: duplicates.join(', '), interpolation: { escapeValue: false } })}
         </div>
       )}
       {tooltip && (
@@ -186,10 +189,10 @@ export function ScenePanel({ options, data, width, height }: PanelProps<Options>
           top: Math.max(0, Math.min(tooltip.y + 12, height - 80)), maxWidth: 168, overflowWrap: 'anywhere',
           pointerEvents: 'none', padding: 6, background: theme.colors.background.secondary }}>
           <strong>{tooltip.node}</strong>
-          <div>{t('gltf.tooltip-twin', 'Twin: {{thingId}}', { thingId: tooltip.thingId })}</div>
+          <div>{t('gltf.tooltip-twin', 'Twin: {{thingId}}', { thingId: tooltip.thingId, interpolation: { escapeValue: false } })}</div>
           <div>{tooltip.value === undefined
             ? t('gltf.no-value', 'No Telemetry value')
-            : t('gltf.tooltip-value', 'Value: {{value}}', { value: tooltip.value })}</div>
+            : t('gltf.tooltip-value', 'Value: {{value}}', { value: tooltip.value, interpolation: { escapeValue: false } })}</div>
         </div>
       )}
     </div>

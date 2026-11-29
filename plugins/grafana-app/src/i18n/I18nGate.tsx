@@ -8,7 +8,9 @@ export const I18nGate = ({ children }: { children: React.ReactNode }) => {
   const [isReady, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    initI18n().finally(() => alive && setReady(true));
+    initI18n()
+      .catch(() => undefined)
+      .finally(() => alive && setReady(true));
     return () => {
       alive = false;
     };

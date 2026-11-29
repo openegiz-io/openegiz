@@ -109,7 +109,13 @@ export const TwinWizard = ({ parentTwinId }: Props) => {
     if (result.hierarchyIncomplete) {
       hierarchyFailure.current = result.error;
     }
-    setRun({ plan: operations, completed: result.completed, error: result.error, running: false });
+    setRun({
+      plan: operations,
+      completed: result.completed,
+      error: result.error,
+      failedIndex: result.hierarchyIncomplete ? result.completed - 1 : result.completed,
+      running: false,
+    });
     if (result.error === undefined) {
       // A child Twin Type failed during instantiation in an earlier attempt:
       // the Twin exists but its hierarchy may be incomplete, so do not report
@@ -188,9 +194,11 @@ export const TwinWizard = ({ parentTwinId }: Props) => {
               <LinkButton variant="secondary" href={twinPath(run!.plan[0].twinId)}>
                 {t('twins.wizard.open-created', 'Open the created Twin')}
               </LinkButton>
-              <Button icon="repeat" onClick={() => execute(run!.plan, run!.completed)}>
-                {t('twins.wizard.retry', 'Retry remaining steps')}
-              </Button>
+              {run!.completed < run!.plan.length && (
+                <Button icon="repeat" onClick={() => execute(run!.plan, run!.completed)}>
+                  {t('twins.wizard.retry', 'Retry remaining steps')}
+                </Button>
+              )}
             </>
           ) : (
             <>

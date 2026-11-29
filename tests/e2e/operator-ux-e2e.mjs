@@ -351,11 +351,17 @@ async function main() {
     await page.getByText('mosquitto-plain-json-source-connection', { exact: true }).first().click();
     await settle(page, page.getByTestId('payload-mapping-card'));
     const card = page.getByTestId('payload-mapping-card');
-    await card.getByRole('textbox').last().fill(JSON.stringify({ temperature: 12.5 }));
-    await card.getByRole('button', { name: /test/i }).click();
-    await card.getByText(TWIN_ID.split(':')[0], { exact: false }).first().waitFor({ timeout: 10000 }).catch(() => {});
+    await card.getByLabel('MQTT topic').fill(`devices/${NAMESPACE}/${TWIN_NAME}/telemetry`);
+    await card.getByLabel('JSON payload').fill(JSON.stringify({ temperature: 12.5 }));
+    await card.getByRole('button', { name: /test a payload/i }).click();
+    const preview = card.getByRole('status');
+    await preview.getByText(`Target Twin ${TWIN_ID}`).waitFor({ timeout: 10000 });
+    const previewText = await preview.innerText();
+    if (!previewText.includes('"temperature"') || !previewText.includes('12.5')) {
+      throw new Error(`payload preview does not show the feature merge:\n${previewText}`);
+    }
     await saveScreenshot(page, '40-connections-mapping.png');
-    ok('payload mapping card rendered');
+    ok('payload mapping card previews the feature merge for the Twin');
 
     step(7, TOTAL, 'glTF 3D Scene panel');
     const dash = await api(page, 'GET', `${GRAFANA_URL}/api/dashboards/uid/${SCENE_DASHBOARD_UID}`);
@@ -432,6 +438,7 @@ async function main() {
       for (const url of [
         `${PROXY}/ditto/api/2/things/${encodeURIComponent(TWIN_ID)}`,
         `${PROXY}/ditto/api/2/things/${encodeURIComponent(TYPE_ID)}`,
+        `${PROXY}/ditto/api/2/things/${encodeURIComponent(SCENE_TWIN_ID)}`,
       ]) {
         await page.request.delete(url).catch(() => {});
       }

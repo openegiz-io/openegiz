@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 import { createOrUpdateTwinToBeChildService } from 'services/TwinsCompositionService';
-import { patchTwinService } from 'services/TwinsService';
+import { getTwinService, patchTwinService } from 'services/TwinsService';
 import { createTwinFromTypeService } from 'services/TypesService';
 import { TwinWizard } from './TwinWizard';
 
@@ -43,6 +43,7 @@ jest.mock('services/TwinsCompositionService', () => ({ createOrUpdateTwinToBeChi
 const instantiate = jest.mocked(createTwinFromTypeService);
 const patch = jest.mocked(patchTwinService);
 const linkChild = jest.mocked(createOrUpdateTwinToBeChildService);
+const getTwin = jest.mocked(getTwinService);
 
 const Location = () => {
   const { pathname, search } = useLocation();
@@ -67,6 +68,7 @@ beforeEach(() => {
   instantiate.mockResolvedValue({});
   patch.mockResolvedValue({});
   linkChild.mockResolvedValue({});
+  getTwin.mockRejectedValue({ status: 404 });
 });
 
 it('walks the four steps and creates the Twin', async () => {
@@ -160,4 +162,19 @@ it('retries only the remaining steps when linking the preselected parent fails',
   expect(instantiate).toHaveBeenCalledTimes(1);
   expect(linkChild).toHaveBeenCalledTimes(2);
   expect(linkChild).toHaveBeenLastCalledWith('com.example:plant', 'com.example:pump-02');
+});
+
+it('reports a stored root Twin with possibly missing children without offering a no-op retry', async () => {
+  // A child Twin Type failed after the root Twin was stored; the plan has no
+  // further steps (no initial values, no parent).
+  instantiate.mockRejectedValue({ status: 500, data: 'child failed' });
+  getTwin.mockRejectedValueOnce({ status: 404 }).mockResolvedValueOnce({ thingId: 'com.example:pump-02' });
+  renderWizard('/start?type=com.example%3Apump');
+  await goToReview();
+  fireEvent.click(screen.getByTestId('wizard-create'));
+
+  expect(await screen.findByText('Twin created, but some child Twins may be missing')).toBeInTheDocument();
+  expect(screen.getByText('child failed')).toBeInTheDocument();
+  expect(screen.getByText('Open the created Twin')).toBeInTheDocument();
+  expect(screen.queryByText('Retry remaining steps')).not.toBeInTheDocument();
 });

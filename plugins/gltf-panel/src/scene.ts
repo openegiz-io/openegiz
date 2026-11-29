@@ -45,13 +45,18 @@ export function disposeModel(...roots: Object3D[]) {
   roots.forEach((root) => root.traverse((object) => {
     if (object instanceof Mesh || 'geometry' in object) {
       const mesh = object as Mesh;
-      geometries.add(mesh.geometry);
+      if (mesh.geometry) {
+        geometries.add(mesh.geometry);
+      }
       for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        materials.add(material);
+        if (material) {
+          materials.add(material);
+        }
       }
     }
-    if ('skeleton' in object) {
-      skeletons.add((object as import('three').SkinnedMesh).skeleton);
+    const skeleton = 'skeleton' in object ? (object as import('three').SkinnedMesh).skeleton : undefined;
+    if (skeleton) {
+      skeletons.add(skeleton);
     }
   }));
   for (const material of materials) {
