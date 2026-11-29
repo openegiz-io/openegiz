@@ -167,7 +167,7 @@ async function openTwinDetail(session, twin) {
 }
 
 const actionButtons = (page) => page.getByRole('button', { name: /^(Edit|Delete|Copy)$/ });
-const newTwinButton = (page) => page.getByText('New twin', { exact: true }).filter({ visible: true });
+const newTwinButton = (page) => page.getByText('New Twin', { exact: true }).filter({ visible: true });
 
 async function assertNoConnections(session) {
   const { page, user } = session;
@@ -191,7 +191,7 @@ async function assertNoConnections(session) {
   page.off('request', count);
   const text = await page.locator('body').innerText();
   assert(
-    !MQTT_CONNECTIONS.some((id) => text.includes(id)) && !text.includes('Debug Information'),
+    !MQTT_CONNECTIONS.some((id) => text.includes(id)) && !text.includes('Debug information'),
     `${user} can open the Connections page`
   );
   assert(devopsCalls === 0, `${user}: opening the Connections URL called the Identity Proxy devops route`);
@@ -245,7 +245,7 @@ async function checkAlice(session) {
 async function checkBob(session) {
   const { page } = session;
   await checkTwinsPage(session, PRESS[2], PRESS[1]);
-  assert((await newTwinButton(page).count()) === 0, 'bob (Viewer) is offered "New twin"');
+  assert((await newTwinButton(page).count()) === 0, 'bob (Viewer) is offered "New Twin"');
   await saveScreenshot(page, SCREENSHOT_DIR, 'oidc-bob-twins.png');
   await openTwinDetail(session, PRESS[2]);
   assert((await actionButtons(page).count()) === 0, 'bob (Viewer) is offered Edit, Delete or Copy on the Twin detail');
@@ -255,7 +255,7 @@ async function checkBob(session) {
   await page.goto(`${APP}/twins/${PRESS[2].id}/edit`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForURL((url) => url.pathname.endsWith(`/twins/${PRESS[2].id}`), { timeout: 20000 });
   await waitForAppReady(page, PRESS[2].policy);
-  assert((await page.getByRole('button', { name: 'Save Changes' }).count()) === 0, 'bob can use the edit form');
+  assert((await page.getByRole('button', { name: 'Save changes' }).count()) === 0, 'bob can use the edit form');
   ok('bob gets no edit actions, and the edit URL sends the user back to the Twin detail');
 
   // What the UI hides must also be refused: the writes the app would send.
