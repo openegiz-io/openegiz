@@ -88,7 +88,15 @@ put_connection() {
     fi
 }
 
-put "$DITTO_AUTH"  "$DITTO_URL/api/2/policies/default:basic_policy"                          /init/basic-policy.json
+if [ "${OIDC_ENABLED:-false}" = "true" ]; then
+    # Per-User OIDC Auth Mode: Policies grant to IdP groups (ADR-0009). The
+    # service subject keeps access, so this job and a switch back still work.
+    put "$DITTO_AUTH" "$DITTO_URL/api/2/policies/default:basic_policy"   /init/oidc/basic-policy.json
+    put "$DITTO_AUTH" "$DITTO_URL/api/2/policies/openegiz.lines:line-1"  /init/oidc/line-1-policy.json
+    put "$DITTO_AUTH" "$DITTO_URL/api/2/policies/openegiz.lines:line-2"  /init/oidc/line-2-policy.json
+else
+    put "$DITTO_AUTH"  "$DITTO_URL/api/2/policies/default:basic_policy"                          /init/basic-policy.json
+fi
 put_connection     "$DITTO_URL/api/2/connections/mosquitto-source-connection"                /init/mosquitto-source-connection.json
 put_connection     "$DITTO_URL/api/2/connections/mosquitto-plain-json-source-connection"     /init/mosquitto-plain-json-source-connection.json
 put_connection     "$DITTO_URL/api/2/connections/mosquitto-target-connection"                /init/mosquitto-target-connection.json
