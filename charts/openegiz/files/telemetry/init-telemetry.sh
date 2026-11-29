@@ -1,5 +1,5 @@
 #!/bin/sh
-# Creates the normalized Telemetry schema (ADR-0006) in TimescaleDB.
+# Creates the normalized Telemetry schema (ADR-0009) in TimescaleDB.
 #
 # Single source of truth for Docker Compose (mounted from this chart into
 # /docker-entrypoint-initdb.d) and the Helm chart (ConfigMap via .Files.Get).

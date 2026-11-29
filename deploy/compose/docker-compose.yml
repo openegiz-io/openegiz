@@ -98,7 +98,7 @@ services:
       retries: 12
       start_period: 20s
 
-  # Telemetry history (ADR-0006): normalized `telemetry` hypertable. The
+  # Telemetry history (ADR-0009): normalized `telemetry` hypertable. The
   # schema and the writer/reader roles come from the Helm chart's files so
   # both deployment methods create the same database.
   timescaledb:

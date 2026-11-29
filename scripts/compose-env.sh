@@ -49,7 +49,7 @@ if [ -f "$ENV_FILE" ]; then
     append_if_missing "$key" "$val" && added=1 || true
   done
   append_if_missing MQTT_PASSWORD "$(rand)" && added=1 || true
-  # v2.1 Telemetry storage (ADR-0006): TimescaleDB replaces InfluxDB 2.
+  # v2.1 Telemetry storage (ADR-0009): TimescaleDB replaces InfluxDB 2.
   append_if_missing TIMESCALEDB_PORT 5432 && added=1 || true
   append_if_missing TIMESCALEDB_PASSWORD "$(rand 32)" && added=1 || true
   append_if_missing TELEMETRY_WRITER_PASSWORD "$(rand)" && added=1 || true

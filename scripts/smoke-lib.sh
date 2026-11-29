@@ -158,7 +158,7 @@ publish_string_telemetry() {
     -m "{\"mode\":\"${mode}\"}" >/dev/null 2>&1
 }
 
-# Asserts the normalized records (ADR-0006) written for the smoke Twin by
+# Asserts the normalized records (ADR-0009) written for the smoke Twin by
 # check_smoke_twin_events, check_plain_json_telemetry, and
 # publish_string_telemetry.
 check_normalized_telemetry() {

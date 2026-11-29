@@ -2,7 +2,7 @@
 
 ## Migrate from OpenEgiz v2.0.0 to v2.1
 
-v2.1 replaces InfluxDB 2 and Flux with TimescaleDB and a normalized Telemetry schema ([ADR-0006](docs/adr/0006-normalized-telemetry-on-timescaledb.md)). Twins, Policies, Twin Types, MQTT topics, and Grafana's own data are unchanged. Telemetry history is not moved automatically. The v2.0.0 InfluxDB volume stays on disk until you delete it, and you can export it and optionally import it into the new schema as described below.
+v2.1 replaces InfluxDB 2 and Flux with TimescaleDB and a normalized Telemetry schema ([ADR-0009](docs/adr/0009-normalized-telemetry-on-timescaledb.md)). Twins, Policies, Twin Types, MQTT topics, and Grafana's own data are unchanged. Telemetry history is not moved automatically. The v2.0.0 InfluxDB volume stays on disk until you delete it, and you can export it and optionally import it into the new schema as described below.
 
 ### What changed
 

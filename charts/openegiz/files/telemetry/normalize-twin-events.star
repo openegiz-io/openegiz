@@ -1,4 +1,4 @@
-# Normalizes Ditto Twin Events into Telemetry records (ADR-0006).
+# Normalizes Ditto Twin Events into Telemetry records (ADR-0009).
 #
 # Single source of truth for Docker Compose (mounted from this chart) and the
 # Helm chart (ConfigMap via .Files.Get). Input: one metric per MQTT message

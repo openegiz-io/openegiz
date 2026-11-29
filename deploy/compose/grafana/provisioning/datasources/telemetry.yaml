@@ -1,4 +1,4 @@
-# Telemetry history (ADR-0006): TimescaleDB through Grafana's built-in
+# Telemetry history (ADR-0009): TimescaleDB through Grafana's built-in
 # PostgreSQL datasource, as the read-only openegiz_reader role.
 apiVersion: 1
 deleteDatasources:
