@@ -21,8 +21,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 compose_resolve_profile "${1:-}"
 
-# shellcheck disable=SC1091
-set -a; . "$ROOT/deploy/compose/.env"; set +a
+compose_load_env "$ROOT/deploy/compose/.env"
 
 compose_build_args
 compose_prod_base_url

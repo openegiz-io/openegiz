@@ -1,0 +1,5 @@
+# Placeholder: Shared-Credential Auth Mode provisions no Identity Proxy.
+# docker-compose.oidc.yml mounts ../../provisioning-oidc/openegiz-identity.yaml
+# over this file (ADR-0009). The file must exist because the provisioning
+# directory is mounted read-only.
+apiVersion: 1

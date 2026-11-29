@@ -1,0 +1,21 @@
+# Per-User OIDC Auth Mode (ADR-0009): the app calls the Identity Proxy datasource
+# instead of its plugin proxy routes. Mounted by docker-compose.oidc.yml.
+# The empty secureJsonData values are deliberate: they overwrite the secrets an
+# earlier Shared-Credential start stored in Grafana's database, so the legacy
+# proxy routes have no credential left. Do not delete these keys.
+apiVersion: 1
+apps:
+  - type: ertis-opentwins-app
+    org_id: 1
+    jsonData:
+      authMode: oidc
+      identityDatasourceUid: openegiz-identity
+      dittoURL: http://ditto-nginx:80
+      extendedURL: http://extended-api:8080
+      dittoUsername: ditto
+      dittoDevopsUsername: devops
+    secureJsonData:
+      dittoPassword: ""
+      dittoBasicAuth: ""
+      dittoDevopsPassword: ""
+      dittoDevopsBasicAuth: ""
