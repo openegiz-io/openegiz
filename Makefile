@@ -1,4 +1,4 @@
-.PHONY: up up-prod down ps logs smoke clean example-mine example-mine-stop install upgrade uninstall status endpoints upload-build generate-data copy-build unity-demo check-secrets helm-smoke lint
+.PHONY: up up-prod down ps logs smoke test-extended-api clean example-mine example-mine-stop install upgrade uninstall status endpoints upload-build generate-data copy-build unity-demo check-secrets helm-smoke lint
 
 # ---------------------------------------------------------------------------
 # Docker Compose deployment (local development, production, and CI): deploy/compose/
@@ -65,6 +65,10 @@ logs:
 ## End-to-end check of the running compose stack (Dev or Production Profile)
 smoke:
 	@bash scripts/compose-smoke.sh
+
+## Run Extended API Jest integration suite against the running Dev Profile stack
+test-extended-api:
+	@bash scripts/test-extended-api-integration.sh
 
 ## Run the Example Mine (twins + haul-cycle simulator + Grafana dashboard) on the compose stack
 example-mine: $(if $(wildcard $(PROD_MARKER)),up-prod,up)

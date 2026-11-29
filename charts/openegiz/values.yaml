@@ -241,6 +241,7 @@ extendedApi:
     port: 8080
   auth:
     enabled: false
+  corsOrigins: ""
   allLogs: false
   resources:
     requests:

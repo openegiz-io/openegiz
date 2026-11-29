@@ -36,8 +36,10 @@ export const attributes_data = {
     name: "Automatic test from extended api"
 }
 
+const policyId = process.env.TEST_POLICY_ID || "default:basic_policy"
+
 export const rest_data = {
-    policyId: "twin1:basic_policy",
+    policyId,
     features: {
         feature1: {
             properties: {
@@ -57,7 +59,7 @@ export const attributes_data2 = {
 }
 
 export const rest_data2 = {
-    policyId: "twin1:basic_policy",
+    policyId,
     features: {
         feature2: {
             properties: {

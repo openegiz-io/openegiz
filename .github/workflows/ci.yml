@@ -34,6 +34,8 @@ jobs:
         run: make up
       - name: make smoke
         run: make smoke
+      - name: Run Extended API integration tests
+        run: make test-extended-api
       - name: Start Example Mine
         run: make example-mine
       - name: Verify Twin and Telemetry persistence across restart
