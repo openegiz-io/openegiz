@@ -4,11 +4,11 @@ status: accepted
 
 # Normalized Telemetry schema on TimescaleDB
 
-OpenEgiz stores Telemetry history as **Telemetry records** in one TimescaleDB hypertable, `telemetry`, and queries it with standard PostgreSQL SQL through Grafana's built-in PostgreSQL datasource (UID `openegiz-telemetry`). This replaces InfluxDB 2, the flattened `mqtt_consumer` measurement, and every Flux query. It supersedes the InfluxDB parts of [ADR-0003](0003-self-contained-helm-chart.md) and [ADR-0004](0004-two-profile-security-and-offline-independence.md); their topology, profile, and offline rules still apply to the new store.
+OpenEgiz stores Telemetry history as **Telemetry Records** in one TimescaleDB hypertable, `telemetry`, and queries it with standard PostgreSQL SQL through Grafana's built-in PostgreSQL datasource (UID `openegiz-telemetry`). This replaces InfluxDB 2, the flattened `mqtt_consumer` measurement, and every Flux query. It supersedes the InfluxDB parts of [ADR-0003](0003-self-contained-helm-chart.md) and [ADR-0004](0004-two-profile-security-and-offline-independence.md); their topology, profile, and offline rules still apply to the new store.
 
 ## Schema
 
-Telegraf reads every Twin Event from `openegiz/twin/events/#` as raw JSON. A Starlark processor ([`normalize-twin-events.star`](../../charts/openegiz/files/telemetry/normalize-twin-events.star)) turns each event into one record per measured feature property. [`init-telemetry.sh`](../../charts/openegiz/files/telemetry/init-telemetry.sh) creates the schema. Both files live in the Helm chart and are mounted by Compose, so the two deployment methods cannot drift.
+Telegraf reads every Twin Event from `openegiz/twin/events/#` as raw JSON. A Starlark processor ([`normalize-twin-events.star`](../../charts/openegiz/files/telemetry/normalize-twin-events.star)) turns each event into one Telemetry Record per measured feature property. [`init-telemetry.sh`](../../charts/openegiz/files/telemetry/init-telemetry.sh) creates the schema. Both files live in the Helm chart and are mounted by Compose, so the two deployment methods cannot drift.
 
 | Column | Type | Meaning |
 |---|---|---|

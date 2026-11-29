@@ -92,13 +92,13 @@ example-mine-stop:
 example-opcua: $(if $(wildcard $(PROD_MARKER)),up-prod,up)
 	$(COMPOSE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) up -d --build --wait --wait-timeout 300
 	@touch $(OPCUA_MARKER)
-	@echo "OPC UA Reference Example running: org.openegiz.opcua:pump-01 -> Telegraf -> Ditto -> InfluxDB"
+	@echo "OPC UA Reference Example running: org.openegiz.opcua:pump-01 -> Telegraf -> Ditto -> TimescaleDB"
 
 ## Stop the simulated OPC UA server and Telegraf gateway (twins and data stay)
 example-opcua-stop:
 	$(COMPOSE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) stop telegraf-gateway opcua-simulator
 
-## Verify simulated OPC UA -> Telegraf -> MQTT -> Ditto -> InfluxDB end-to-end
+## Verify simulated OPC UA -> Telegraf -> MQTT -> Ditto -> TimescaleDB end-to-end
 verify-opcua-gateway:
 	@bash scripts/verify-opcua-gateway.sh
 

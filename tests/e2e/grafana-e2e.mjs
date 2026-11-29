@@ -89,6 +89,9 @@ async function main() {
   const consoleErrors = [];
   const pageErrors = [];
   const failedPluginProxyRequests = [];
+  // Datasource queries (/api/ds/query) issued by dashboard panels: every one
+  // must succeed, and every result frame must be free of query errors.
+  const datasourceQueries = [];
   const createdTypeId = `org.openegiz.e2e:type-${Date.now()}`;
 
   try {
@@ -105,6 +108,19 @@ async function main() {
     page.on('response', (res) => {
       if (res.url().includes(`/api/plugin-proxy/${PLUGIN_ID}/`) && res.status() >= 400) {
         failedPluginProxyRequests.push(`${res.status()} ${res.url()}`);
+      }
+      if (res.url().includes('/api/ds/query')) {
+        datasourceQueries.push(
+          res
+            .json()
+            .catch(() => ({}))
+            .then((body) => {
+              const errors = Object.entries(body.results || {})
+                .filter(([, result]) => result.error || (result.status && result.status >= 400))
+                .map(([refId, result]) => `${refId}: ${result.error || `status ${result.status}`}`);
+              return { url: page.url(), status: res.status(), errors };
+            })
+        );
       }
       if (res.url().includes('/api/gnet/plugins/') && res.status() === 404) {
         gnet404Urls.add(res.url());
@@ -377,7 +393,26 @@ async function main() {
         .first()
         .waitFor({ state: 'visible', timeout: 25000 });
       await page.waitForTimeout(2500);
-      console.log('  ok   Example Mine dashboard panels rendered with live telemetry');
+      const mineQueries = (await Promise.all(datasourceQueries)).filter((q) =>
+        q.url.includes('/d/openegiz-example-mine')
+      );
+      const failedQueries = mineQueries.filter((q) => q.status >= 400 || q.errors.length > 0);
+      if (mineQueries.length === 0) {
+        throw new Error('Example Mine dashboard issued no datasource queries');
+      }
+      if (failedQueries.length > 0) {
+        throw new Error(
+          `Example Mine dashboard query errors:\n  - ${failedQueries
+            .map((q) => `HTTP ${q.status} ${q.errors.join('; ')}`)
+            .join('\n  - ')}`
+        );
+      }
+      if ((await page.locator('[data-testid="data-testid Panel status error"]').count()) > 0) {
+        throw new Error('Example Mine dashboard shows a panel error indicator');
+      }
+      console.log(
+        `  ok   Example Mine dashboard panels rendered with live telemetry (${mineQueries.length} datasource queries, 0 errors)`
+      );
       await saveScreenshot(page, '08-example-mine-dashboard.png', { fullPage: false });
     } else if (REQUIRE_EXAMPLE_MINE) {
       throw new Error(`REQUIRE_EXAMPLE_MINE=1 but Example Mine dashboard API returned HTTP ${dashApiResp.status()}`);
