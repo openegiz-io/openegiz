@@ -88,7 +88,7 @@ put_connection() {
     fi
 }
 
-# Per-User OIDC Policies (ADR-0009) are seeded, not enforced: administrators
+# Per-User OIDC Policies (ADR-0010) are seeded, not enforced: administrators
 # edit their grants, and a re-run must not undo that. Create a Policy when it
 # is missing, migrate it once when it still is a shared-mode Policy (no
 # oidc:group: subject), and otherwise leave it untouched.
@@ -116,7 +116,7 @@ seed_oidc_policy() {
 }
 
 if [ "${OIDC_ENABLED:-false}" = "true" ]; then
-    # Per-User OIDC Auth Mode: Policies grant to IdP groups (ADR-0009). The
+    # Per-User OIDC Auth Mode: Policies grant to IdP groups (ADR-0010). The
     # service subject keeps access, so this job and a switch back still work.
     seed_oidc_policy "$DITTO_URL/api/2/policies/default:basic_policy"   /init/oidc/basic-policy.json
     seed_oidc_policy "$DITTO_URL/api/2/policies/openegiz.lines:line-1"  /init/oidc/line-1-policy.json

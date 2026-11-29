@@ -1,11 +1,7 @@
 # OpenEgiz Plugin Bundle init container (issue #72, ADR-0005).
 #
-# Delivers the two Grafana plugins (`ertis-opentwins-app` built from first-party
-# monorepo TypeScript/React source in plugins/grafana-app/, and
-# `ertis-unity-panel` from vendor/grafana-plugins/ertis-unity-panel.zip) into
-# the Grafana plugins volume: the entrypoint installs both into PLUGINS_DIR and
-# exits 0. Compose and Helm run it as a one-shot init container; no plugin bytes
-# are downloaded at deploy time.
+# Delivers both source-built OpenEgiz plugins and the vendored Unity panel
+# into the shared Grafana plugins volume with no downloads at deploy time.
 #
 # Multi-arch: the frontend webpack build produces platform-independent static
 # assets on $BUILDPLATFORM, the Identity Proxy is cross-compiled,
@@ -21,7 +17,7 @@ RUN npm run typecheck && npm run build && node -e ' \
   const fs = require("node:fs"), crypto = require("node:crypto"), path = require("node:path"); \
   const dist = path.resolve("dist"); \
   const meta = JSON.parse(fs.readFileSync(path.join(dist, "plugin.json"), "utf8")); \
-  if (meta.id !== "ertis-opentwins-app" || meta.name !== "OpenEgiz" || meta.info?.author?.name !== "ERTIS") process.exit(1); \
+  if (meta.id !== "openegiz-app" || meta.name !== "OpenEgiz" || meta.info?.author?.name !== "ERTIS") process.exit(1); \
   const identity = JSON.parse(fs.readFileSync(path.join(dist, "datasource/plugin.json"), "utf8")); \
   if (identity.id !== "openegiz-identity-datasource" || identity.executable !== "gpx_openegiz_identity") process.exit(1); \
   if (!fs.existsSync(path.join(dist, "datasource/module.js"))) process.exit(1); \
@@ -30,11 +26,13 @@ RUN npm run typecheck && npm run build && node -e ' \
     if (fs.readFileSync(path.join(dist, svg), "utf8").toLowerCase().includes("<text")) process.exit(1); \
   } \
   const mod = fs.readFileSync(path.join(dist, "module.js"), "utf8"); \
-  const chunks = fs.readdirSync(dist).filter((f) => /^\d+\.js$/.test(f)); \
+  const chunks = fs.readdirSync(dist).filter((f) => f.endsWith(".js") && f !== "module.js"); \
   const m = mod.match(/sriHashes=\{([\s\S]*?)\}/); \
   if (chunks.length && !m) process.exit(1); \
   if (m) { \
-    const pinned = Object.fromEntries([...m[1].matchAll(/(\d+):"(sha256-[A-Za-z0-9+/=]+)"/g)].map((x) => [x[1] + ".js", x[2]])); \
+    const names = mod.match(/\.u=(\w+)=>\(\(\{([^}]+)\}\[\1\]\|\|\1\)/); \
+    const chunkNames = Object.fromEntries([...(names?.[2] ?? "").matchAll(/(\d+):"([A-Za-z0-9_-]+)"/g)].map((x) => [x[1], x[2]])); \
+    const pinned = Object.fromEntries([...m[1].matchAll(/(\d+):"(sha256-[A-Za-z0-9+/=]+)"/g)].map((x) => [(chunkNames[x[1]] ?? x[1]) + ".js", x[2]])); \
     for (const c of Object.keys(pinned)) { \
       if (!chunks.includes(c)) process.exit(1); \
     } \
@@ -54,14 +52,22 @@ COPY plugins/grafana-app/pkg/ ./pkg/
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w" \
     -o /dist/datasource/gpx_openegiz_identity_linux_$TARGETARCH ./pkg
 
+FROM --platform=$BUILDPLATFORM docker.io/library/node:22.23.5-alpine AS gltf-builder
+WORKDIR /src
+COPY plugins/gltf-panel/package.json plugins/gltf-panel/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY plugins/gltf-panel/ ./
+RUN npm run typecheck && npm run build
+
 FROM docker.io/library/busybox:1.38
 ARG TARGETARCH
 LABEL org.opencontainers.image.title="openegiz-grafana-plugins" \
       org.opencontainers.image.description="OpenEgiz Grafana Plugin Bundle init container" \
       org.opencontainers.image.source="https://github.com/openegiz-io/openegiz"
-COPY --from=builder /src/dist /bundle/ertis-opentwins-app
-COPY --from=backend --chmod=755 /dist/datasource/ /bundle/ertis-opentwins-app/datasource/
-RUN test -x /bundle/ertis-opentwins-app/datasource/gpx_openegiz_identity_linux_$TARGETARCH
+COPY --from=builder /src/dist /bundle/openegiz-app
+COPY --from=backend --chmod=755 /dist/datasource/ /bundle/openegiz-app/datasource/
+RUN test -x /bundle/openegiz-app/datasource/gpx_openegiz_identity_linux_$TARGETARCH
+COPY --from=gltf-builder /src/dist /bundle/openegiz-gltf-panel
 COPY vendor/grafana-plugins/ertis-unity-panel.zip /bundle/ertis-unity-panel.zip
 COPY packaging/grafana-plugins/install-plugins.sh /usr/local/bin/install-plugins
 ENV PLUGINS_DIR=/plugins

@@ -44,7 +44,7 @@ Changes against upstream:
 ## OIDC mode
 
 The Extended API side of the Per-User OIDC Auth Mode
-([ADR-0009](../../docs/adr/0009-per-user-oidc-and-ditto-policy-enforcement.md)).
+([ADR-0010](../../docs/adr/0010-per-user-oidc-and-ditto-policy-enforcement.md)).
 With `OIDC_ENABLED` unset the service behaves as described above.
 
 | Variable | Meaning |

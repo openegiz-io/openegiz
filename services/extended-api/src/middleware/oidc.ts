@@ -1,5 +1,5 @@
 /**
- * Per-User OIDC Auth Mode for the Extended API (ADR-0009, "Extended API").
+ * Per-User OIDC Auth Mode for the Extended API (ADR-0010, "Extended API").
  *
  * With OIDC_ENABLED=true the middleware built by `createOidcAuthMiddleware`
  * replaces the shared-token `authMiddleware`. Every request that reaches it

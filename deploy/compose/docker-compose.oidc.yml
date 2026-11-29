@@ -1,4 +1,4 @@
-# OpenEgiz — Per-User OIDC Auth Mode overlay (ADR-0009).
+# OpenEgiz — Per-User OIDC Auth Mode overlay (ADR-0010).
 #
 # Layered on docker-compose.yml + docker-compose.prod.yml; `make up-prod` adds it
 # when OIDC_ENABLED=true (in .env or the environment). It works with any OIDC

@@ -34,6 +34,11 @@ PROD_DEFAULTS=(
 append_if_missing() {
   local key="$1" value="$2"
   if ! grep -qE "^${key}=" "$ENV_FILE"; then
+    # A hand-edited file may lack a final newline: never glue the new key
+    # onto the last value.
+    if [ -s "$ENV_FILE" ] && [ "$(tail -c 1 "$ENV_FILE" | od -An -c | tr -d ' ')" != '\n' ]; then
+      printf '\n' >>"$ENV_FILE"
+    fi
     printf '%s=%s\n' "$key" "$value" >>"$ENV_FILE"
     return 0
   fi
@@ -42,7 +47,7 @@ append_if_missing() {
 
 env_value() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
 
-# Per-User OIDC Auth Mode (ADR-0009), off by default. The issuer is derived from
+# Per-User OIDC Auth Mode (ADR-0010), off by default. The issuer is derived from
 # KEYCLOAK_PORT, and the endpoint URLs from the issuer, as they stand in the file
 # when a key is first written; later edits do not rewrite the derived keys.
 # Sets oidc_added=1 if it appended anything.
@@ -52,7 +57,7 @@ append_oidc_defaults() {
   if ! grep -qE '^OIDC_ENABLED=' "$ENV_FILE"; then
     cat >>"$ENV_FILE" <<'ENV'
 
-# --- Per-User OIDC Auth Mode (ADR-0009, needs make up-prod) ----------------
+# --- Per-User OIDC Auth Mode (ADR-0010, needs make up-prod) ----------------
 # OIDC_BUNDLED_IDP=true starts the Reference IdP (Keycloak, plain HTTP on
 # KEYCLOAK_BIND): localhost and CI only. For an external issuer set it to false
 # and set OIDC_ISSUER (https), OIDC_AUTH_URL, OIDC_TOKEN_URL, OIDC_API_URL,
@@ -102,9 +107,14 @@ if [ -f "$ENV_FILE" ]; then
     append_if_missing "$key" "$val" && added=1 || true
   done
   append_if_missing MQTT_PASSWORD "$(rand)" && added=1 || true
+  # v2.1 Telemetry storage (ADR-0009): TimescaleDB replaces InfluxDB 2.
+  append_if_missing TIMESCALEDB_PORT 5432 && added=1 || true
+  append_if_missing TIMESCALEDB_PASSWORD "$(rand 32)" && added=1 || true
+  append_if_missing TELEMETRY_WRITER_PASSWORD "$(rand)" && added=1 || true
+  append_if_missing TELEMETRY_READER_PASSWORD "$(rand)" && added=1 || true
   append_oidc_defaults
   if [ "$added" -eq 1 ] || [ "$oidc_added" -eq 1 ]; then
-    echo "Updated $ENV_FILE with missing Production Profile settings."
+    echo "Updated $ENV_FILE with missing settings (Production Profile, Telemetry storage)."
   fi
   exit 0
 fi
@@ -128,17 +138,18 @@ GRAFANA_PORT=3000
 DITTO_PORT=8080
 EXTENDED_API_PORT=8085
 UNITY_PORT=8090
-INFLUXDB_PORT=8086
+TIMESCALEDB_PORT=5432
 MQTT_PORT=1883
 
-# --- credentials (grafana admin, ditto ditto/devops, influxdb admin, mqtt) -
+# --- credentials (grafana admin, ditto ditto/devops, timescaledb, mqtt) ----
 GRAFANA_ADMIN_PASSWORD=$(rand)
 DITTO_PASSWORD=${ditto_password}
 DITTO_DEVOPS_PASSWORD=${devops_password}
 DITTO_BASIC_AUTH=$(b64 "ditto:${ditto_password}")
 DITTO_DEVOPS_BASIC_AUTH=$(b64 "devops:${devops_password}")
-INFLUXDB_ADMIN_PASSWORD=$(rand)
-INFLUXDB_TOKEN=$(rand 40)
+TIMESCALEDB_PASSWORD=$(rand 32)
+TELEMETRY_WRITER_PASSWORD=$(rand)
+TELEMETRY_READER_PASSWORD=$(rand)
 
 # --- Production Profile (make up-prod) -------------------------------------
 # OPENEGIZ_DOMAIN: hostname served by Caddy (localhost or a public/private DNS

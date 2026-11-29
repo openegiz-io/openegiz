@@ -1,4 +1,4 @@
-# OpenEgiz — bundled Reference IdP for Per-User OIDC Auth Mode (ADR-0009).
+# OpenEgiz — bundled Reference IdP for Per-User OIDC Auth Mode (ADR-0010).
 #
 # Added on top of docker-compose.oidc.yml when OIDC_BUNDLED_IDP=true. Plain HTTP
 # on loopback: for local Production Profile testing and CI only. Shared

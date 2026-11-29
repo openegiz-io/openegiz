@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Headless browser E2E suite for Per-User OIDC Auth Mode (ADR-0009).
+ * Headless browser E2E suite for Per-User OIDC Auth Mode (ADR-0010).
  *
  * Runs against the Compose Production Profile with the bundled Reference IdP.
  * Each user signs in through the real "Sign in with OpenEgiz SSO" button and the
@@ -36,10 +36,10 @@ const PASSWORDS = {
 };
 const SCREENSHOT_DIR = path.resolve(process.env.SCREENSHOT_DIR || path.join(process.cwd(), 'screenshots'));
 
-const APP = `${GRAFANA_URL}/a/ertis-opentwins-app`;
+const APP = `${GRAFANA_URL}/a/openegiz-app`;
 const IDENTITY_PATH = '/api/datasources/uid/openegiz-identity/resources/';
-const LEGACY_PROXY_PATH = '/api/plugin-proxy/ertis-opentwins-app/';
-const CONNECTIONS_PATH = '/a/ertis-opentwins-app/connections';
+const LEGACY_PROXY_PATH = '/api/plugin-proxy/openegiz-app/';
+const CONNECTIONS_PATH = '/a/openegiz-app/connections';
 const MQTT_CONNECTIONS = [
   'mosquitto-source-connection',
   'mosquitto-plain-json-source-connection',

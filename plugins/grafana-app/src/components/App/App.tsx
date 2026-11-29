@@ -2,6 +2,7 @@ import React from 'react';
 import { Route, Routes } from 'react-router';
 import { AppRootProps, OrgRole } from '@grafana/data';
 import { config, PluginPage } from '@grafana/runtime';
+import { t } from '@grafana/i18n';
 
 import { ConnectionPageMode, ConnectionsPage } from 'pages/ConnectionsPage';
 import { TwinsPage, TwinsPageMode } from 'pages/TwinsPage';
@@ -30,6 +31,8 @@ export const App = ({ meta }: AppRootProps) => {
         {/* TWINS */}
         <Route path="twins/new" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Create} />} />
         <Route path="twins/:id/new" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Create} />} />
+        <Route path="twins/wizard" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Wizard} />} />
+        <Route path="twins/:id/wizard" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Wizard} />} />
         <Route path="twins/:id/edit" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Edit} />} />
         <Route path="twins/:id/copy" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Copy} />} />
         <Route path="twins/:id/:section" element={<TwinsPage meta={meta} pageMode={TwinsPageMode.Check} />} />
@@ -54,7 +57,7 @@ export const App = ({ meta }: AppRootProps) => {
           element={
             <PluginPage>
               <div className="page-center">
-                <h3>Page not found</h3>
+                <h3>{t('app.not-found', 'Page not found')}</h3>
               </div>
             </PluginPage>
           }

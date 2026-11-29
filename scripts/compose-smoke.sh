@@ -2,13 +2,14 @@
 #
 # End-to-end check of a running compose stack (Dev or Production Profile).
 # Exercises the full loop the platform exists for:
-#   MQTT (Ditto protocol) -> Ditto twin -> MQTT event -> Telegraf -> InfluxDB
+#   MQTT (Ditto protocol and plain JSON) -> Ditto twin -> Twin Event ->
+#   Telegraf -> normalized TimescaleDB `telemetry` table -> Grafana datasource
 # plus Grafana provisioning, the Extended API, the 3D Scene server, and
 # Reference Examples. In Production Profile (--prod or deploy/compose/.prod),
 # also verifies Caddy HTTPS/TLS routing (Grafana, Ditto HTTP/WS, 3D Scene),
 # HTTP->HTTPS redirect, MQTT authentication (anonymous rejection + auth success),
 # and closed host ports for storage and backend services.
-# In Per-User OIDC Auth Mode (OIDC_ENABLED=true, ADR-0009), the shared plugin
+# In Per-User OIDC Auth Mode (OIDC_ENABLED=true, ADR-0010), the shared plugin
 # proxy checks are replaced by the per-user checks in compose-smoke-oidc.sh.
 # Pass --restart in CI to stop and start the active profile and verify durability.
 # Test Twins and the Twin Type fixture are deleted at the end.
@@ -61,6 +62,7 @@ check() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then pass "$name"; el
 
 curl_get() { curl ${CURL_TLS_ARGS[@]+"${CURL_TLS_ARGS[@]}"} -sf "$@"; }
 curl_grep() { local pat="$1"; shift; curl_get "$@" | grep -q "$pat"; }
+curl_200() { [[ "$(curl_get -o /dev/null -w '%{http_code}' "$@")" == 200 ]]; }
 mqtt_client() {
   local client="$1"; shift
   "${COMPOSE[@]}" exec -T mosquitto "$client" -h localhost ${MQTT_CLI_AUTH[@]+"${MQTT_CLI_AUTH[@]}"} "$@" </dev/null
@@ -78,17 +80,13 @@ check_ditto() {
   fail "$name"
 }
 
-wait_influx() {
-  local flux="$1" pattern="$2" pass_msg="$3" fail_msg="$4"
-  for _ in $(seq 1 30); do
-    if "${COMPOSE[@]}" exec -T influxdb influx query --org openegiz --token "$INFLUXDB_TOKEN" --raw "$flux" 2>/dev/null \
-        | grep -qE "$pattern"; then
-      pass "$pass_msg"
-      return
-    fi
-    sleep 2
-  done
-  fail "$fail_msg"
+# The smoke-lib.sh Telemetry checks query TimescaleDB as the read-only role
+# Grafana uses, over TCP inside the container. The password is taken from the
+# container's own environment, so it never appears in command arguments.
+telemetry_psql() {
+  # shellcheck disable=SC2016 # expanded inside the container
+  "${COMPOSE[@]}" exec -T timescaledb \
+    sh -c 'PGPASSWORD="$TELEMETRY_READER_PASSWORD" exec psql -h 127.0.0.1 -U openegiz_reader -d openegiz "$@"' psql "$@" </dev/null
 }
 
 run_oven_generator() {
@@ -192,14 +190,14 @@ if [ "$PROFILE" = "prod" ]; then
   echo "Production TLS & Network Isolation"
   check "HTTP ($HTTP_PORT) redirects to HTTPS" check_http_redirect
   check_ditto "Ditto WebSocket (/ditto/ws/2) upgrades over HTTPS" check_ditto_ws
-  for svc in mongodb influxdb extended-api grafana ditto-nginx unity; do
+  for svc in mongodb timescaledb extended-api grafana ditto-nginx unity; do
     if container_has_host_ports "$svc"; then
       fail "$svc has published host ports in Production Profile"
     else
       pass "$svc publishes no host ports"
     fi
   done
-  for pair in "mongodb:27017" "influxdb:$INFLUXDB_PORT" "extended-api:$EXTENDED_API_PORT"; do
+  for pair in "mongodb:27017" "timescaledb:$TIMESCALEDB_PORT" "extended-api:$EXTENDED_API_PORT"; do
     svc="${pair%%:*}"
     port="${pair#*:}"
     if tcp_port_open "$port"; then
@@ -266,32 +264,25 @@ echo "Telemetry loop"
 value=$((RANDOM % 1000 + 1))
 check_smoke_twin_events "$THING" "$value"
 
-flux="from(bucket:\"default\") |> range(start:-5m) |> filter(fn:(r) => r.thingId == \"$THING\" and r._field == \"value\") |> last()"
-wait_influx "$flux" ",$value," \
-  "Ditto -> Telegraf -> InfluxDB (org openegiz) stored the value" \
-  "value $value did not reach InfluxDB within 60 s"
-
 echo "Plain-JSON Telemetry loop"
 plain_temp="$((RANDOM % 50 + 20)).5"
 check_plain_json_telemetry "$THING" "$value" "$plain_temp"
-plain_temp_flux="from(bucket:\"default\") |> range(start:-5m) |> filter(fn:(r) => r.thingId == \"$THING\" and r._field == \"value_temperature_properties_value\") |> last()"
-wait_influx "$plain_temp_flux" ",${plain_temp},value_temperature_properties_value," \
-  "plain-JSON partial single-feature update preserved feature name (temperature) in InfluxDB" \
-  "plain-JSON temperature $plain_temp did not reach InfluxDB with preserved feature name within 60 s"
-plain_pres_flux="from(bucket:\"default\") |> range(start:-5m) |> filter(fn:(r) => r.thingId == \"$THING\" and r._field == \"value_pressure_properties_value\") |> last()"
-wait_influx "$plain_pres_flux" ",3.14,value_pressure_properties_value," \
-  "plain-JSON second partial update preserved feature name (pressure) in InfluxDB" \
-  "plain-JSON pressure 3.14 did not reach InfluxDB with preserved feature name within 60 s"
+mode="mode-$((RANDOM % 1000))"
+check "plain-JSON string feature published" publish_string_telemetry "$THING" "$mode"
+
+echo "Normalized Telemetry (TimescaleDB)"
+check_normalized_telemetry "$THING" "$value" "$plain_temp" "$mode"
 
 echo "Grafana"
 check "API healthy" curl_get "$GRAFANA/api/health"
-check "OpenEgiz app plugin enabled" curl_grep '"enabled":true' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/ertis-opentwins-app/settings"
+check "OpenEgiz app plugin enabled" curl_grep '"enabled":true' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/openegiz-app/settings"
+check "glTF panel plugin loaded" curl_200 -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/openegiz-gltf-panel/settings"
 check "Unity panel plugin loaded" curl_get -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/ertis-unity-panel/settings"
-check "InfluxDB datasource healthy" curl_grep '"OK"' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/datasources/uid/openegiz-influxdb/health"
+check "Telemetry datasource healthy" curl_grep '"OK"' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/datasources/uid/openegiz-telemetry/health"
 # The OpenEgiz app reaches Ditto and the Extended API only through Grafana,
 # from inside the Grafana container: with the shared credential on its plugin
 # proxy routes, or in Per-User OIDC Auth Mode as the signed-in user.
-PROXY="$GRAFANA/api/plugin-proxy/ertis-opentwins-app"
+PROXY="$GRAFANA/api/plugin-proxy/openegiz-app"
 if [ -z "$OIDC" ]; then
   check_ditto "OpenEgiz app reaches Ditto (plugin proxy)" curl_get -u "admin:$GRAFANA_ADMIN_PASSWORD" "$PROXY/ditto/api/2/search/things?option=size(1)"
   # The real Extended API resources, exactly the routes the app's Twins, Types
@@ -302,11 +293,12 @@ if [ -z "$OIDC" ]; then
   check_ditto "extended API policies via plugin proxy" curl_get -u "admin:$GRAFANA_ADMIN_PASSWORD" "$PROXY/extended/api/policies"
   check "create, read, update, and delete a Twin Type via Grafana's plugin proxy" manage_twin_type "$THING-type"
 fi
-if point_before="$(grafana_telemetry_point "$THING" "$value" 2>/dev/null)"; then
-  pass "Grafana's openegiz-influxdb datasource returns the MQTT Telemetry point"
+if point_before="$(grafana_telemetry_point "$THING" smoke "$value" 2>/dev/null)"; then
+  pass "Grafana's openegiz-telemetry datasource returns the MQTT Telemetry point"
 else
   fail "Grafana did not return the expected MQTT Telemetry point"
 fi
+check_grafana_typed_telemetry "$THING" "$mode"
 
 if [ -n "$OIDC" ]; then
   # shellcheck source=scripts/compose-smoke-oidc.sh
@@ -330,7 +322,7 @@ if [ "${1:-}" = "--restart" ] && [ "$FAILED" = 0 ]; then
   else
     fail "Twin state was lost across Compose restart"
   fi
-  if point_after="$(grafana_telemetry_point "$THING" "$value" 2>/dev/null)" && [ "$point_after" = "$point_before" ]; then
+  if point_after="$(grafana_telemetry_point "$THING" smoke "$value" 2>/dev/null)" && [ "$point_after" = "$point_before" ]; then
     pass "The pre-restart Telemetry point persisted at the same timestamp"
   else
     fail "The pre-restart Telemetry point was lost across Compose restart"
@@ -360,10 +352,10 @@ else
   fail "oven generator failed to publish telemetry"
 fi
 
-oven_flux="from(bucket:\"default\") |> range(start: $oven_start) |> filter(fn:(r) => r.thingId == \"org.openegiz:oven-01\" and r._field == \"value_voltage_v_properties_value\") |> count()"
-wait_influx "$oven_flux" ',[1-9][0-9]*,value_voltage_v_properties_value,' \
-  "oven telemetry reaches InfluxDB (org openegiz)" \
-  "no fresh Example Oven telemetry in InfluxDB since $oven_start"
+wait_telemetry "SELECT count(*), max(unit) FROM telemetry WHERE thing_id = 'org.openegiz:oven-01' AND feature = 'voltage_v' AND time >= '$oven_start'" \
+  '^[1-9][0-9]*\|V$' \
+  "oven value-only updates get the unit defined on the Twin (V)" \
+  "no fresh Example Oven Telemetry in the telemetry table since $oven_start"
 
 if "${COMPOSE[@]}" ps -a --format '{{.Service}}' 2>/dev/null | grep -qx mine-setup || \
    docker ps -a --format '{{.Names}}' | grep -q "^${PROJECT}-mine-simulator-"; then
@@ -371,10 +363,14 @@ if "${COMPOSE[@]}" ps -a --format '{{.Service}}' 2>/dev/null | grep -qx mine-set
   for twin in mine-01 excavator-01 truck-01 truck-02 crusher-01; do
     check_ditto "twin org.openegiz.mine:$twin exists" curl_get -u "ditto:$DITTO_PASSWORD" "$DITTO/api/2/things/org.openegiz.mine:$twin"
   done
-  mine_flux='from(bucket:"default") |> range(start:-2m) |> filter(fn:(r) => r.thingId == "org.openegiz.mine:truck-01" and r._field == "value_route_position_properties_value") |> count()'
-  wait_influx "$mine_flux" ',[1-9][0-9]*,value_route_position_properties_value,' \
-    "simulator telemetry reaches InfluxDB" \
-    "no Example Mine telemetry in InfluxDB for the last 2 minutes"
+  wait_telemetry "SELECT count(*), max(unit) FROM telemetry WHERE thing_id = 'org.openegiz.mine:truck-01' AND feature = 'route_position' AND time > now() - interval '2 minutes'" \
+    '^[1-9][0-9]*\|km$' \
+    "simulator Telemetry reaches the telemetry table" \
+    "no Example Mine Telemetry in the telemetry table for the last 2 minutes"
+  wait_telemetry "SELECT value_str FROM telemetry_latest WHERE thing_id = 'org.openegiz.mine:truck-01' AND feature = 'state'" \
+    '^[a-z_]+$' \
+    "truck state (string feature) is in telemetry_latest" \
+    "truck state missing from telemetry_latest"
   # Same query the app's Twins page sends.
   mine_search="api/2/search/things?filter=ne(attributes/_isType,true)&fields=thingId&option=size(200)"
   if [ -z "$OIDC" ]; then

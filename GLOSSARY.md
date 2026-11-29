@@ -18,6 +18,10 @@ _Avoid_: Blueprint, model, class, schema
 Time-stamped measurements emitted by a physical asset or simulator to update a Twin's state and populate historical series.
 _Avoid_: Sensor data, metrics, payload
 
+**Telemetry Record**:
+One time-stamped value of one Twin feature in time-series history, keyed by Twin ID (`thing_id`), `feature`, optional `parent`, and optional `unit`, with the value in exactly one typed column (`value_num`, `value_str`, or `value_bool`). Telemetry Records live in the `telemetry` table, the latest per feature in `telemetry_latest`, and are queried with SQL through the `openegiz-telemetry` datasource (ADR-0009).
+_Avoid_: Point, metric, sample, field
+
 **Twin Event**:
 A state-change notification emitted by the platform whenever a Twin is modified, consumed by time-series storage and external subscribers.
 _Avoid_: Webhook, alert, log
@@ -27,7 +31,7 @@ An access-control document governing which subjects may read or write a Twin's a
 _Avoid_: ACL, role, permission set
 
 **3D Scene**:
-A compiled WebGL visualization bundle linked to one or more Twins and rendered inside a dashboard panel.
+A 3D visualization of one or more Twins rendered inside a dashboard panel: a standard glTF scene file (`.glb`/`.gltf`) whose named nodes are bound to Twin data, or, in the legacy Unity panel, a compiled WebGL build.
 _Avoid_: Unity build, 3D model, asset pack
 
 **Reference Example**:

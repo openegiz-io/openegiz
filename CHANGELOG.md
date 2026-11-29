@@ -6,11 +6,23 @@ This file records notable changes to OpenEgiz. It follows [Keep a Changelog](htt
 
 ### Added
 
-- Per-User OIDC Auth Mode for the Production Profile in Compose and Helm ([ADR-0009](docs/adr/0009-per-user-oidc-and-ditto-policy-enforcement.md)): Grafana signs users in through an OIDC provider, the new Identity Proxy (a Go backend datasource in the app plugin package) forwards each user's token to Ditto and the Extended API, and Ditto enforces group-based Policies per user. Includes the optional Keycloak Reference IdP, group-based Policy templates, OIDC smoke checks and a two-user browser E2E.
+- Normalized Telemetry schema ([ADR-0009](docs/adr/0009-normalized-telemetry-on-timescaledb.md)). Each Twin Event becomes Telemetry Records in the TimescaleDB table `telemetry`, with explicit `thing_id`, `feature`, `parent`, and `unit` dimensions and typed `value_num`, `value_str`, and `value_bool` columns. The latest value of each feature is kept in `telemetry_latest`.
+- Units defined on a Twin are attached to every record, including plain-JSON updates that carry only a value.
+- `scripts/migrate-influx-history.py` converts a v2.0.0 InfluxDB export into the new schema.
+- Twin detail page streams live Twin state from Eclipse Ditto (SSE through Grafana's plugin proxy, polling fallback) and shows Telemetry history sparklines per numeric feature.
+- Guided Twin Type -> Twin creation wizard with resumable creation steps.
+- "Connect a device" drawer with plain-JSON MQTT, Python SDK, and CLI snippets for each Twin; payload-mapping status and an in-browser payload preview on the Connections page.
+- English, Russian, and Kazakh interface, with a plugin-scoped language override for Kazakh (ADR-0008).
+- First-party glTF/three.js 3D Scene panel `openegiz-gltf-panel` in the Plugin Bundle, with declarative Twin bindings, click-to-select, and a sample Pump Station dashboard (ADR-0007). The Unity panel stays available.
+- Browser E2E suite for these flows with screenshots for review.
+- Per-User OIDC Auth Mode for the Production Profile in Compose and Helm ([ADR-0010](docs/adr/0010-per-user-oidc-and-ditto-policy-enforcement.md)): Grafana signs users in through an OIDC provider, the new Identity Proxy (a Go backend datasource in the app plugin package) forwards each user's token to Ditto and the Extended API, and Ditto enforces group-based Policies per user. Includes the optional Keycloak Reference IdP, group-based Policy templates, OIDC smoke checks and a two-user browser E2E.
 - Extended API OIDC mode (`OIDC_ENABLED`): verifies access tokens against the issuer's keys and calls Ditto with the caller's token.
 
 ### Changed
 
+- **Breaking:** TimescaleDB 2.32 (PostgreSQL 17) replaces InfluxDB 2 in the Dev and Production Profiles and in the Helm chart. Grafana uses the PostgreSQL datasource `openegiz-telemetry`, and the Example Mine dashboard, the 3D Scene guide, and the smoke tests use SQL. No Flux remains. See the [migration guide](MIGRATION.md).
+- Telegraf writes as an insert-only role, and Grafana reads as a read-only role.
+- The Grafana app plugin ID is now `openegiz-app` (was `ertis-opentwins-app`). See the [upgrade steps](MIGRATION.md#grafana-app-plugin-id-ertis-opentwins-app--openegiz-app) (ADR-0006).
 - Ditto Connections (the Connections page and the `dittodevops` proxy route) now require the Grafana Admin role in both Auth Modes; Editors no longer see them.
 
 ### Security

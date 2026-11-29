@@ -40,7 +40,7 @@ const getFunction = (method: Method) => {
 /**
  * Authorization header for Twin, Twin Type and Policy calls. In OIDC mode this
  * is the caller's own access token, or undefined when there is no verified
- * caller; the shared API credential is never a fallback there (ADR-0009).
+ * caller; the shared API credential is never a fallback there (ADR-0010).
  */
 const apiAuthorization = (): string | undefined => {
     const caller = getOidcRequestContext()

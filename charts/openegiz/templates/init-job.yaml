@@ -108,7 +108,7 @@ data:
           "address": "{{ .Values.telegraf.topicPrefix }}/{{ "{{ topic:channel }}" }}/{{ "{{ topic:criterion }}" }}/{{ "{{ thing:namespace }}" }}/{{ "{{ thing:name }}" }}",
           "qos": 1,
           "topics": [
-            "_/_/things/twin/events?extraFields=thingId,attributes/_parents,features/idSimulationRun/properties/value",
+            "_/_/things/twin/events?extraFields=thingId,attributes/_parents,features/*/properties/unit",
             "_/_/things/live/messages",
             "_/_/things/live/commands"
           ],
@@ -180,7 +180,7 @@ data:
       done
     }
 
-    # Per-User OIDC Policies (ADR-0009) are seeded, not enforced: administrators
+    # Per-User OIDC Policies (ADR-0010) are seeded, not enforced: administrators
     # edit their grants, and a re-run must not undo that. Create a Policy when it
     # is missing, migrate it once when it still is a shared-mode Policy (no
     # oidc:group: subject), and otherwise leave it untouched.

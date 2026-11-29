@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Per-User OIDC Auth Mode checks (ADR-0009), sourced by compose-smoke.sh when
+# Per-User OIDC Auth Mode checks (ADR-0010), sourced by compose-smoke.sh when
 # the running Production Profile stack has OIDC_ENABLED=true. Every check uses
 # real Reference IdP tokens against real Ditto Policies.
 #
@@ -10,7 +10,7 @@
 
 PRESS_1="org.openegiz.lines:press-1"
 PRESS_2="org.openegiz.lines:press-2"
-LEGACY_PROXY="$GRAFANA/api/plugin-proxy/ertis-opentwins-app"
+LEGACY_PROXY="$GRAFANA/api/plugin-proxy/openegiz-app"
 IDENTITY="$GRAFANA/api/datasources/uid/openegiz-identity/resources"
 OIDC_TMP="$(mktemp -d)"
 ALICE_TOKEN="" BOB_TOKEN=""

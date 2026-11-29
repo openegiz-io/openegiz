@@ -1,5 +1,5 @@
 /**
- * Unit tests for Per-User OIDC Auth Mode (ADR-0009).
+ * Unit tests for Per-User OIDC Auth Mode (ADR-0010).
  *
  * Stack-independent: a local HTTP server stands in for the identity provider
  * (discovery document + JWKS), another for Eclipse Ditto, and tokens are signed

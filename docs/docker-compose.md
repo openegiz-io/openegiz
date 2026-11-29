@@ -18,7 +18,7 @@ make smoke
 |---|---|
 | Grafana | `http://localhost:3000` |
 | Ditto HTTP API | `http://localhost:8080/api/2` |
-| InfluxDB | `http://localhost:8086` |
+| TimescaleDB | `localhost:5432` (PostgreSQL; Dev Profile only, user `postgres`, password `TIMESCALEDB_PASSWORD` from `deploy/compose/.env`; read-only SQL user `openegiz_reader`) |
 | MQTT | `localhost:1883` |
 | 3D Scene files | `http://localhost:8090/build/<filename>` |
 
@@ -61,7 +61,7 @@ docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-com
   exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > caddy-root.crt
 ```
 
-Caddy serves Grafana at `/`, Ditto HTTP and WebSocket at `/ditto/api/2` and `/ditto/ws/2`, and 3D Scene files at `/build/<filename>`. MongoDB, InfluxDB, the Extended API, Grafana, Ditto nginx, and the 3D Scene server have no direct host port.
+Caddy serves Grafana at `/`, Ditto HTTP and WebSocket at `/ditto/api/2` and `/ditto/ws/2`, and 3D Scene files at `/build/<filename>`. MongoDB, TimescaleDB, the Extended API, Grafana, Ditto nginx, and the 3D Scene server have no direct host port.
 
 The broker requires the generated `MQTT_USERNAME` and `MQTT_PASSWORD`. Ditto, Telegraf, and Reference Examples use those credentials. The default host listener on 1883 is plaintext, so restrict access with your network firewall. For external clients using TLS, put `ca.crt`, `server.crt`, and `server.key` in `deploy/compose/mosquitto/certs/` or set `MQTTS_CERTS_DIR`. Give the broker read access to the files, set `MQTTS_ENABLED=true`, and run `make up-prod` again. The default TLS port is 8883 and enabling it keeps the 1883 listener active.
 
@@ -69,7 +69,7 @@ See [Security and hardening](security.md) for the network and authentication bou
 
 ## Per-User OIDC Auth Mode
 
-By default Grafana reaches Ditto and the Extended API with one shared service credential. In Per-User OIDC Auth Mode, users sign in to Grafana through an OIDC provider and each request reaches Ditto with that user's own token, so Ditto Policies decide per user and per group what each person can read or change. The mode needs the Production Profile. See [ADR-0009](adr/0009-per-user-oidc-and-ditto-policy-enforcement.md) for the design and [Security and hardening](security.md#auth-modes) for how the two modes compare.
+By default Grafana reaches Ditto and the Extended API with one shared service credential. In Per-User OIDC Auth Mode, users sign in to Grafana through an OIDC provider and each request reaches Ditto with that user's own token, so Ditto Policies decide per user and per group what each person can read or change. The mode needs the Production Profile. See [ADR-0010](adr/0010-per-user-oidc-and-ditto-policy-enforcement.md) for the design and [Security and hardening](security.md#auth-modes) for how the two modes compare.
 
 ### Try it with the Reference IdP
 

@@ -31,7 +31,7 @@ const grafanaESModules = [
   'uuid',
 ];
 
-export {
+module.exports = {
   nodeModulesToTransform,
   grafanaESModules,
 };

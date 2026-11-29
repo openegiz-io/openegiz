@@ -3,7 +3,7 @@
  * Headless browser E2E suite for the source-built OpenEgiz Grafana app plugin.
  *
  * Targets a live Grafana instance (Dev Profile or Production Profile) and verifies:
- *   1. Admin login succeeds and Grafana loads the OpenEgiz app plugin (`ertis-opentwins-app`).
+ *   1. Admin login succeeds and Grafana loads the OpenEgiz app plugin (`openegiz-app`).
  *   2. Zero uncaught page errors, zero console errors, and zero plugin-proxy HTTP >=400
  *      responses across every plugin route and the Example Mine dashboard.
  *   3. Dead upstream sections (Agents, Simulations, Kafka) are absent from navigation,
@@ -26,7 +26,7 @@ const GRAFANA_USER = process.env.GRAFANA_USER || 'admin';
 const GRAFANA_PASSWORD = process.env.GRAFANA_PASSWORD;
 const SCREENSHOT_DIR = path.resolve(process.env.SCREENSHOT_DIR || path.join(process.cwd(), 'screenshots'));
 const REQUIRE_EXAMPLE_MINE = process.env.REQUIRE_EXAMPLE_MINE === '1';
-const PLUGIN_ID = 'ertis-opentwins-app';
+const PLUGIN_ID = 'openegiz-app';
 
 const saveScreenshot = (page, filename, options) => savePage(page, SCREENSHOT_DIR, filename, options);
 
@@ -46,6 +46,9 @@ async function main() {
   const consoleErrors = [];
   const pageErrors = [];
   const failedPluginProxyRequests = [];
+  // Datasource queries (/api/ds/query) issued by dashboard panels: every one
+  // must succeed, and every result frame must be free of query errors.
+  const datasourceQueries = [];
   const createdTypeId = `org.openegiz.e2e:type-${Date.now()}`;
 
   try {
@@ -61,6 +64,27 @@ async function main() {
     page.on('response', (res) => {
       if (res.url().includes(`/api/plugin-proxy/${PLUGIN_ID}/`) && res.status() >= 400) {
         failedPluginProxyRequests.push(`${res.status()} ${res.url()}`);
+      }
+      if (res.url().includes('/api/ds/query')) {
+        datasourceQueries.push(
+          res
+            .json()
+            .catch(() => ({}))
+            .then((body) => {
+              const results = Object.entries(body.results || {});
+              const errors = results
+                .filter(([, result]) => result.error || (result.status && result.status >= 400))
+                .map(([refId, result]) => `${refId}: ${result.error || `status ${result.status}`}`);
+              // A result counts as data only if one of its frames has a row.
+              const empty = results
+                .filter(
+                  ([, result]) =>
+                    !(result.frames || []).some((frame) => ((frame.data?.values || [])[0] || []).length > 0)
+                )
+                .map(([refId]) => refId);
+              return { url: page.url(), status: res.status(), errors, empty };
+            })
+        );
       }
     });
     page.on('console', (msg) => {
@@ -161,16 +185,16 @@ async function main() {
 
     // 4. Twin Types CRUD via UI (create -> verify rendered -> screenshot -> delete via proxy cleanup)
     console.log('\n[4/8] Checking Twin Types page & create/list/delete flow...');
-    await page.locator('header').getByText('Types', { exact: true }).click();
+    await page.locator('header').getByText('Twin Types', { exact: true }).click();
     await page.waitForURL((url) => url.pathname.endsWith('/types'), { timeout: 15000 });
-    await waitForAppReady(page, 'Types');
+    await waitForAppReady(page, 'Twin Types');
     // Create a Twin Type through the real UI form
-    await page.locator('main').getByText('New type', { exact: false }).first().click();
+    await page.locator('main').getByText('New Twin Type', { exact: false }).first().click();
     await page.waitForURL((url) => url.pathname.endsWith('/types/new'), { timeout: 15000 });
-    await waitForAppReady(page, 'Create New Type');
+    await waitForAppReady(page, 'Create new Twin Type');
     const [ns, localId] = createdTypeId.split(':');
     await page.getByPlaceholder('e.g. org.eclipse.ditto').fill(ns);
-    await page.getByPlaceholder('my-thing-01').fill(localId);
+    await page.getByPlaceholder('my-twin-01').fill(localId);
     await page.getByRole('button', { name: 'Create' }).click();
     await page.waitForURL((url) => url.pathname.endsWith('/types'), { timeout: 25000 });
     await waitForAppReady(page, createdTypeId);
@@ -199,8 +223,8 @@ async function main() {
     await page.waitForURL((url) => url.pathname.endsWith('/connections'), { timeout: 15000 });
     await waitForAppReady(page, 'Definition');
     // Open the Grafana Select combobox and choose mosquitto-source-connection
-    const connCombobox = page.locator('main input[role="combobox"]').first();
-    await connCombobox.click();
+    // The app header also holds a Select (language picker): target the connection picker.
+    await page.locator('main input[role="combobox"]:not(header input)').first().click();
     const sourceConnOption = page.getByText('mosquitto-source-connection', { exact: false }).first();
     await sourceConnOption.waitFor({ state: 'visible', timeout: 10000 });
     await sourceConnOption.click();
@@ -245,8 +269,7 @@ async function main() {
     await waitForAppReady(page, 'Create or Update Policy');
     if (Array.isArray(policiesList) && policiesList.length > 0) {
       const firstPolicyId = policiesList[0];
-      const policyCombobox = page.locator('main input[role="combobox"]').first();
-      await policyCombobox.click();
+      await page.locator('main input[role="combobox"]:not(header input)').first().click();
       const policyOption = page.getByRole('option', { name: firstPolicyId }).first();
       await policyOption.waitFor({ state: 'visible', timeout: 10000 });
       await policyOption.click();
@@ -326,8 +349,39 @@ async function main() {
         .getByText('Ore delivered to crusher', { exact: false })
         .first()
         .waitFor({ state: 'visible', timeout: 25000 });
-      await page.waitForTimeout(2500);
-      console.log('  ok   Example Mine dashboard panels rendered with live telemetry');
+      // Every panel with a query must answer with data: wait for one
+      // datasource response per such panel (Grafana queries per panel).
+      const dashboard = (await dashApiResp.json()).dashboard;
+      const expectedPanels = (dashboard.panels || []).filter((panel) => (panel.targets || []).length > 0).length;
+      const mineResponses = async () =>
+        (await Promise.all(datasourceQueries)).filter((q) => q.url.includes('/d/openegiz-example-mine'));
+      for (let i = 0; i < 40 && (await mineResponses()).length < expectedPanels; i++) {
+        await page.waitForTimeout(500);
+      }
+      const mineQueries = await mineResponses();
+      if (mineQueries.length < expectedPanels) {
+        throw new Error(
+          `Example Mine dashboard answered ${mineQueries.length} of ${expectedPanels} panel queries within 20 s`
+        );
+      }
+      const failedQueries = mineQueries.filter((q) => q.status >= 400 || q.errors.length > 0);
+      const emptyQueries = mineQueries.filter((q) => q.empty.length > 0);
+      if (emptyQueries.length > 0) {
+        throw new Error(`Example Mine dashboard queries returned no rows (${emptyQueries.length} responses)`);
+      }
+      if (failedQueries.length > 0) {
+        throw new Error(
+          `Example Mine dashboard query errors:\n  - ${failedQueries
+            .map((q) => `HTTP ${q.status} ${q.errors.join('; ')}`)
+            .join('\n  - ')}`
+        );
+      }
+      if ((await page.locator('[data-testid="data-testid Panel status error"]').count()) > 0) {
+        throw new Error('Example Mine dashboard shows a panel error indicator');
+      }
+      console.log(
+        `  ok   Example Mine dashboard panels rendered with live telemetry (${mineQueries.length} datasource queries for ${expectedPanels} panels, all with rows, 0 errors)`
+      );
       await saveScreenshot(page, '08-example-mine-dashboard.png', { fullPage: false });
     } else if (REQUIRE_EXAMPLE_MINE) {
       throw new Error(`REQUIRE_EXAMPLE_MINE=1 but Example Mine dashboard API returned HTTP ${dashApiResp.status()}`);

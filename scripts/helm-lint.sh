@@ -20,6 +20,9 @@ NS="custom-ns"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
+cmp "$CHART/dashboards/3d-scene-gltf.json" \
+  "$ROOT/deploy/compose/grafana/dashboards/3d-scene-gltf.json"
+
 echo "Helm lint (Dev & Production, inline secrets & existingSecret)"
 helm lint "$CHART" -f "$SECRETS_EXAMPLE" --strict
 helm lint "$CHART" --set credentials.existingSecret=external-creds --strict
@@ -75,10 +78,9 @@ def check_manifest(path: str, is_prod: bool, is_ext_secret: bool) -> None:
     if text.count("-Dditto.gateway.authentication.oauth.openid-connect-issuers.google.issuer=disabled.invalid") != 1:
         raise SystemExit(f"FAIL {path}: the Ditto gateway must disable the built-in Google issuer")
 
-    # 1. Zero unauthorized legacy identifiers outside the fixed Grafana plugin ID
+    # 1. Zero legacy identifiers (the app plugin ID is `openegiz-app` since v2.1)
     legacy_token = "open" + "twins"
-    scrubbed = re.sub(r"ertis-opentwins-app", "", text, flags=re.IGNORECASE)
-    m = re.search(legacy_token, scrubbed, flags=re.IGNORECASE)
+    m = re.search(legacy_token, text, flags=re.IGNORECASE)
     if m:
         raise SystemExit(f"FAIL {path}: found unauthorized legacy identifier in rendered manifest")
 
@@ -123,8 +125,8 @@ def check_manifest(path: str, is_prod: bool, is_ext_secret: bool) -> None:
         if not re.search(r"^kind:\s*Ingress\b", text, flags=re.MULTILINE):
             raise SystemExit(f"FAIL {path}: Production Profile should render Ingress")
         ingress_block = text.split("kind: Ingress", 1)[1]
-        if "mongodb" in ingress_block or "extended-api" in ingress_block:
-            raise SystemExit(f"FAIL {path}: MongoDB or Extended API must never appear in Ingress")
+        if any(name in ingress_block for name in ("mongodb", "timescaledb", "extended-api")):
+            raise SystemExit(f"FAIL {path}: MongoDB, TimescaleDB or Extended API must never appear in Ingress")
 
 check_manifest(sys.argv[1], is_prod=False, is_ext_secret=False)
 check_manifest(sys.argv[2], is_prod=False, is_ext_secret=True)
@@ -171,8 +173,8 @@ expect_fail "extended API authentication without a shared token" \
   helm template "$REL" "$CHART" -n "$NS" -f "$SECRETS_EXAMPLE" --set extendedApi.auth.enabled=true
 expect_fail "production mongodb NodePort" \
   helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=x --set mongodb.service.type=NodePort
-expect_fail "production influxdb NodePort" \
-  helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=x --set influxdb.service.type=NodePort
+expect_fail "production timescaledb NodePort" \
+  helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=x --set timescaledb.service.type=NodePort
 expect_fail "production extendedApi NodePort" \
   helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=x --set extendedApi.service.type=NodePort
 expect_fail "production anonymous mosquitto" \
