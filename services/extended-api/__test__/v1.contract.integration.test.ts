@@ -64,6 +64,7 @@ describe('Extended API v1 contract (live stack)', () => {
         const ids = res.data.map((c: { id: string }) => c.id);
         expect(ids).toEqual(expect.arrayContaining([
             'mosquitto-source-connection',
+            'mosquitto-plain-json-source-connection',
             'mosquitto-target-connection',
         ]));
     });

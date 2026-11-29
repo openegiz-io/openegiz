@@ -11,8 +11,10 @@ if [ ! -f "$ENV_FILE" ]; then
   exit 1
 fi
 
+set -a
 # shellcheck disable=SC1090
-set -a; . "$ENV_FILE"; set +a
+. "$ENV_FILE"
+set +a
 
 HOST="${EXTENDED_API_TEST_HOST:-127.0.0.1}"
 PORT="${EXTENDED_API_PORT:-8085}"
