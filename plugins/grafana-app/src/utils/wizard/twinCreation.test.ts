@@ -24,7 +24,7 @@ describe('validateThingId', () => {
   it.each([
     ['com.example', 'pump-01'],
     ['a', 'A_1'],
-    ['org.eclipse.ditto2', 'line 3:pump #1'],
+    ['org.eclipse.ditto2', 'line-3:pump_1'],
     ['ns', 'x'.repeat(256)],
   ])('accepts %s : %s', (namespace, name) => {
     expect(validateThingId(namespace, name)).toEqual({});
@@ -41,7 +41,7 @@ describe('validateThingId', () => {
     expect(validateThingId('', '')).toEqual({ namespace: 'required', name: 'required' });
   });
 
-  it.each(['a/b', 'a\nb', 'a\u0000b', 'a\u007Fb', 'a\u0085b'])('rejects the name %j', (name) => {
+  it.each(['a/b', 'a\nb', 'a\u0000b', 'a\u007Fb', 'a\u0085b', 'a?b', 'a#b', 'a%b', 'a b'])('rejects the name %j', (name) => {
     expect(validateThingId('ns', name)).toEqual({ name: 'invalid' });
   });
 

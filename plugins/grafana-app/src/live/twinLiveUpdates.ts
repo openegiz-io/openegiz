@@ -160,7 +160,7 @@ export function subscribeTwinChanges(thingId: string, options: TwinLiveOptions, 
         onSnapshot(thing);
       }
     } catch (err) {
-      if (isAuthError(err)) {
+      if (isAuthError(err) && !cancelled) {
         // Auth lost: stop and report offline.
         stop();
         onStatus('offline');

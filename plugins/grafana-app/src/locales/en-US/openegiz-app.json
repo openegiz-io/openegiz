@@ -412,13 +412,14 @@
         "not-set": "Not set"
       },
       "created": "Twin created",
+      "created-incomplete": "Twin created, but some child Twins may be missing",
       "error": {
         "exists": "A Twin with the ID {{id}} already exists"
       },
       "identity": {
         "display-name": "Display name",
         "display-name-help": "Left empty, the name above is used.",
-        "name-invalid": "The name cannot contain \"/\" or control characters.",
+        "name-invalid": "The name cannot contain spaces, control characters or / ? # %.",
         "name-required": "A name is required.",
         "name-too-long": "Use at most {{max}} characters.",
         "namespace-invalid": "Use dot-separated parts that start with a letter and contain only letters, digits and underscores.",

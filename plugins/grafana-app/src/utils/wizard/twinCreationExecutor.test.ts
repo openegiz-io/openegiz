@@ -63,7 +63,7 @@ describe('executePlan', () => {
     services.exists.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
     const first = await executePlan(plan, 0, services);
-    expect(first).toEqual({ completed: 1, error: 'child failed' });
+    expect(first).toEqual({ completed: 1, error: 'child failed', hierarchyIncomplete: true });
 
     await expect(executePlan(plan, first.completed, services)).resolves.toEqual({ completed: 3 });
     expect(services.instantiate).toHaveBeenCalledTimes(1);

@@ -89,6 +89,8 @@ export const TwinWizard = ({ parentTwinId }: Props) => {
   const twinPath = (twinId: string) => `${PLUGIN_BASE_URL}/twins/${encodeIdForPath(twinId)}`;
 
   /** Runs the plan from `startAt`; used both by Create (0) and by the retry button. */
+  const hierarchyFailure = useRef<string | undefined>(undefined);
+
   const execute = async (operations: CreationRun['plan'], startAt: number) => {
     if (busy.current) {
       return;
@@ -104,12 +106,25 @@ export const TwinWizard = ({ parentTwinId }: Props) => {
       return;
     }
 
+    if (result.hierarchyIncomplete) {
+      hierarchyFailure.current = result.error;
+    }
     setRun({ plan: operations, completed: result.completed, error: result.error, running: false });
     if (result.error === undefined) {
-      getAppEvents().publish({
-        type: AppEvents.alertSuccess.name,
-        payload: [t('twins.wizard.created', 'Twin created')],
-      });
+      // A child Twin Type failed during instantiation in an earlier attempt:
+      // the Twin exists but its hierarchy may be incomplete, so do not report
+      // plain success.
+      getAppEvents().publish(
+        hierarchyFailure.current === undefined
+          ? { type: AppEvents.alertSuccess.name, payload: [t('twins.wizard.created', 'Twin created')] }
+          : {
+              type: AppEvents.alertWarning.name,
+              payload: [
+                t('twins.wizard.created-incomplete', 'Twin created, but some child Twins may be missing'),
+                hierarchyFailure.current,
+              ],
+            }
+      );
       navigate(`${twinPath(operations[0].twinId)}?connect=1`);
     }
   };

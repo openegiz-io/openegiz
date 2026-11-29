@@ -168,6 +168,12 @@ describe('telemetryTopicFor', () => {
   test('valid id', () => {
     expect(telemetryTopicFor('org.openegiz:pump-01')).toBe('devices/org.openegiz/pump-01/telemetry');
   });
+  test('generated child Twin id keeps the colons in the name', () => {
+    const topic = telemetryTopicFor('org.openegiz:line-1:pump-2');
+    expect(topic).toBe('devices/org.openegiz/line-1:pump-2/telemetry');
+    const mapped = mapPlainJsonTelemetry(topic, '{"temperature": 1}');
+    expect(mapped).toEqual({ ok: true, thingId: 'org.openegiz:line-1:pump-2', features: { temperature: { properties: { value: 1 } } } });
+  });
   test.each([
     ['no colon', 'nsname'],
     ['empty namespace', ':name'],

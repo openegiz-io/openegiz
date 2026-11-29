@@ -30,7 +30,7 @@ const nameError = (problem: NameProblem): string => {
     case 'too-long':
       return t('twins.wizard.identity.name-too-long', 'Use at most {{max}} characters.', { max: NAME_MAX_LENGTH, interpolation: { escapeValue: false } });
     default:
-      return t('twins.wizard.identity.name-invalid', 'The name cannot contain "/" or control characters.');
+      return t('twins.wizard.identity.name-invalid', 'The name cannot contain spaces, control characters or / ? # %.');
   }
 };
 

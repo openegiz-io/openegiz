@@ -18,7 +18,11 @@ export type PlainJsonMapResult =
       reason: 'missing-input' | 'topic-format' | 'topic-parts' | 'invalid-json' | 'not-object' | 'empty-features';
     };
 
-/** Build `devices/<namespace>/<name>/telemetry` from a thingId `<namespace>:<name>`. */
+/**
+ * Build `devices/<namespace>/<name>/telemetry` from a thingId `<namespace>:<name>`.
+ * The name may contain further colons (the Extended API names child Twins
+ * `<namespace>:<parent>:<child>`); the deployed mapping keeps them.
+ */
 export function telemetryTopicFor(thingId: string): string {
   if (typeof thingId !== 'string' || !thingId.includes(':')) {
     throw new Error(`thingId must be '<namespace>:<name>', got ${JSON.stringify(thingId)}`);
@@ -26,7 +30,7 @@ export function telemetryTopicFor(thingId: string): string {
   const split = thingId.indexOf(':');
   const namespace = thingId.slice(0, split);
   const name = thingId.slice(split + 1);
-  if (!namespace || !name || name.includes(':')) {
+  if (!namespace || !name) {
     throw new Error(`thingId must be '<namespace>:<name>', got ${JSON.stringify(thingId)}`);
   }
   for (const part of [namespace, name]) {

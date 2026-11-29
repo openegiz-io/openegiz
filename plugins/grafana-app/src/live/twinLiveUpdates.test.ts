@@ -195,6 +195,16 @@ describe('subscribeTwinChanges', () => {
     expect(s.statuses).not.toContain('offline');
   });
 
+  it('ignores an auth failure that arrives after unsubscribe', async () => {
+    let reject: (err: unknown) => void = () => {};
+    const s = setup(jest.fn(() => new Promise((_, r) => (reject = r))));
+    s.latest().open();
+    s.unsubscribe();
+    reject({ status: 401 });
+    await advance(0);
+    expect(s.statuses).not.toContain('offline');
+  });
+
   it('unsubscribe closes the stream, clears timers and silences late events', async () => {
     const s = setup();
     s.latest().message('{}');

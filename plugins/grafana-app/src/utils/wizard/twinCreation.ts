@@ -11,7 +11,9 @@ import { IDittoThing, IDittoThingData } from 'utils/interfaces/dittoThing';
 
 export const NAMESPACE_PATTERN = /^[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)*$/;
 export const NAME_MAX_LENGTH = 256;
-const FORBIDDEN_IN_NAME = /[/\u0000-\u001F\u007F-\u009F]/;
+// Besides Ditto's own rules, reject characters the app's services do not
+// URL-encode (the Twin page could not load such a Twin) and whitespace.
+const FORBIDDEN_IN_NAME = /[/?#%\s\u0000-\u001F\u007F-\u009F]/;
 
 export type NamespaceProblem = 'required' | 'invalid';
 export type NameProblem = 'required' | 'too-long' | 'invalid';

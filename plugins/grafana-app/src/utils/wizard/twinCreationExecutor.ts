@@ -35,6 +35,11 @@ export interface ExecutionResult {
   completed: number;
   /** Message of the failure that stopped the run at index `completed`. */
   error?: string;
+  /**
+   * Instantiation failed after the root Twin was stored: child Twins of the
+   * Twin Type may be missing. Retrying the remaining steps cannot repair that.
+   */
+  hierarchyIncomplete?: boolean;
 }
 
 /**
@@ -89,7 +94,7 @@ export async function executePlan(
       // run counts the instantiation as done: retrying must not re-create it.
       if (operation.kind === 'instantiate' && (await services.exists(operation.twinId).catch(() => false))) {
         onProgress?.(index + 1);
-        return { completed: index + 1, error: errorMessage(error) };
+        return { completed: index + 1, error: errorMessage(error), hierarchyIncomplete: true };
       }
       return { completed: index, error: errorMessage(error) };
     }
