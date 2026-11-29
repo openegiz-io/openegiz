@@ -240,7 +240,15 @@ const setParentOfThing = async (thingId: string, isType: boolean, parentId: stri
 export const updateThing = async (thingId: string, isType: boolean, body?: DittoThing, newParentId?: string, numChild: number = 1, checkRestricted: boolean = true): Promise<RequestResponse> => {
     let finalResponse = Object.assign({}, SuccessfulResponse)
     console.log("[Create/Update thing] Checking if the thing " + thingId + " exists...")
-    const response = await executeGET(queryThingWithId(thingId, isType))
+    // Fetch without ?condition= so Ditto 3.8 does not return 412 on tombstoned IDs
+    // that were previously deleted with a different _isType flag.
+    const response = await executeGET(queryThings + "/" + thingId)
+    if (statusIsCorrect(response.status)) {
+        const existingIsType = Boolean(response.message?.attributes?._isType)
+        if (existingIsType !== isType) {
+            return ThingDoesNotExistOrIncorrectIsTypeResponse
+        }
+    }
 
     if (body && Object.keys(body).length > 0) {
         console.log("[Create/Update thing] Checking if body has restricted attributes...")

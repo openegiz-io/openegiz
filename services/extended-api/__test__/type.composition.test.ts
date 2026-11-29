@@ -119,40 +119,51 @@ describe('Compositional types - Query', () => {
     test('GET all children - using options', async () => {
         const numChildren = 10
         let expectedArray:any[] = []
-        for (let i = 1; i <= numChildren; i++) {
-            await createThing("test:type_automatic_extended_child" + i, { attributes: { ...isType, _parents: { [parentId] : 1} }, ...rest_data })
-            expectedArray = [
-                ...expectedArray,
-                {
-                    thingId: "test:type_automatic_extended_child" + i,
-                    attributes: {
-                        _parents: { [parentId] : 1}
-                    },
-                    ...rest_data
-                }
-            ]
-        }
-        await new Promise(r => setTimeout(r, 2000)) // This is very ugly, but Eclipse Ditto needs a few seconds to process the new twins
+        try {
+            for (let i = 1; i <= numChildren; i++) {
+                await createThing("test:type_automatic_extended_child" + i, { attributes: { ...isType, _parents: { [parentId] : 1} }, ...rest_data })
+                expectedArray = [
+                    ...expectedArray,
+                    {
+                        thingId: "test:type_automatic_extended_child" + i,
+                        attributes: {
+                            _parents: { [parentId] : 1}
+                        },
+                        ...rest_data
+                    }
+                ]
+            }
+            for (let attempt = 0; attempt < 20; attempt++) {
+                const check = await axios.get(url + "/api/types/" + parentId + "/children")
+                if (Array.isArray(check.data) && check.data.length >= numChildren) break
+                await new Promise(r => setTimeout(r, 1000))
+            }
 
-        const res = await axios.get(url + "/api/types/" + parentId + "/children?option=size(5)")
+            const res = await axios.get(url + "/api/types/" + parentId + "/children?option=size(5)")
 
-        expect(res).toBeTruthy()
-        expect(res.status).toBe(200)
-        const data1 = res.data as any
-        expect(data1.items).toBeTruthy()
-        expect(data1.cursor).toBeTruthy()
-        expect(data1.items.length).toBe(5)
+            expect(res).toBeTruthy()
+            expect(res.status).toBe(200)
+            const data1 = res.data as any
+            expect(data1.items).toBeTruthy()
+            expect(data1.cursor).toBeTruthy()
+            expect(data1.items.length).toBe(5)
 
-        const res2 = await axios.get(url + "/api/types/" + parentId + "/children?option=size(5),cursor(" + data1.cursor + ")")
-        expect(res2.status).toBe(200)
-        const data2 = res2.data as any
-        expect(data2.items).toBeTruthy()
-        expect(data2.items.length).toBe(5)
+            const res2 = await axios.get(url + "/api/types/" + parentId + "/children?option=size(5),cursor(" + data1.cursor + ")")
+            expect(res2.status).toBe(200)
+            const data2 = res2.data as any
+            expect(data2.items).toBeTruthy()
+            expect(data2.items.length).toBe(5)
 
-        expect([...data1.items, ...data2.items]).toEqual(expect.arrayContaining(expectedArray))
-
-        for (let i = 3; i <= numChildren; i++) {
-            await deleteThing("test:type_automatic_extended_child" + i)
+            expect([...data1.items, ...data2.items]).toEqual(expect.arrayContaining(expectedArray))
+        } finally {
+            for (let i = 3; i <= numChildren; i++) {
+                try { await deleteThing("test:type_automatic_extended_child" + i) } catch (_) {}
+            }
+            for (let attempt = 0; attempt < 20; attempt++) {
+                const check = await axios.get(url + "/api/types/" + parentId + "/children")
+                if (Array.isArray(check.data) && check.data.length <= 2) break
+                await new Promise(r => setTimeout(r, 1000))
+            }
         }
     }, 1000000)
 
@@ -782,24 +793,26 @@ describe('Compositional types - Fix', () => {
     test('PUT fix - parent dont exist more than 200', async () => {
         let numChild = 250
         let childData: any = { attributes: { ...isType, _parents: { "notfound" : 1 }, ...attributes_data }, ...rest_data }
+        try {
+            for(let i = 1; i <= numChild; i++) {
+                await createThing(type + i, childData)
+            }
+            await new Promise(r => setTimeout(r, 6000))
 
-        for(let i = 1; i <= numChild; i++) {
-            await createThing(type + i, childData)
-        }
-        await new Promise(r => setTimeout(r, 2000)) // This is very ugly, but Eclipse Ditto needs a few seconds to process the new twins
+            const res = await axios.put(url + "/api/types/fix")
 
-        const res = await axios.put(url + "/api/types/fix")
+            expect(res).toBeTruthy()
+            expect(res.status).toBe(200)
 
-        expect(res).toBeTruthy()
-        expect(res.status).toBe(200)
-
-        childData.attributes._parents = {}
-        for(let i = 1; i <= numChild; i++) {
-            await checkData(type + i, childData)
-        }
-
-        for(let i = 1; i <= numChild; i++) {
-            await deleteThing(type + i)
+            childData.attributes._parents = {}
+            for(let i = 1; i <= numChild; i++) {
+                await checkData(type + i, childData)
+            }
+        } finally {
+            for(let i = 1; i <= numChild; i++) {
+                try { await deleteThing(type + i) } catch (_) {}
+            }
+            await new Promise(r => setTimeout(r, 4000))
         }
     }, 1000000)
 
