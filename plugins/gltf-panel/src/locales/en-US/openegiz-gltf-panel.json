@@ -1,0 +1,14 @@
+{
+  "gltf": {
+    "compression-error": "DRACO and meshopt compression are not supported. Export the 3D Scene without compression.",
+    "duplicate-nodes": "Duplicate node names (using the first): {{names}}",
+    "invalid-url": "Enter an HTTP(S) URL or same-origin path to a .glb or .gltf file.",
+    "load-error": "Could not load the 3D Scene. Check the file and whether your browser can access it.",
+    "loading": "Loading 3D Scene…",
+    "no-value": "No Telemetry value",
+    "progress": "Loading 3D Scene… {{progress}}%",
+    "tooltip-twin": "Twin: {{thingId}}",
+    "tooltip-value": "Value: {{value}}",
+    "webgl-error": "Could not start WebGL for the 3D Scene."
+  }
+}

@@ -55,6 +55,7 @@ check() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then pass "$name"; el
 
 curl_get() { curl ${CURL_TLS_ARGS[@]+"${CURL_TLS_ARGS[@]}"} -sf "$@"; }
 curl_grep() { local pat="$1"; shift; curl_get "$@" | grep -q "$pat"; }
+curl_200() { [[ "$(curl_get -o /dev/null -w '%{http_code}' "$@")" == 200 ]]; }
 mqtt_client() {
   local client="$1"; shift
   "${COMPOSE[@]}" exec -T mosquitto "$client" -h localhost ${MQTT_CLI_AUTH[@]+"${MQTT_CLI_AUTH[@]}"} "$@" </dev/null
@@ -279,6 +280,7 @@ wait_influx "$plain_pres_flux" ",3.14,value_pressure_properties_value," \
 echo "Grafana"
 check "API healthy" curl_get "$GRAFANA/api/health"
 check "OpenEgiz app plugin enabled" curl_grep '"enabled":true' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/openegiz-app/settings"
+check "glTF panel plugin loaded" curl_200 -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/openegiz-gltf-panel/settings"
 check "Unity panel plugin loaded" curl_get -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/ertis-unity-panel/settings"
 check "InfluxDB datasource healthy" curl_grep '"OK"' -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/datasources/uid/openegiz-influxdb/health"
 # The OpenEgiz app reaches Ditto and the Extended API only through Grafana's

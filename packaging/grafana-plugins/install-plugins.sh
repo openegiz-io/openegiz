@@ -1,7 +1,6 @@
 #!/bin/sh
 # Plugin Bundle init-container entrypoint: install the source-built OpenEgiz
-# Grafana app plugin (`openegiz-app`) and the Unity 3D Scene panel
-# (`ertis-unity-panel`) into the plugins volume shared with Grafana, then exit 0.
+# Grafana app and glTF panel alongside the Unity panel, then exit 0.
 #
 # Nothing is downloaded at runtime. The target directory is configurable for
 # Helm/Compose volume layouts via PLUGINS_DIR.
@@ -21,7 +20,13 @@ cp -r /bundle/openegiz-app "$PLUGINS_DIR/openegiz-app"
 test -f "$PLUGINS_DIR/openegiz-app/plugin.json"
 echo "installed openegiz-app -> $PLUGINS_DIR/openegiz-app"
 
-# 2. Unity 3D Scene panel plugin (preserved until native glTF panel milestone)
+# 2. Source-built glTF 3D Scene panel (ADR-0007)
+rm -rf "${PLUGINS_DIR:?}/openegiz-gltf-panel"
+cp -r /bundle/openegiz-gltf-panel "$PLUGINS_DIR/openegiz-gltf-panel"
+test -f "$PLUGINS_DIR/openegiz-gltf-panel/plugin.json"
+echo "installed openegiz-gltf-panel -> $PLUGINS_DIR/openegiz-gltf-panel"
+
+# 3. Legacy Unity 3D Scene panel
 rm -rf "${PLUGINS_DIR:?}/ertis-unity-panel"
 unzip -q -o /bundle/ertis-unity-panel.zip -d "$PLUGINS_DIR"
 test -f "$PLUGINS_DIR/ertis-unity-panel/plugin.json"

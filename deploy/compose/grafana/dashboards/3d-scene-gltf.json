@@ -1,0 +1,107 @@
+{
+  "uid": "openegiz-3d-scene-gltf",
+  "title": "Pump Station – 3D Scene (glTF)",
+  "schemaVersion": 41,
+  "tags": [
+    "OpenEgiz",
+    "3D Scene"
+  ],
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "templating": {
+    "list": [
+      {
+        "name": "twin",
+        "label": "Twin",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "openegiz-gltf-panel",
+      "title": "Pump Station",
+      "gridPos": {
+        "h": 20,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "openegiz-influxdb"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "openegiz-influxdb"
+          },
+          "query": "import \"types\"\n\nfrom(bucket: \"default\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"mqtt_consumer\" and r[\"thingId\"] == \"org.openegiz.example:pump-station-01\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value_temperature_properties_value\" or r[\"_field\"] == \"value_speed_properties_value\" or r[\"_field\"] == \"value_valve_properties_value\")\n  |> filter(fn: (r) => types.isNumeric(v: r._value))\n  |> group(columns: [\"thingId\", \"_field\"])\n  |> last()\n  |> map(fn: (r) => ({r with _value: float(v: r._value)}))\n  |> group(columns: [\"thingId\"])\n  |> pivot(rowKey: [\"thingId\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n"
+        }
+      ],
+      "options": {
+        "sceneUrl": "public/plugins/openegiz-gltf-panel/static/pump-station.glb",
+        "background": "theme",
+        "selectionVariable": "twin",
+        "bindings": [
+          {
+            "node": "Tank",
+            "thingId": "org.openegiz.example:pump-station-01",
+            "field": "value_temperature_properties_value",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#3274d9"
+                },
+                {
+                  "value": 50,
+                  "color": "#f2cc0c"
+                },
+                {
+                  "value": 80,
+                  "color": "#e02f44"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Impeller",
+            "thingId": "org.openegiz.example:pump-station-01",
+            "field": "value_speed_properties_value",
+            "rotate": {
+              "axis": "z",
+              "inputMin": 0,
+              "inputMax": 3000,
+              "outMinDeg": 0,
+              "outMaxDeg": 360
+            }
+          },
+          {
+            "node": "Valve",
+            "thingId": "org.openegiz.example:pump-station-01",
+            "field": "value_valve_properties_value",
+            "rotate": {
+              "axis": "y",
+              "inputMin": 0,
+              "inputMax": 100,
+              "outMinDeg": 0,
+              "outMaxDeg": 90
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -51,6 +51,7 @@ check_ditto() {
 
 k() { kubectl -n "$NAMESPACE" "$@"; }
 curl_get() { curl -sf "$@"; }
+curl_200() { [[ "$(curl_get -o /dev/null -w '%{http_code}' "$@")" == 200 ]]; }
 mqtt_client() {
   local client="$1"; shift
   k exec -c mosquitto "$MOSQUITTO_POD" -- "$client" -h localhost ${MQTT_AUTH_ARGS[@]+"${MQTT_AUTH_ARGS[@]}"} "$@"
@@ -275,6 +276,7 @@ fi
 echo "Grafana & Extended API"
 check "API healthy" curl -sf --max-time 15 "$GRAFANA/api/health"
 check "OpenEgiz app plugin enabled" sh -c "curl -sf --max-time 15 -u admin:$GRAFANA_ADMIN_PASSWORD $GRAFANA/api/plugins/openegiz-app/settings | grep -q '\"enabled\":true'"
+check "glTF panel plugin loaded" curl_200 --max-time 15 -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/openegiz-gltf-panel/settings"
 check "Unity panel plugin loaded" curl -sf --max-time 15 -u "admin:$GRAFANA_ADMIN_PASSWORD" "$GRAFANA/api/plugins/ertis-unity-panel/settings"
 check "InfluxDB datasource healthy" sh -c "curl -sf --max-time 15 -u admin:$GRAFANA_ADMIN_PASSWORD $GRAFANA/api/datasources/uid/openegiz-influxdb/health | grep -q '\"OK\"'"
 

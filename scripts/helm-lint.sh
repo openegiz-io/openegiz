@@ -20,6 +20,9 @@ NS="custom-ns"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
+cmp "$CHART/dashboards/3d-scene-gltf.json" \
+  "$ROOT/deploy/compose/grafana/dashboards/3d-scene-gltf.json"
+
 echo "Helm lint (Dev & Production, inline secrets & existingSecret)"
 helm lint "$CHART" -f "$SECRETS_EXAMPLE" --strict
 helm lint "$CHART" --set credentials.existingSecret=external-creds --strict
