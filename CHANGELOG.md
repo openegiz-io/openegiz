@@ -6,6 +6,9 @@ This file records notable changes to OpenEgiz. It follows [Keep a Changelog](htt
 
 ### Added
 
+- Normalized Telemetry schema ([ADR-0009](docs/adr/0009-normalized-telemetry-on-timescaledb.md)). Each Twin Event becomes Telemetry Records in the TimescaleDB table `telemetry`, with explicit `thing_id`, `feature`, `parent`, and `unit` dimensions and typed `value_num`, `value_str`, and `value_bool` columns. The latest value of each feature is kept in `telemetry_latest`.
+- Units defined on a Twin are attached to every record, including plain-JSON updates that carry only a value.
+- `scripts/migrate-influx-history.py` converts a v2.0.0 InfluxDB export into the new schema.
 - Twin detail page streams live Twin state from Eclipse Ditto (SSE through Grafana's plugin proxy, polling fallback) and shows Telemetry history sparklines per numeric feature.
 - Guided Twin Type -> Twin creation wizard with resumable creation steps.
 - "Connect a device" drawer with plain-JSON MQTT, Python SDK, and CLI snippets for each Twin; payload-mapping status and an in-browser payload preview on the Connections page.
@@ -15,7 +18,9 @@ This file records notable changes to OpenEgiz. It follows [Keep a Changelog](htt
 
 ### Changed
 
-- The Grafana app plugin ID is now `openegiz-app` (was `ertis-opentwins-app`). See the [upgrade steps](MIGRATION.md#upgrade-from-openegiz-v200-to-v21) (ADR-0006).
+- **Breaking:** TimescaleDB 2.32 (PostgreSQL 17) replaces InfluxDB 2 in the Dev and Production Profiles and in the Helm chart. Grafana uses the PostgreSQL datasource `openegiz-telemetry`, and the Example Mine dashboard, the 3D Scene guide, and the smoke tests use SQL. No Flux remains. See the [migration guide](MIGRATION.md).
+- Telegraf writes as an insert-only role, and Grafana reads as a read-only role.
+- The Grafana app plugin ID is now `openegiz-app` (was `ertis-opentwins-app`). See the [upgrade steps](MIGRATION.md#grafana-app-plugin-id-ertis-opentwins-app--openegiz-app) (ADR-0006).
 
 ## [2.0.0] - 2026-11-25
 
