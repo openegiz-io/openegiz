@@ -82,6 +82,17 @@ async function seedTwins(browser) {
     });
     assert(response.ok(), `Could not seed ${twin.id}: HTTP ${response.status()}`);
   }
+  // The Twins page searches once, and Ditto's search index lags behind writes.
+  const search = `${GRAFANA_URL}/ditto/api/2/search/things?namespaces=org.openegiz.lines&fields=thingId&option=size(200)`;
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await context.request.get(search, { headers });
+    const ids = response.ok() ? (await response.json()).items.map((item) => item.thingId) : [];
+    if (Object.values(PRESS).every((twin) => ids.includes(twin.id))) {
+      break;
+    }
+    assert(attempt < 30, 'The seeded Twins did not reach the Ditto search index within 60 s');
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
   return async () => {
     for (const twin of created) {
       await context.request.delete(url(twin), { headers });
@@ -134,7 +145,7 @@ async function signIn(browser, user, failures) {
   return session;
 }
 
-async function openTwins(session, visible, hidden) {
+async function checkTwinsPage(session, visible, hidden) {
   const { page, user } = session;
   await page.goto(`${APP}/twins`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await waitForAppReady(page, visible.id);
@@ -199,7 +210,7 @@ const pageFetch = (page, url, init) =>
 
 async function checkAlice(session) {
   const { page } = session;
-  await openTwins(session, PRESS[1], PRESS[2]);
+  await checkTwinsPage(session, PRESS[1], PRESS[2]);
   // The role is fetched after the list renders; this also proves the locator bob's check relies on.
   await newTwinButton(page).first().waitFor({ state: 'visible', timeout: 15000 });
   await saveScreenshot(page, SCREENSHOT_DIR, 'oidc-alice-twins.png');
@@ -233,7 +244,7 @@ async function checkAlice(session) {
 
 async function checkBob(session) {
   const { page } = session;
-  await openTwins(session, PRESS[2], PRESS[1]);
+  await checkTwinsPage(session, PRESS[2], PRESS[1]);
   assert((await newTwinButton(page).count()) === 0, 'bob (Viewer) is offered "New twin"');
   await saveScreenshot(page, SCREENSHOT_DIR, 'oidc-bob-twins.png');
   await openTwinDetail(session, PRESS[2]);
