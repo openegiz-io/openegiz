@@ -87,8 +87,8 @@ def check_manifest(path: str, is_prod: bool, is_ext_secret: bool) -> None:
         if not re.search(r"^kind:\s*Ingress\b", text, flags=re.MULTILINE):
             raise SystemExit(f"FAIL {path}: Production Profile should render Ingress")
         ingress_block = text.split("kind: Ingress", 1)[1]
-        if "mongodb" in ingress_block or "extended-api" in ingress_block:
-            raise SystemExit(f"FAIL {path}: MongoDB or Extended API must never appear in Ingress")
+        if any(name in ingress_block for name in ("mongodb", "timescaledb", "extended-api")):
+            raise SystemExit(f"FAIL {path}: MongoDB, TimescaleDB or Extended API must never appear in Ingress")
 
 check_manifest(sys.argv[1], is_prod=False, is_ext_secret=False)
 check_manifest(sys.argv[2], is_prod=False, is_ext_secret=True)

@@ -31,6 +31,9 @@ mongodb:
       memory: 1Gi
 
 timescaledb:
+  # timescaledb-tune sizes PostgreSQL for the container limit below.
+  tune:
+    memory: 1GB
   service:
     type: ClusterIP
   persistence:

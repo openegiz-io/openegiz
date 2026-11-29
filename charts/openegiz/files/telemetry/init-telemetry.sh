@@ -46,6 +46,10 @@ CREATE TABLE IF NOT EXISTS public.telemetry (
 SELECT create_hypertable('public.telemetry', by_range('time', INTERVAL '7 days'), if_not_exists => TRUE);
 CREATE INDEX IF NOT EXISTS telemetry_thing_feature_time_idx
   ON public.telemetry (thing_id, feature, time DESC);
+-- One feature across many Twins (thing_id LIKE 'prefix%' or a parent
+-- filter), as in the Example Mine fleet panels.
+CREATE INDEX IF NOT EXISTS telemetry_feature_time_idx
+  ON public.telemetry (feature, time DESC);
 CREATE INDEX IF NOT EXISTS telemetry_parent_time_idx
   ON public.telemetry (parent, time DESC) WHERE parent IS NOT NULL;
 

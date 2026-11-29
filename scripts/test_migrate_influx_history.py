@@ -239,6 +239,17 @@ class MigrateInfluxHistoryTest(unittest.TestCase):
         self.assertEqual(by_feature["note"]["value_str"], "")
         self.assertEqual(by_feature["note"]["value_num"], "")
 
+    def test_block_without_thing_id_is_skipped(self):
+        text = csv_text(
+            block("double", [{"time": "2026-11-20T10:00:00Z", "value": "1", "field": "value_x_properties_value"}], tags=()),
+            block("double", [row_timestamp("double", "2.5", "value_t_properties_value", "2026-11-20T10:00:00Z")]),
+        )
+        code, stdout, stderr = run_cli(["-"], stdin_text=text)
+        self.assertEqual(code, 0, stderr)
+        rows = parse_output(stdout)
+        self.assertEqual([row["feature"] for row in rows], ["t"])
+        self.assertIn("missing-thing-id", stderr)
+
     def test_stdin_input(self):
         text = csv_text(
             block("double", [

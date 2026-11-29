@@ -102,7 +102,7 @@ def _record(base, feature, unit, value, ts):
     m.tags["thing_id"] = base["thing_id"]
     m.tags["feature"] = _clean(feature)
     if base["parent"]:
-        m.tags["parent"] = base["parent"]
+        m.tags["parent"] = _clean(base["parent"])
     if type(unit) == "string" and unit:
         m.tags["unit"] = _clean(unit)
     if kind == "bool":
@@ -120,9 +120,14 @@ def _record(base, feature, unit, value, ts):
 
 def _walk(base, feature, properties, ts):
     out = []
-    root_unit = properties.get("unit")
-    if type(root_unit) != "string":
-        root_unit = base["units"].get(feature)
+    # An explicit properties.unit applies to the value and, when there is no
+    # value, to the sibling properties. The Twin's unit from extraFields only
+    # stands in for a missing unit on properties.value itself, so it never
+    # leaks onto other properties in a partial update.
+    explicit_unit = properties.get("unit")
+    if type(explicit_unit) != "string":
+        explicit_unit = None
+    root_unit = explicit_unit or base["units"].get(feature)
 
     # Starlark has no recursion or while: walk an explicit stack of
     # (feature name, JSON node, unit, depth, is properties root, in a value).
@@ -157,7 +162,7 @@ def _walk(base, feature, properties, ts):
             elif key == "value":
                 child_unit = own_unit
             elif not has_value:
-                child_unit = None if is_root else own_unit
+                child_unit = explicit_unit if is_root else own_unit
             else:
                 child_unit = None
             scalar_value = is_root and key == "value" and type(node[key]) != "dict"

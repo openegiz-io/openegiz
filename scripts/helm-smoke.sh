@@ -151,8 +151,8 @@ for comp in mongodb timescaledb mosquitto telegraf ditto-policies ditto-things d
   fi
 done
 
-# Verify MongoDB and Extended API remain strictly ClusterIP.
-for internal_comp in mongodb extended-api; do
+# Verify MongoDB, TimescaleDB and Extended API remain strictly ClusterIP.
+for internal_comp in mongodb timescaledb extended-api; do
   svc="$(svc_for "$internal_comp")"
   svc_type="$(k get svc "$svc" -o jsonpath='{.spec.type}' 2>/dev/null || true)"
   if [ "$svc_type" = "ClusterIP" ]; then

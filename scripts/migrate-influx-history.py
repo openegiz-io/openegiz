@@ -118,7 +118,9 @@ def parse_blocks(text, source_name):
         named = [(idx, name) for idx, name in enumerate(header_raw) if name.strip()]
         named_names = [name for _, name in named]
         name_set = set(named_names)
-        for col in ("_time", "_value", "_field", "thingId"):
+        # A block without a thingId column (a v2.0.0 message that was not a
+        # Twin Event) is not fatal: its rows are skipped as missing-thing-id.
+        for col in ("_time", "_value", "_field"):
             if col not in name_set:
                 raise MalformedInput(f"{source_name}: block {block_no}: header is missing required column {col!r}")
         datatypes = annotations.get("datatype")
