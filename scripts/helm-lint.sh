@@ -113,8 +113,8 @@ expect_fail "extended API authentication without a shared token" \
   helm template "$REL" "$CHART" -n "$NS" -f "$SECRETS_EXAMPLE" --set extendedApi.auth.enabled=true
 expect_fail "production mongodb NodePort" \
   helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=x --set mongodb.service.type=NodePort
-expect_fail "production influxdb NodePort" \
-  helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=x --set influxdb.service.type=NodePort
+expect_fail "production timescaledb NodePort" \
+  helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=x --set timescaledb.service.type=NodePort
 expect_fail "production extendedApi NodePort" \
   helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=x --set extendedApi.service.type=NodePort
 expect_fail "production anonymous mosquitto" \

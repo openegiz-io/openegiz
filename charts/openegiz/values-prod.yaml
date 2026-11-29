@@ -30,7 +30,7 @@ mongodb:
     limits:
       memory: 1Gi
 
-influxdb:
+timescaledb:
   service:
     type: ClusterIP
   persistence:
