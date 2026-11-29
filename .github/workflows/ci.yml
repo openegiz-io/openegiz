@@ -40,7 +40,7 @@ jobs:
         if: matrix.runner == 'ubuntu-24.04'
         run: |
           (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright-core install chromium)
-          make e2e-ui
+          REQUIRE_EXAMPLE_MINE=1 make e2e-ui
       - name: Upload Grafana UI E2E screenshots
         if: always() && matrix.runner == 'ubuntu-24.04'
         uses: actions/upload-artifact@v7
