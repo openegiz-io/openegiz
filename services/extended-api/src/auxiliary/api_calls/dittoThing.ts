@@ -54,11 +54,15 @@ const getNameInThingId = (thingId: string): string => {
  * @returns True if the thing exists, false otherwise. If the request fails, returns the full response.
  */
 const checkThingExists = async (thingId: string): Promise<boolean | RequestResponse> => {
+    // A Thing ID without a namespace colon cannot exist in Eclipse Ditto.
+    if (!thingId || !thingId.includes(':')) {
+        return false
+    }
     // Use the strongly consistent Things API instead of the eventually consistent search index.
     const response = await executeGET('/things/' + encodeURIComponent(thingId) + '?fields=thingId')
     if (statusIsCorrect(response.status)) {
         return true
-    } else if (response.status === 404) {
+    } else if (response.status === 404 || response.status === 400) {
         return false
     } else {
         return response
@@ -101,7 +105,7 @@ export const getAllRootThings = async (isType: boolean, options: string = ""): P
  * @returns Eclipse Ditto's response to the request. If successful, all types or twins, depending on isType
  */
 export const getAllThings = async (isType: boolean, options: string = ""): Promise<RequestResponse> => {
-    if (options !== "") options = "&option=" + options
+    options = (options !== "") ? "&option=" + options : "&option=size(200)"
     return modifyResponseList(await executeGET(queryAllThings(isType, options)))
 }
 
