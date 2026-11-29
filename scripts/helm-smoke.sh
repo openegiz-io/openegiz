@@ -12,6 +12,8 @@
 #     time-series queries, and plugin proxy to Ditto & Extended API (/twins, /types, /policies)
 #   - 3D Scene server PVC persistence across pod deletion/restart
 #
+# Set OIDC=1 to run the Reference IdP Policy checks from inside the cluster.
+#
 # Usage:
 #   RELEASE_NAME=openegiz NAMESPACE=openegiz bash scripts/helm-smoke.sh
 #   RELEASE_NAME=e2e-rel NAMESPACE=e2e-ns SECRET_NAME=e2e-creds bash scripts/helm-smoke.sh
@@ -69,6 +71,97 @@ svc_for() {
 secret_key() {
   k get secret "$SECRET_NAME" -o "jsonpath={.data.$1}" | base64 -d
 }
+
+oidc_smoke() (
+  set -euo pipefail
+  local gateway api_deploy issuer oidc_secret ditto extended response
+  local admin alice bob twin line
+  gateway="$(pod_for ditto-gateway)"
+  api_deploy="$(svc_for extended-api)"
+  issuer="$(k get deploy "$api_deploy" -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="OIDC_ISSUER")].value}')"
+  oidc_secret="$(k get statefulset "$(svc_for grafana)" -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET")].valueFrom.secretKeyRef.name}')"
+  if [ -z "$gateway" ] || [ -z "$issuer" ] || [ -z "$oidc_secret" ]; then
+    echo "FAIL OIDC smoke requires a Ditto gateway, issuer, and OIDC Secret" >&2
+    return 1
+  fi
+  ditto="http://$(svc_for ditto-nginx):$(k get svc "$(svc_for ditto-nginx)" -o jsonpath='{.spec.ports[0].port}')"
+  extended="http://$api_deploy:$(k get svc "$api_deploy" -o jsonpath='{.spec.ports[0].port}')"
+
+  cluster_curl() {
+    k exec -i "$gateway" -- curl --silent --show-error --max-time 20 "$@"
+  }
+  token() {
+    SECRET_NAME="$oidc_secret" secret_key "$2" |
+      cluster_curl --fail --data-urlencode 'password@-' --data-urlencode "username=$1" \
+        -d 'grant_type=password&client_id=openegiz-smoke' \
+        "${issuer%/}/protocol/openid-connect/token" |
+      jq -er '.access_token | select(type == "string" and length > 0)'
+  }
+  bearer_curl() {
+    local token="$1"
+    shift
+    printf 'Authorization: Bearer %s\n' "$token" | cluster_curl -H @- "$@"
+  }
+  expect_status() {
+    local expected="$1" description="$2"
+    shift 2
+    local actual
+    actual="$("$@" -o /dev/null -w '%{http_code}')"
+    if [ "$actual" != "$expected" ]; then
+      echo "FAIL $description (HTTP $actual, expected $expected)" >&2
+      return 1
+    fi
+    pass "$description (HTTP $actual)"
+  }
+
+  admin="$(token oe-admin oidc-admin-user-password)"
+  alice="$(token alice oidc-alice-password)"
+  bob="$(token bob oidc-bob-password)"
+  local line1="$TWIN_ID-line-1" line2="$TWIN_ID-line-2"
+  cleanup_oidc() {
+    for twin in "$line1" "$line2"; do
+      bearer_curl "$admin" -X DELETE "$ditto/api/2/things/$twin" -o /dev/null || true
+    done
+  }
+  trap cleanup_oidc EXIT
+  expect_status 200 "oe-admin reads default Policy" bearer_curl "$admin" "$ditto/api/2/policies/default:basic_policy"
+  for line in line-1 line-2; do
+    expect_status 201 "oe-admin creates $line Twin" bearer_curl "$admin" -X PUT \
+      -H 'Content-Type: application/json' -d "{\"policyId\":\"openegiz.lines:$line\"}" \
+      "$ditto/api/2/things/$TWIN_ID-$line"
+  done
+  expect_status 401 "Ditto rejects anonymous Twin writes" cluster_curl -X PUT \
+    -H 'Content-Type: application/json' -d '{"smoke":true}' "$ditto/api/2/things/$line1/attributes"
+  expect_status 200 "alice reads line-1" bearer_curl "$alice" "$ditto/api/2/things/$line1"
+  expect_status 404 "alice cannot read line-2" bearer_curl "$alice" "$ditto/api/2/things/$line2"
+  expect_status 200 "bob reads line-2" bearer_curl "$bob" "$ditto/api/2/things/$line2"
+  expect_status 403 "bob cannot write line-2" bearer_curl "$bob" -X PUT \
+    -H 'Content-Type: application/json' -d '{"smoke":true}' "$ditto/api/2/things/$line2/attributes"
+  expect_status 404 "bob cannot read line-1" bearer_curl "$bob" "$ditto/api/2/things/$line1"
+  expect_status 401 "Extended API requires a token" cluster_curl "$extended/api/twins"
+
+  # Wait for both fixtures to enter the index before checking line visibility.
+  for _ in $(seq 1 30); do
+    if response="$(bearer_curl "$admin" --fail "$extended/api/twins")" &&
+      jq -e --arg id1 "$line1" --arg id2 "$line2" \
+        '(.items? // .) | map(.thingId) | index($id1) != null and index($id2) != null' <<< "$response" >/dev/null; then
+      response="$(bearer_curl "$alice" --fail "$extended/api/twins")"
+      jq -e --arg id1 "$line1" --arg id2 "$line2" \
+        '(.items? // .) | map(.thingId) | index($id1) != null and index($id2) == null' <<< "$response" >/dev/null
+      pass "Extended API lists line-1 for alice and excludes line-2 (HTTP 200)"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "FAIL Extended API did not index both smoke Twins" >&2
+  return 1
+)
+
+if [ "${OIDC:-0}" = 1 ]; then
+  oidc_smoke
+  echo "Helm OIDC smoke test passed."
+  exit 0
+fi
 
 start_port_forward() {
   local svc="$1" local_port="$2" remote_port="$3"

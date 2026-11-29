@@ -6,6 +6,12 @@ metadata:
   labels:
     {{- include "openegiz.componentLabels" (dict "context" . "component" "init") | nindent 4 }}
 data:
+  {{- if .Values.oidc.enabled }}
+  {{- range $name := list "basic-policy.json" "line-1-policy.json" "line-2-policy.json" }}
+  {{ $name }}: |
+    {{- $.Files.Get (printf "files/oidc/%s" $name) | nindent 4 }}
+  {{- end }}
+  {{- else }}
   basic-policy.json: |
     {
       "policyId": "default:basic_policy",
@@ -33,6 +39,7 @@ data:
         }
       }
     }
+  {{- end }}
   mosquitto-source-connection.json: |
     {
       "name": "mosquitto-source-connection",
@@ -199,6 +206,10 @@ data:
     render_json /init/mosquitto-target-connection.json /tmp/mosquitto-target-connection.json
 
     put "$DITTO_AUTH"  "$DITTO_URL/api/2/policies/default:basic_policy"                          /init/basic-policy.json
+    {{- if .Values.oidc.enabled }}
+    put "$DITTO_AUTH" "$DITTO_URL/api/2/policies/openegiz.lines:line-1" /init/line-1-policy.json
+    put "$DITTO_AUTH" "$DITTO_URL/api/2/policies/openegiz.lines:line-2" /init/line-2-policy.json
+    {{- end }}
     put "$DEVOPS_AUTH" "$DITTO_URL/api/2/connections/mosquitto-source-connection"                /tmp/mosquitto-source-connection.json
     put "$DEVOPS_AUTH" "$DITTO_URL/api/2/connections/mosquitto-plain-json-source-connection"     /tmp/mosquitto-plain-json-source-connection.json
     put "$DEVOPS_AUTH" "$DITTO_URL/api/2/connections/mosquitto-target-connection"                /tmp/mosquitto-target-connection.json
