@@ -15,33 +15,6 @@ export async function fetchFromGrafanaProxy(url: string, options: any) {
         showErrorAlert: false,
         ...options
     });
-    //console.log(responseObservable)
     const result = await lastValueFrom(responseObservable);
-    //console.log(result)
-    return result.data; 
-}
-
-/**
- * Función principal para realizar peticiones fetch con manejo de errores.
- */
-export const fetchService = async (url: string, init: RequestInit, allowNotFound = false) => {
-    const res = await fetch(url, init)
-
-    // Si la respuesta NO es OK y NO es un 404 permitido
-    if (!res.ok && !(allowNotFound && res.status === 404)) {
-        const txt = await res.text()
-        throw new Error(txt || `Error: ${res.status}`) // Asegura un mensaje de error
-    } else {
-        try {
-            // Si es un 404 permitido, devuelve undefined
-            if (allowNotFound && res.status === 404) {
-                return undefined
-            }
-            // Intenta parsear como JSON. Se clona para poder usar res.text() en el catch si falla
-            return await res.clone().json()
-        } catch (e) {
-            // Si falla el .json() (ej. respuesta vacía), devuelve el texto
-            return await res.text()
-        }
-    }
+    return result.data;
 }

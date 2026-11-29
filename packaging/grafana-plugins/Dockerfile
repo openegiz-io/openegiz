@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # OpenEgiz Plugin Bundle init container (issue #72, ADR-0005).
 #
 # Delivers the two Grafana plugins (`ertis-opentwins-app` built from first-party
