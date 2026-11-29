@@ -181,7 +181,9 @@ async function main() {
       }
     });
     page.on('response', (res) => {
-      if (res.url().includes(`/api/plugin-proxy/${PLUGIN_ID}/`) && res.status() >= 400) {
+      // The wizard probes that the new Twin ID is free before creating it: a 404 there is expected.
+      const idProbe = res.status() === 404 && res.request().method() === 'GET' && res.url().endsWith(`/extended/api/twins/${TWIN_ID}`);
+      if (res.url().includes(`/api/plugin-proxy/${PLUGIN_ID}/`) && res.status() >= 400 && !idProbe) {
         proxyErrors.push(`${res.status()} ${res.request().method()} ${res.url()}`);
       }
     });
