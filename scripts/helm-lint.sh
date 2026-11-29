@@ -32,13 +32,44 @@ helm template "$REL" "$CHART" -n "$NS" --set credentials.existingSecret=external
 helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" -f "$SECRETS_EXAMPLE" > "$tmp_dir/prod.yaml"
 helm template "$REL" "$CHART" -n "$NS" -f "$PROD_VALUES" --set credentials.existingSecret=external-creds > "$tmp_dir/prod-ext.yaml"
 
+echo "Checking Compose and Helm OIDC fixtures"
+for policy in basic line-1 line-2; do
+  cmp "$ROOT/deploy/compose/init/oidc/$policy-policy.json" "$CHART/files/oidc/$policy-policy.json"
+done
+cmp "$ROOT/deploy/compose/keycloak/openegiz-realm.json" "$CHART/files/keycloak/openegiz-realm.json"
+
+oidc_values=(-f "$PROD_VALUES" --set credentials.existingSecret=external-creds
+  --set oidc.enabled=true --set oidc.existingSecret=oidc-creds)
+external_oidc=(--set oidc.issuer=https://idp.example.com/realms/openegiz)
+bundled_oidc=(--set oidc.keycloak.enabled=true --set oidc.dittoProtocol=http)
+helm lint "$CHART" --strict "${oidc_values[@]}" "${external_oidc[@]}"
+helm lint "$CHART" --strict "${oidc_values[@]}" "${bundled_oidc[@]}"
+helm template "$REL" "$CHART" -n "$NS" "${oidc_values[@]}" "${external_oidc[@]}" > "$tmp_dir/oidc.yaml"
+helm template "$REL" "$CHART" -n "$NS" "${oidc_values[@]}" "${bundled_oidc[@]}" > "$tmp_dir/keycloak.yaml"
+
 echo "Checking rendered manifests invariants"
-python3 - "$tmp_dir/dev.yaml" "$tmp_dir/dev-ext.yaml" "$tmp_dir/prod.yaml" "$tmp_dir/prod-ext.yaml" <<'PY'
+python3 - "$tmp_dir/dev.yaml" "$tmp_dir/dev-ext.yaml" "$tmp_dir/prod.yaml" "$tmp_dir/prod-ext.yaml" \
+  "$tmp_dir/oidc.yaml" "$tmp_dir/keycloak.yaml" "$ROOT/deploy/compose/ditto/nginx.conf" <<'PY'
 import re
 import sys
+import textwrap
 
 def check_manifest(path: str, is_prod: bool, is_ext_secret: bool) -> None:
     text = open(path, encoding="utf-8").read()
+    # Keep the all-mode proxy hardening aligned with Compose.
+    nginx = re.search(r"(?ms)^  nginx.conf: \|\n(.*?)^  nginx-cors.conf:", text)
+    if not nginx:
+        raise SystemExit(f"FAIL {path}: missing nginx configuration")
+    with open(sys.argv[7], encoding="utf-8") as compose:
+        expected = compose.read()
+    expected = expected[expected.index("worker_processes"):]
+    expected = expected.replace("server gateway:8080;", "server custom-rel-openegiz-ditto-gateway:8080;")
+    expected = expected.replace("server_name localhost;", "server_name _;")
+    if textwrap.dedent(nginx[1]).strip() != expected.strip():
+        raise SystemExit(f"FAIL {path}: nginx configuration diverges from Compose")
+    if text.count("-Dditto.gateway.authentication.oauth.openid-connect-issuers.google.issuer=disabled.invalid") != 1:
+        raise SystemExit(f"FAIL {path}: the Ditto gateway must disable the built-in Google issuer")
+
     # 1. Zero unauthorized legacy identifiers outside the fixed Grafana plugin ID
     legacy_token = "open" + "twins"
     scrubbed = re.sub(r"ertis-opentwins-app", "", text, flags=re.IGNORECASE)
@@ -94,6 +125,28 @@ check_manifest(sys.argv[1], is_prod=False, is_ext_secret=False)
 check_manifest(sys.argv[2], is_prod=False, is_ext_secret=True)
 check_manifest(sys.argv[3], is_prod=True,  is_ext_secret=False)
 check_manifest(sys.argv[4], is_prod=True,  is_ext_secret=True)
+for path in sys.argv[5:7]:
+    check_manifest(path, is_prod=True, is_ext_secret=True)
+    text = open(path, encoding="utf-8").read()
+    expected = {
+        "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET": "oidc-client-secret",
+        "OIDC_CLIENT_SECRET": "oidc-client-secret",
+        "KC_BOOTSTRAP_ADMIN_PASSWORD": "keycloak-admin-password",
+        "OIDC_ADMIN_USER_PASSWORD": "oidc-admin-user-password",
+        "OIDC_ALICE_PASSWORD": "oidc-alice-password",
+        "OIDC_BOB_PASSWORD": "oidc-bob-password",
+    }
+    for env, key in expected.items():
+        entries = re.findall(rf"(?m)^[ ]*- name: {env}\n((?:[ ]+(?!- name:)[^\n]+\n)*?)"
+                             rf"(?=^[ ]*- name:|^[ ]{{10}}[a-z]|\Z)", text)
+        count = int(env.startswith("GF_") or path.endswith("/keycloak.yaml"))
+        if len(entries) != count or any(
+            block.split() != ["valueFrom:", "secretKeyRef:", "name:", "oidc-creds", "key:", key]
+            for block in entries
+        ):
+            raise SystemExit(f"FAIL {path}: unexpected Secret reference for {env}")
+    if not re.search(r'- name: DITTO_PASSWORD_API\n\s+value: ""', text):
+        raise SystemExit(f"FAIL {path}: Extended API has a shared Ditto password")
 print("rendered manifest invariants: ok")
 PY
 
@@ -126,5 +179,17 @@ expect_fail "production ingress TLS with a certificate for only one host" \
     --set ingress.tls.secretName= --set ingress.tls.grafanaSecretName=grafana-tls
 expect_fail "ingress TLS enabled without any secretName" \
   helm template "$REL" "$CHART" -n "$NS" --set credentials.existingSecret=x --set ingress.enabled=true --set ingress.tls.enabled=true
+
+expect_fail "OIDC on Dev Profile" \
+  helm template "$REL" "$CHART" --set credentials.existingSecret=external-creds \
+    --set oidc.enabled=true --set oidc.existingSecret=oidc-creds "${external_oidc[@]}"
+expect_fail "OIDC without an issuer" helm template "$REL" "$CHART" "${oidc_values[@]}"
+expect_fail "OIDC without an audience" \
+  helm template "$REL" "$CHART" "${oidc_values[@]}" "${external_oidc[@]}" --set oidc.audience=
+expect_fail "OIDC without a client secret source" \
+  helm template "$REL" "$CHART" "${oidc_values[@]}" "${external_oidc[@]}" --set oidc.existingSecret=
+expect_fail "OIDC over HTTP without Keycloak" \
+  helm template "$REL" "$CHART" "${oidc_values[@]}" \
+    --set oidc.issuer=http://idp.example.com/realms/openegiz --set oidc.dittoProtocol=http
 
 echo "helm-lint: ok"

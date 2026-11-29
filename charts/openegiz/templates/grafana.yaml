@@ -32,21 +32,22 @@ datasources:
     secureJsonData:
       token: $INFLUXDB_TOKEN
 ` $influxUrl .Values.influxdb.org .Values.influxdb.bucket -}}
-{{- $pluginYaml := printf `apiVersion: 1
-apps:
-  - type: ertis-opentwins-app
-    org_id: 1
-    jsonData:
-      dittoURL: %s
-      extendedURL: %s
-      dittoUsername: ditto
-      dittoDevopsUsername: devops
-    secureJsonData:
-      dittoPassword: $DITTO_PASSWORD
-      dittoBasicAuth: $DITTO_BASIC_AUTH
-      dittoDevopsPassword: $DITTO_DEVOPS_PASSWORD
-      dittoDevopsBasicAuth: $DITTO_DEVOPS_BASIC_AUTH
-` $dittoUrl $extendedUrl -}}
+{{- $oidc := .Values.oidc -}}
+{{- $appData := dict "dittoURL" $dittoUrl "extendedURL" $extendedUrl "dittoUsername" "ditto" "dittoDevopsUsername" "devops" -}}
+{{- $appSecrets := dict "dittoPassword" "$DITTO_PASSWORD" "dittoBasicAuth" "$DITTO_BASIC_AUTH" "dittoDevopsPassword" "$DITTO_DEVOPS_PASSWORD" "dittoDevopsBasicAuth" "$DITTO_DEVOPS_BASIC_AUTH" -}}
+{{- $identityYaml := "" -}}
+{{- if $oidc.enabled -}}
+  {{- $_ := set $appData "authMode" "oidc" -}}
+  {{- $_ := set $appData "identityDatasourceUid" "openegiz-identity" -}}
+  {{- range $key, $_ := $appSecrets -}}
+    {{- $_ := set $appSecrets $key "" -}}
+  {{- end -}}
+  {{- $identityData := dict "dittoURL" $dittoUrl "extendedURL" $extendedUrl "dittoDevopsUsername" "devops" "forwardToken" "access" "oauthPassThru" true "groupsClaim" $oidc.groupsClaim "adminGroups" $oidc.adminGroups -}}
+  {{- $identity := dict "name" "OpenEgiz Identity Proxy" "uid" "openegiz-identity" "type" "openegiz-identity-datasource" "access" "proxy" "editable" false "jsonData" $identityData "secureJsonData" (dict "dittoDevopsPassword" "$DITTO_DEVOPS_PASSWORD") -}}
+  {{- $identityYaml = toYaml (dict "apiVersion" 1 "datasources" (list $identity)) -}}
+{{- end -}}
+{{- $app := dict "type" "ertis-opentwins-app" "org_id" 1 "jsonData" $appData "secureJsonData" $appSecrets -}}
+{{- $pluginYaml := toYaml (dict "apiVersion" 1 "apps" (list $app)) -}}
 {{- $dashboardsYaml := `apiVersion: 1
 providers:
   - name: openegiz
@@ -70,6 +71,10 @@ data:
     {{- $datasourceYaml | nindent 4 }}
   plugin-openegiz-app.yaml: |
     {{- $pluginYaml | nindent 4 }}
+  {{- if $oidc.enabled }}
+  datasource-identity.yaml: |
+    {{- $identityYaml | nindent 4 }}
+  {{- end }}
   dashboards.yaml: |
     {{- $dashboardsYaml | nindent 4 }}
 ---
@@ -106,7 +111,7 @@ spec:
       labels:
         {{- include "openegiz.componentLabels" (dict "context" . "component" "grafana") | nindent 8 }}
       annotations:
-        checksum/config: {{ printf "%s%s%s%s" $grafanaIni $datasourceYaml $pluginYaml $dashboardsYaml | sha256sum }}
+        checksum/config: {{ printf "%s%s%s%s%s" $grafanaIni $datasourceYaml $pluginYaml $dashboardsYaml $identityYaml | sha256sum }}
     spec:
       {{- with .Values.global.imagePullSecrets }}
       imagePullSecrets:
@@ -128,6 +133,7 @@ spec:
         - name: grafana
           image: "{{ .Values.grafana.image.repository }}:{{ .Values.grafana.image.tag }}"
           imagePullPolicy: {{ .Values.grafana.image.pullPolicy }}
+          {{- if not $oidc.enabled }}
           command:
             - /bin/sh
             - -ec
@@ -135,6 +141,7 @@ spec:
               export DITTO_BASIC_AUTH="$(printf 'ditto:%s' "$DITTO_PASSWORD" | base64 | tr -d '\n')"
               export DITTO_DEVOPS_BASIC_AUTH="$(printf 'devops:%s' "$DITTO_DEVOPS_PASSWORD" | base64 | tr -d '\n')"
               exec /run.sh
+          {{- end }}
           env:
             - name: GF_SECURITY_ADMIN_USER
               value: admin
@@ -150,11 +157,49 @@ spec:
                 secretKeyRef:
                   name: {{ include "openegiz.secretName" . }}
                   key: influxdb-token
+            {{- if $oidc.enabled }}
+            {{- $endpoint := printf "%s/protocol/openid-connect" (include "openegiz.oidc.issuer" . | trimSuffix "/") }}
+            {{- $roleChecks := list }}
+            {{- range $role, $groups := dict "Admin" $oidc.adminGroups "Editor" $oidc.editorGroups }}
+              {{- range $group := $groups }}
+                {{- $roleChecks = append $roleChecks (printf "contains(not_null(%s, `[]`), `%s`) && '%s'" ($oidc.groupsClaim | toJson) ($group | toJson | replace "`" "\\`") $role) }}
+              {{- end }}
+            {{- end }}
+            - name: GF_SERVER_ROOT_URL
+              value: {{ printf "%s/" (include "openegiz.grafana.rootUrl" .) | quote }}
+            - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "openegiz.oidc.secretName" . }}
+                  key: oidc-client-secret
+            {{- range $name, $value := dict
+              "ENABLED" "true"
+              "NAME" "OpenEgiz SSO"
+              "CLIENT_ID" $oidc.clientId
+              "SCOPES" $oidc.scopes
+              "AUTH_URL" (default (printf "%s/auth" $endpoint) $oidc.authUrl)
+              "TOKEN_URL" (default (printf "%s/token" $endpoint) $oidc.tokenUrl)
+              "API_URL" (default (printf "%s/userinfo" $endpoint) $oidc.apiUrl)
+              "USE_PKCE" "true"
+              "USE_REFRESH_TOKEN" "true"
+              "ROLE_ATTRIBUTE_PATH" (append $roleChecks "'Viewer'" | join " || ")
+              "ROLE_ATTRIBUTE_STRICT" "false"
+              "ALLOW_ASSIGN_GRAFANA_ADMIN" "false"
+              "GROUPS_ATTRIBUTE_PATH" ($oidc.groupsClaim | toJson)
+              "LOGIN_ATTRIBUTE_PATH" "preferred_username"
+              "EMAIL_ATTRIBUTE_PATH" "email" }}
+            - name: GF_AUTH_GENERIC_OAUTH_{{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            - name: GF_AUTH_OAUTH_ALLOW_INSECURE_EMAIL_LOOKUP
+              value: "false"
+            {{- else }}
             - name: DITTO_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ include "openegiz.secretName" . }}
                   key: ditto-password
+            {{- end }}
             - name: DITTO_DEVOPS_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -179,6 +224,12 @@ spec:
               mountPath: /etc/grafana/provisioning/datasources/influxdb.yaml
               subPath: datasource-influxdb.yaml
               readOnly: true
+            {{- if $oidc.enabled }}
+            - name: config
+              mountPath: /etc/grafana/provisioning/datasources/identity.yaml
+              subPath: datasource-identity.yaml
+              readOnly: true
+            {{- end }}
             - name: config
               mountPath: /etc/grafana/provisioning/plugins/openegiz-app.yaml
               subPath: plugin-openegiz-app.yaml
