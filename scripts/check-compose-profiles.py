@@ -274,7 +274,7 @@ def check_oidc_common(services: dict) -> None:
     command = " ".join(services["gateway"].get("command") or [])
     for fragment in (
         "openid-connect-issuers.oidc.issuer=",
-        "oidc.auth-subjects.0={{ jwt:sub }}",
+        "oidc.auth-subjects.0=user:{{ jwt:sub }}",
         "oidc.auth-subjects.1=group:{{ jwt:groups }}",
         "openid-connect-issuers.google.issuer=disabled.invalid",
     ):

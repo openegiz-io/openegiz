@@ -69,6 +69,13 @@ Renders no Kubernetes resources; fails early on invalid values.
   {{- if not (hasPrefix (printf "%s://" $oidc.dittoProtocol) (include "openegiz.oidc.issuer" .)) -}}
     {{- fail "oidc.dittoProtocol must match the issuer URL scheme" -}}
   {{- end -}}
+  {{- if not $oidc.keycloak.enabled -}}
+    {{- range $name, $value := dict "oidc.issuer" $oidc.issuer "oidc.authUrl" $oidc.authUrl "oidc.tokenUrl" $oidc.tokenUrl "oidc.apiUrl" $oidc.apiUrl -}}
+      {{- if and $value (not (hasPrefix "https://" $value)) -}}
+        {{- fail (printf "%s must be an https:// URL without the Reference IdP (it carries client secrets or user tokens)" $name) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
   {{- $_ := required "oidc.audience is required" (trim $oidc.audience) -}}
   {{- if not $oidc.existingSecret -}}
     {{- $_ := required "oidc.clientSecret is required (or set oidc.existingSecret)" (trim $oidc.clientSecret) -}}

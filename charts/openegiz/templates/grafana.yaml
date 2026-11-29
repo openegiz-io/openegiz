@@ -73,10 +73,8 @@ data:
     {{- $datasourceYaml | nindent 4 }}
   plugin-openegiz-app.yaml: |
     {{- $pluginYaml | nindent 4 }}
-  {{- if $oidc.enabled }}
   datasource-identity.yaml: |
     {{- $identityYaml | nindent 4 }}
-  {{- end }}
   dashboards.yaml: |
     {{- $dashboardsYaml | nindent 4 }}
 ---

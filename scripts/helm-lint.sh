@@ -193,6 +193,10 @@ expect_fail "OIDC without an audience" \
   helm template "$REL" "$CHART" "${oidc_values[@]}" "${external_oidc[@]}" --set oidc.audience=
 expect_fail "OIDC without a client secret source" \
   helm template "$REL" "$CHART" "${oidc_values[@]}" "${external_oidc[@]}" --set oidc.existingSecret=
+expect_fail "OIDC token endpoint over HTTP without Keycloak" \
+  helm template "$REL" "$CHART" "${oidc_values[@]}" "${external_oidc[@]}" --set oidc.tokenUrl=http://idp.example.com/token
+expect_fail "OIDC userinfo endpoint over HTTP without Keycloak" \
+  helm template "$REL" "$CHART" "${oidc_values[@]}" "${external_oidc[@]}" --set oidc.apiUrl=http://idp.example.com/userinfo
 expect_fail "OIDC over HTTP without Keycloak" \
   helm template "$REL" "$CHART" "${oidc_values[@]}" \
     --set oidc.issuer=http://idp.example.com/realms/openegiz --set oidc.dittoProtocol=http

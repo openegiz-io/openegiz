@@ -20,7 +20,7 @@ services:
       - >-
         exec java $${JVM_CMD_ARGS_ENV}
         "-Dditto.gateway.authentication.oauth.openid-connect-issuers.oidc.issuer=$${OIDC_ISSUER#*://}"
-        '-Dditto.gateway.authentication.oauth.openid-connect-issuers.oidc.auth-subjects.0={{ jwt:sub }}'
+        '-Dditto.gateway.authentication.oauth.openid-connect-issuers.oidc.auth-subjects.0=user:{{ jwt:sub }}'
         '-Dditto.gateway.authentication.oauth.openid-connect-issuers.oidc.auth-subjects.1=group:{{ jwt:groups }}'
         -Dditto.gateway.authentication.oauth.openid-connect-issuers.google.issuer=disabled.invalid
         $${MAIN_CLASS_ENV}

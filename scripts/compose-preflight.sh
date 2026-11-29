@@ -31,6 +31,15 @@ if [ "${OIDC_ENABLED:-false}" = "true" ]; then
       https://*) ;;
       *) die "OIDC_ISSUER must be an https:// URL when OIDC_BUNDLED_IDP=false (Ditto only fetches its keys over https)." ;;
     esac
+    # Grafana sends the client secret to the token URL and user tokens to the
+    # userinfo URL, so an external provider's endpoints must be https too.
+    for var in OIDC_AUTH_URL OIDC_TOKEN_URL OIDC_API_URL; do
+      value="${!var:-}"
+      case "$value" in
+        https://*) ;;
+        *) die "$var must be an https:// URL when OIDC_BUNDLED_IDP=false (it is '$value')." ;;
+      esac
+    done
   fi
 fi
 

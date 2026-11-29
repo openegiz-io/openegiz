@@ -152,7 +152,12 @@ const discoverJwksUri = async (issuer: string): Promise<URL> => {
     if (typeof document.jwks_uri !== 'string') {
         throw new Error('OIDC discovery document has no jwks_uri');
     }
-    return parseHttpUrl('jwks_uri', document.jwks_uri);
+    const jwksUri = parseHttpUrl('jwks_uri', document.jwks_uri);
+    // An https issuer must not hand out signing keys over plain http.
+    if (issuer.startsWith('https:') && jwksUri.protocol !== 'https:') {
+        throw new Error('OIDC discovery document advertises a non-https jwks_uri for an https issuer');
+    }
+    return jwksUri;
 };
 
 /**
@@ -209,8 +214,11 @@ export const createOidcAuthMiddleware = (config: OidcConfig): RequestHandler => 
         if (typ !== undefined && !(typeof typ === 'string' && ACCESS_TOKEN_TYP_HEADERS.has(typ.toLowerCase()))) {
             throw new Error('not an access token: typ header');
         }
-        // Keycloak marks ID tokens with the claim `typ: "ID"`.
-        if (payload.typ === 'ID') {
+        // Keycloak marks ID tokens with the claim `typ: "ID"`. `nonce` and
+        // `at_hash` are ID token claims (OpenID Connect Core 1.0, section 2 and
+        // 3.1.3.6) that access tokens do not carry, which also catches other
+        // providers' ID tokens that share the configured audience.
+        if (payload.typ === 'ID' || payload.nonce !== undefined || payload.at_hash !== undefined) {
             throw new Error('not an access token: ID token');
         }
         if (typeof payload.sub !== 'string' || payload.sub.length === 0) {

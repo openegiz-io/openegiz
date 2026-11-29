@@ -288,6 +288,8 @@ describe('OIDC mode: rejected requests', () => {
     ['a signature from another key', () => ({ key: otherPrivateKey })],
     ['an unknown kid', () => ({ header: { kid: 'unknown' } })],
     ['a Keycloak ID token (claim typ ID)', () => ({ claims: { typ: 'ID' } })],
+    ['an ID token with a nonce claim', () => ({ claims: { nonce: 'n-0S6_WzA2Mj' } })],
+    ['an ID token with an at_hash claim', () => ({ claims: { at_hash: 'HK6E_P6Dh8Y93mRNtsDB1Q' } })],
     ['a logout token typ header', () => ({ header: { typ: 'logout+jwt' } })],
   ] as [string, () => SignOptions][])('rejects %s with 401', async (_name, options) => {
     await expectRejected(`Bearer ${await sign(options())}`)

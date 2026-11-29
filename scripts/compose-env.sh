@@ -92,6 +92,9 @@ ENV
 
 if [ -f "$ENV_FILE" ]; then
   umask 077
+  # umask only affects new files: keep an older, more permissive .env private
+  # before appending generated secrets to it.
+  chmod 600 "$ENV_FILE"
   added=0
   for entry in "${PROD_DEFAULTS[@]}"; do
     key="${entry%%=*}"

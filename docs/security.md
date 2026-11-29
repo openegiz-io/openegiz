@@ -22,7 +22,7 @@ Use a secret manager or a protected directory for credentials. Compose stores ge
 | | Shared-Credential Auth Mode (default) | Per-User OIDC Auth Mode |
 |---|---|---|
 | Grafana sign-in | Local Grafana users | Your OIDC provider (or the bundled Reference IdP for testing) |
-| Identity at Ditto | Every Grafana user is the `ditto` service subject | Each user is `oidc:<sub>` plus `oidc:group:<group>` per group |
+| Identity at Ditto | Every Grafana user is the `ditto` service subject | Each user is `oidc:user:<sub>` plus `oidc:group:<group>` per group |
 | Policies | Apply to the service subject only, so they cannot tell users apart | Enforced per user and group for Twins, Twin Types and Policies, in the UI and on direct API calls |
 | Extended API | Calls Ditto with the shared credential; optional shared token | Verifies the caller's JWT and calls Ditto with it |
 | Ditto Connections | Grafana Admins through the plugin proxy | Grafana Admins whose current token still lists an admin group, through the Identity Proxy |
