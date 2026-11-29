@@ -144,7 +144,7 @@ export const TwinWizard = ({ parentTwinId }: Props) => {
         <div className={styles.header}>
           <h2>{t('twins.wizard.title', 'New Twin from Twin Type')}</h2>
           <LinkButton variant="secondary" fill="outline" icon="times" href={`${PLUGIN_BASE_URL}/twins`}>
-            {t('twins.wizard.cancel', 'Cancel')}
+            {t('common.cancel', 'Cancel')}
           </LinkButton>
         </div>
 
@@ -156,7 +156,7 @@ export const TwinWizard = ({ parentTwinId }: Props) => {
           ))}
         </ol>
         <div className={styles.muted}>
-          {t('twins.wizard.step-of', 'Step {{step}} of {{total}}', { step: stepIndex + 1, total: STEPS.length })}
+          {t('twins.wizard.step-of', 'Step {{step}} of {{total}}', { step: stepIndex + 1, total: STEPS.length, interpolation: { escapeValue: false } })}
         </div>
 
         {data.typesError !== undefined ? (
@@ -186,7 +186,7 @@ export const TwinWizard = ({ parentTwinId }: Props) => {
                 disabled={stepIndex === 0 || isRunning || isCreated}
                 onClick={() => goTo(stepIndex - 1)}
               >
-                {t('twins.wizard.back', 'Back')}
+                {t('common.back', 'Back')}
               </Button>
               {step === 'review' ? (
                 <Button
@@ -195,11 +195,11 @@ export const TwinWizard = ({ parentTwinId }: Props) => {
                   disabled={!plan || isRunning || isCreated}
                   onClick={() => execute(plan!, 0)}
                 >
-                  {t('twins.wizard.create', 'Create')}
+                  {t('common.create', 'Create')}
                 </Button>
               ) : (
                 <Button data-testid="wizard-next" disabled={!isStepValid[step]} onClick={() => goTo(stepIndex + 1)}>
-                  {t('twins.wizard.next', 'Next')}
+                  {t('common.next', 'Next')}
                 </Button>
               )}
             </>

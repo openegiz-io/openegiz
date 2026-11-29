@@ -56,6 +56,7 @@ export function Sparkline({ series, loading = false, error = false }: SparklineP
     min: `${formatValue(min)}${unit}`,
     max: `${formatValue(max)}${unit}`,
     last,
+    interpolation: { escapeValue: false },
   });
   const color = theme.visualization.getColorByName('blue');
 

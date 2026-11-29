@@ -4,6 +4,7 @@ import { IDittoThing } from 'utils/interfaces/dittoThing';
 import { capitalize, defaultIfNoExist } from 'utils/auxFunctions/general';
 import { basicAttributesConst, linkAttributes, PLUGIN_BASE_URL } from 'utils/data/consts';
 import { useStyles2, Icon, Input } from '@grafana/ui';
+import { t } from '@grafana/i18n';
 import { getStyles } from './ThingInfo.styles';
 import { TwinLiveStatusBadge } from 'components/Twins/Live/TwinLiveStatusBadge';
 import { TwinLiveStatus } from 'live/twinLiveUpdates';
@@ -50,7 +51,7 @@ export function ThingInfo({ thingInfo, isType = false, liveStatus, telemetryData
                         className={styles.parentLink}
                         role="button"
                         tabIndex={0}
-                        title={`Go to twin: ${value}`}
+                        title={t('things.info.go-to-twin', 'Go to Twin: {{id}}', { id: value, interpolation: { escapeValue: false } })}
                     >
                         <Icon name="cube" size="xs" />
                         <span>{value}</span>
@@ -59,7 +60,7 @@ export function ThingInfo({ thingInfo, isType = false, liveStatus, telemetryData
             );
         }
 
-        if (typeof value === 'boolean') { return value ? "True" : "False" };
+        if (typeof value === 'boolean') { return value ? t('common.true', 'True') : t('common.false', 'False') };
         if (typeof value === 'object') { return JSON.stringify(value) };
         return String(value);
     };
@@ -95,11 +96,11 @@ export function ThingInfo({ thingInfo, isType = false, liveStatus, telemetryData
         });
 
         if (allFeatureKeys.length === 0) {
-            return <div className={styles.kvValue} style={{ padding: '10px' }}>No dynamic features available.</div>;
+            return <div className={styles.kvValue} style={{ padding: '10px' }}>{t('things.info.no-features', 'No dynamic features available.')}</div>;
         }
 
         if (filteredKeys.length === 0) {
-            return <div className={styles.kvValue} style={{ padding: '10px', fontStyle: 'italic' }}>No features match your search.</div>;
+            return <div className={styles.kvValue} style={{ padding: '10px', fontStyle: 'italic' }}>{t('things.info.no-match', 'No features match your search.')}</div>;
         }
 
         return (
@@ -130,7 +131,7 @@ export function ThingInfo({ thingInfo, isType = false, liveStatus, telemetryData
                                         />
                                     ))
                                 ) : (
-                                    <span className={styles.kvLabel}>No data</span>
+                                    <span className={styles.kvLabel}>{t('things.info.no-data', 'No data')}</span>
                                 )}
                             </div>
                         </div>
@@ -157,15 +158,15 @@ export function ThingInfo({ thingInfo, isType = false, liveStatus, telemetryData
 
         return (
             <div className={styles.propertiesGrid} style={{ gridTemplateColumns: '1fr' }}>
-                <DataCell label="Name" value={thingInfo.attributes?.name} />
-                <DataCell label="Description" value={thingInfo.attributes?.description} />
-                <DataCell label="Policy ID" value={thingInfo.policyId} />
+                <DataCell label={t('common.name', 'Name')} value={thingInfo.attributes?.name} />
+                <DataCell label={t('common.description', 'Description')} value={thingInfo.attributes?.description} />
+                <DataCell label={t('common.policy-id', 'Policy ID')} value={thingInfo.policyId} />
 
                 {/* CORRECCIÓN AQUI: */}
                 {/* Pasamos renderKey="_parents" explícitamente para que renderValue detecte la lógica especial */}
                 {thingAttributes._parents && (
                     <DataCell
-                        label="Inheritance (Parents)"
+                        label={t('things.info.parents', 'Inheritance (parents)')}
                         value={thingAttributes._parents}
                         renderKey="_parents"
                     />
@@ -185,24 +186,24 @@ export function ThingInfo({ thingInfo, isType = false, liveStatus, telemetryData
         <div className={styles.container}>
             <div className={styles.columnCard}>
                 <div className={styles.sectionHeader}>
-                    <h3 className={styles.titleText}>Attributes</h3>
-                    <span className={styles.subTitleText}>Static Data</span>
+                    <h3 className={styles.titleText}>{t('common.attributes', 'Attributes')}</h3>
+                    <span className={styles.subTitleText}>{t('things.info.static-data', 'Static data')}</span>
                 </div>
                 {renderAttributes()}
             </div>
 
             <div className={styles.columnCard}>
                 <div className={styles.sectionHeader}>
-                    <h3 className={styles.titleText}>Features</h3>
+                    <h3 className={styles.titleText}>{t('common.features', 'Features')}</h3>
                     {liveStatus && <TwinLiveStatusBadge status={liveStatus} />}
-                    <span className={styles.subTitleText}>Dynamic Data</span>
+                    <span className={styles.subTitleText}>{t('things.info.dynamic-data', 'Dynamic data')}</span>
                 </div>
 
                 <div className={styles.searchContainer}>
                     <Input
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.currentTarget.value)}
-                        placeholder="Filter features..."
+                        placeholder={t('things.info.filter', 'Filter features...')}
                         prefix={<Icon name="search" />}
                     />
                 </div>

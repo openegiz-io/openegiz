@@ -2,6 +2,7 @@ import React from 'react';
 import { Route, Routes } from 'react-router';
 import { AppRootProps } from '@grafana/data';
 import { PluginPage } from '@grafana/runtime';
+import { t } from '@grafana/i18n';
 
 import { ConnectionPageMode, ConnectionsPage } from 'pages/ConnectionsPage';
 import { TwinsPage, TwinsPageMode } from 'pages/TwinsPage';
@@ -50,7 +51,7 @@ export const App = ({ meta }: AppRootProps) => {
           element={
             <PluginPage>
               <div className="page-center">
-                <h3>Page not found</h3>
+                <h3>{t('app.not-found', 'Page not found')}</h3>
               </div>
             </PluginPage>
           }

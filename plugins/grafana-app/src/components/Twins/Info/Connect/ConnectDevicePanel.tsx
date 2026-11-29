@@ -107,7 +107,7 @@ export function ConnectDevicePanel({
     >
       <div className={styles.content} data-testid="connect-device-drawer">
         <p>
-          {t('twins.connect.topic', 'Publish to {{topic}} to send Telemetry to this Twin.', { topic: snippets.topic })}
+          {t('twins.connect.topic', 'Publish to {{topic}} to send Telemetry to this Twin.', { topic: snippets.topic, interpolation: { escapeValue: false } })}
         </p>
         <p>{t('twins.connect.payload', 'The JSON payload supplies the feature properties to update.')}</p>
         {snippets.payloadIsSample && (

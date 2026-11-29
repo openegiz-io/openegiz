@@ -94,13 +94,14 @@ function PayloadTest() {
         <div role="status">
           {result.ok ? (
             <>
-              <p>{t('connections.mapping.test.target', 'Target Twin {{id}}', { id: result.thingId })}</p>
+              <p>{t('connections.mapping.test.target', 'Target Twin {{id}}', { id: result.thingId, interpolation: { escapeValue: false } })}</p>
               <pre className={styles.code}>{JSON.stringify(result.features, null, 2)}</pre>
             </>
           ) : (
             <p>
               {t('connections.mapping.test.dropped', 'Ditto would drop this payload. {{reason}}', {
                 reason: reasonText[result.reason],
+                interpolation: { escapeValue: false },
               })}
             </p>
           )}
@@ -136,7 +137,7 @@ export function PayloadMappingCard({ connection, metrics, status }: Props) {
     <section className={styles.card} data-testid="payload-mapping-card">
       <h3>{t('connections.mapping.title', 'Payload mapping')}</h3>
       {connectionStatus && (
-        <p>{t('connections.mapping.status', 'Connection status: {{status}}', { status: connectionStatus })}</p>
+        <p>{t('connections.mapping.status', 'Connection status: {{status}}', { status: connectionStatus, interpolation: { escapeValue: false } })}</p>
       )}
       {counters.length > 0 && (
         <>
@@ -160,12 +161,14 @@ export function PayloadMappingCard({ connection, metrics, status }: Props) {
               {t('connections.mapping.alias-engine', 'Mapper {{alias}} · {{engine}}', {
                 alias,
                 engine: definition.mappingEngine,
+                interpolation: { escapeValue: false },
               })}
             </p>
             {addresses.length > 0 && (
               <p>
                 {t('connections.mapping.sources', 'Source addresses: {{addresses}}', {
                   addresses: addresses.join(', '),
+                  interpolation: { escapeValue: false },
                 })}
               </p>
             )}

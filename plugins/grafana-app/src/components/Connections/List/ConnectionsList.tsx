@@ -1,6 +1,7 @@
 import { AppEvents, SelectableValue } from '@grafana/data'
 import { getAppEvents } from '@grafana/runtime'
 import { Icon, LinkButton, Select, TextArea, useStyles2 } from '@grafana/ui'
+import { t } from '@grafana/i18n';
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router';
 import { PLUGIN_BASE_URL } from 'utils/data/consts';
@@ -42,7 +43,7 @@ export const ConnectionsList = ({ path }: Parameters) => {
         }).catch(() => {
             appEvents.publish({
                 type: AppEvents.alertError.name,
-                payload: ["Error fetching connections"],
+                payload: [t('connections.list.fetch-failed', 'Error fetching connections')],
             });
         })
     }
@@ -91,7 +92,13 @@ export const ConnectionsList = ({ path }: Parameters) => {
         } catch (err: any) {
             appEvents.publish({
                 type: AppEvents.alertError.name,
-                payload: [`Error getting the ${type} of connection with id ${id}: ${err.message}`],
+                payload: [
+                    {
+                        logs: t('connections.list.debug.logs-failed', 'Error getting the logs of connection {{id}}: {{message}}', { id, message: err.message, interpolation: { escapeValue: false } }),
+                        metrics: t('connections.list.debug.metrics-failed', 'Error getting the metrics of connection {{id}}: {{message}}', { id, message: err.message, interpolation: { escapeValue: false } }),
+                        status: t('connections.list.debug.status-failed', 'Error getting the status of connection {{id}}: {{message}}', { id, message: err.message, interpolation: { escapeValue: false } }),
+                    }[type],
+                ],
             });
         } finally {
             setCharging((prev) => ({ ...prev, [type]: false }));
@@ -130,14 +137,14 @@ export const ConnectionsList = ({ path }: Parameters) => {
             if (logData && logData.hasOwnProperty('enabledSince') && logData.enabledSince === null) {
                 appEvents.publish({
                     type: AppEvents.alertInfo.name,
-                    payload: ["Logs not enabled. Attempting to enable automatically..."],
+                    payload: [t('connections.list.debug.enabling-logs', 'Logs not enabled. Attempting to enable automatically...')],
                 });
 
                 await enableConnectionLogsService(id);
 
                 appEvents.publish({
                     type: AppEvents.alertSuccess.name,
-                    payload: ["Logs enabled for 24h. Fetching logs again..."],
+                    payload: [t('connections.list.debug.logs-enabled', 'Logs enabled for 24h. Fetching logs again...')],
                 });
 
                 const secondRes: any = await getLogsByConnectionIdService(id);
@@ -156,7 +163,9 @@ export const ConnectionsList = ({ path }: Parameters) => {
         } catch (err: any) {
             appEvents.publish({
                 type: AppEvents.alertError.name,
-                payload: [`Error in log retrieval process: ${err.message}`],
+                payload: [
+                    t('connections.list.debug.retrieval-failed', 'Error in log retrieval process: {{message}}', { message: err.message, interpolation: { escapeValue: false } }),
+                ],
             });
         } finally {
             setCharging((prev) => ({ ...prev, logs: false }));
@@ -174,7 +183,7 @@ export const ConnectionsList = ({ path }: Parameters) => {
                 .then(() => {
                     appEvents.publish({
                         type: AppEvents.alertSuccess.name,
-                        payload: [`Connection deleted successfully`]
+                        payload: [t('connections.list.deleted', 'Connection deleted successfully')]
                     });
                 })
                 .catch((e: Error) => {
@@ -185,7 +194,7 @@ export const ConnectionsList = ({ path }: Parameters) => {
                     } catch (e) { }
                     appEvents.publish({
                         type: AppEvents.alertError.name,
-                        payload: [`Connection has not been deleted. ` + msg]
+                        payload: [`${t('connections.list.delete-failed', 'Connection has not been deleted.')} ${msg}`]
                     });
                 });
             setSelected({ value: undefined, label: undefined })
@@ -207,8 +216,6 @@ export const ConnectionsList = ({ path }: Parameters) => {
         const { id, connectionStatus } = selected.value;
         const isClosed = connectionStatus.toLowerCase() === "closed";
         const serviceToCall = isClosed ? openConnectionService : closeConnectionService;
-        const actionText = isClosed ? "opened" : "closed";
-        const actionTextGerund = isClosed ? "opening" : "closing";
 
         setIsTogglingStatus(true);
 
@@ -216,14 +223,22 @@ export const ConnectionsList = ({ path }: Parameters) => {
             await serviceToCall(id);
             appEvents.publish({
                 type: AppEvents.alertSuccess.name,
-                payload: [`Connection ${id} ${actionText} correctly!`]
+                payload: [
+                    isClosed
+                        ? t('connections.list.opened', 'Connection {{id}} opened', { id, interpolation: { escapeValue: false } })
+                        : t('connections.list.closed', 'Connection {{id}} closed', { id, interpolation: { escapeValue: false } }),
+                ]
             });
             updateConnections();
         } catch (e: any) {
             console.log(e);
             appEvents.publish({
                 type: AppEvents.alertError.name,
-                payload: [`Error ${actionTextGerund} connection ${id}: ${e.message}`]
+                payload: [
+                    isClosed
+                        ? t('connections.list.open-failed', 'Error opening connection {{id}}: {{message}}', { id, message: e.message, interpolation: { escapeValue: false } })
+                        : t('connections.list.close-failed', 'Error closing connection {{id}}: {{message}}', { id, message: e.message, interpolation: { escapeValue: false } }),
+                ]
             });
         } finally {
             setIsTogglingStatus(false);
@@ -236,7 +251,7 @@ export const ConnectionsList = ({ path }: Parameters) => {
         return (
             <div className={styles.noPermission}>
                 <Icon name="lock" size="xxl" style={{ marginBottom: '10px' }} />
-                <h5>You do not have sufficient permissions to access this content</h5>
+                <h5>{t('connections.list.no-permission', 'You do not have sufficient permissions to access this content')}</h5>
             </div>
         );
     }
@@ -250,9 +265,9 @@ export const ConnectionsList = ({ path }: Parameters) => {
                 {/* --- LEFT PANEL: VIEW, DEFINITION & ACTIONS --- */}
                 <div className={styles.leftPanel}>
                     <div className={styles.panelHeader}>
-                        <span className={styles.panelTitle}>Connections</span>
+                        <span className={styles.panelTitle}>{t('app.nav.connections', 'Connections')}</span>
                         <LinkButton variant="primary" onClick={() => navigate(`${connectionsRoot}/new`)} icon="plus" size="sm">
-                            New
+                            {t('common.new', 'New')}
                         </LinkButton>
                     </div>
 
@@ -263,7 +278,7 @@ export const ConnectionsList = ({ path }: Parameters) => {
                             value={selected}
                             onChange={v => setSelected(v)}
                             prefix={<Icon name="search" />}
-                            placeholder="Select connection..."
+                            placeholder={t('connections.list.select', 'Select connection...')}
                         />
 
                         {/* Action Buttons (Edit, Delete, Open/Close) */}
@@ -290,13 +305,13 @@ export const ConnectionsList = ({ path }: Parameters) => {
                     {/* Definition Area */}
                     <div className={styles.editorContainer}>
                         <div className={styles.panelHeader} style={{ marginTop: '16px', fontSize: '14px' }}>
-                            <span>Definition</span>
+                            <span>{t('connections.list.definition', 'Definition')}</span>
                         </div>
                         <TextArea
                             className={styles.definitionTextArea}
                             value={definition}
                             readOnly
-                            placeholder="// Select a connection to view its definition"
+                            placeholder={`// ${t('connections.list.definition-placeholder', 'Select a connection to view its definition')}`}
                         />
                     </div>
                 </div>
@@ -304,19 +319,19 @@ export const ConnectionsList = ({ path }: Parameters) => {
                 {/* --- RIGHT PANEL: DEBUG INFORMATION --- */}
                 <div className={styles.rightPanel}>
                     <div className={styles.panelHeader}>
-                        <span className={styles.panelTitle}>Debug Information</span>
+                        <span className={styles.panelTitle}>{t('connections.list.debug.title', 'Debug information')}</span>
                         {/* Podrías poner un indicador de carga global aquí si quisieras */}
                     </div>
 
                     {!selected ? (
                         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#888' }}>
-                            <p>Select a connection to view debug info</p>
+                            <p>{t('connections.list.debug.empty', 'Select a connection to view debug info')}</p>
                         </div>
                     ) : (
                         <div className={styles.debugGrid}>
                             <div className={styles.debugItem}>
                                 <DebugInfoPanel
-                                    title="Logs"
+                                    title={t('connections.list.debug.logs', 'Logs')}
                                     data={debugInfo?.logs}
                                     isLoading={charging.logs}
                                     onLoad={handleLoadLogs}
@@ -326,7 +341,7 @@ export const ConnectionsList = ({ path }: Parameters) => {
                             </div>
                             <div className={styles.debugItem}>
                                 <DebugInfoPanel
-                                    title="Metrics"
+                                    title={t('connections.list.debug.metrics', 'Metrics')}
                                     data={debugInfo?.metrics}
                                     isLoading={charging.metrics}
                                     onLoad={handleLoadMetrics}
@@ -336,7 +351,7 @@ export const ConnectionsList = ({ path }: Parameters) => {
                             </div>
                             <div className={styles.debugItem}>
                                 <DebugInfoPanel
-                                    title="Status"
+                                    title={t('common.status', 'Status')}
                                     data={debugInfo?.status}
                                     isLoading={charging.status}
                                     onLoad={handleLoadStatus}

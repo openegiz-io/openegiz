@@ -63,7 +63,7 @@ export const TypeStep = ({ types, selectedTypeId, onSelect }: Props) => {
               <code>{type.thingId}</code>
               {type.attributes?.description && <span>{type.attributes.description}</span>}
               <span className={styles.muted}>
-                {t('twins.wizard.type.feature-count', 'Features: {{total}}', { total: countTypeFeatures(type) })}
+                {t('twins.wizard.type.feature-count', 'Features: {{total}}', { total: countTypeFeatures(type), interpolation: { escapeValue: false } })}
               </span>
               {children && (
                 <span className={styles.muted}>

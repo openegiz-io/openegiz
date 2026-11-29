@@ -3,6 +3,7 @@ import { css } from '@emotion/css';
 import { useParams } from 'react-router';
 import { GrafanaTheme2, AppPluginMeta, PageLayoutType } from '@grafana/data';
 import { useStyles2, Alert } from '@grafana/ui';
+import { t } from '@grafana/i18n';
 import { PluginPage } from '@grafana/runtime';
 
 import { Context, StaticContext } from 'utils/context/staticContext';
@@ -38,7 +39,7 @@ export const TwinsPage = ({ meta, pageMode = TwinsPageMode.List }: TwinsPageProp
   const renderContent = () => {
     if (pageMode === TwinsPageMode.Check) {
       if (!id) {
-        return <Alert title="Error">Missing Twin ID for check mode.</Alert>;
+        return <Alert title={t('common.error', 'Error')}>{t('twins.page.id-missing-view', 'A Twin ID is required to view a Twin.')}</Alert>;
       }
       return <TwinInfo path={BASE_PATH} id={id} meta={meta} section={section} />;
     }
@@ -56,7 +57,7 @@ export const TwinsPage = ({ meta, pageMode = TwinsPageMode.List }: TwinsPageProp
 
     if (pageMode === TwinsPageMode.Copy) {
       if (!id) {
-        return <Alert title="Error">Missing Twin ID for copy mode.</Alert>;
+        return <Alert title={t('common.error', 'Error')}>{t('twins.page.id-missing-copy', 'A Twin ID is required to duplicate a Twin.')}</Alert>;
       }
       return <TwinCopy id={id} />;
     }

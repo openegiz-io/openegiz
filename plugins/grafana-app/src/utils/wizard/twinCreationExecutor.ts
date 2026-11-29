@@ -77,7 +77,7 @@ export async function executePlan(
     if (pending.kind === 'instantiate' && (await services.exists(pending.twinId).catch(() => false))) {
       return {
         completed: index,
-        error: t('twins.wizard.error.exists', 'A Twin with the ID {{id}} already exists', { id: pending.twinId }),
+        error: t('twins.wizard.error.exists', 'A Twin with the ID {{id}} already exists', { id: pending.twinId, interpolation: { escapeValue: false } }),
       };
     }
     try {

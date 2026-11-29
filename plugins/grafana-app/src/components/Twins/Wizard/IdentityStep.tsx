@@ -28,7 +28,7 @@ const nameError = (problem: NameProblem): string => {
     case 'required':
       return t('twins.wizard.identity.name-required', 'A name is required.');
     case 'too-long':
-      return t('twins.wizard.identity.name-too-long', 'Use at most {{max}} characters.', { max: NAME_MAX_LENGTH });
+      return t('twins.wizard.identity.name-too-long', 'Use at most {{max}} characters.', { max: NAME_MAX_LENGTH, interpolation: { escapeValue: false } });
     default:
       return t('twins.wizard.identity.name-invalid', 'The name cannot contain "/" or control characters.');
   }
@@ -50,7 +50,7 @@ export const IdentityStep = ({ type, draft, data, onChange }: Props) => {
       <div className={styles.row}>
         <Field
           className={styles.grow}
-          label={t('twins.wizard.identity.namespace', 'Namespace')}
+          label={t('common.namespace', 'Namespace')}
           required
           invalid={Boolean(namespaceProblem)}
           error={namespaceProblem && namespaceError(namespaceProblem)}
@@ -65,7 +65,7 @@ export const IdentityStep = ({ type, draft, data, onChange }: Props) => {
         </Field>
         <Field
           className={styles.grow}
-          label={t('twins.wizard.identity.name', 'Name')}
+          label={t('common.name', 'Name')}
           required
           invalid={Boolean(nameProblem)}
           error={nameProblem && nameError(nameProblem)}
@@ -97,7 +97,7 @@ export const IdentityStep = ({ type, draft, data, onChange }: Props) => {
           onChange={(event) => onChange({ displayName: event.currentTarget.value })}
         />
       </Field>
-      <Field label={t('twins.wizard.identity.description', 'Description')}>
+      <Field label={t('common.description', 'Description')}>
         <TextArea
           id="wizard-description"
           value={draft.description ?? type.attributes?.description ?? ''}

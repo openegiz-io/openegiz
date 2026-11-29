@@ -81,7 +81,7 @@ export const ContentStep = ({ type, draft, onChange }: Props) => {
 
   return (
     <div className={styles.column}>
-      <h4>{t('twins.wizard.content.attributes', 'Attributes')}</h4>
+      <h4>{t('common.attributes', 'Attributes')}</h4>
       {attributes.length === 0 && (
         <p className={styles.muted}>
           {t('twins.wizard.content.no-attributes', 'This Twin Type has no additional attributes.')}
@@ -100,7 +100,7 @@ export const ContentStep = ({ type, draft, onChange }: Props) => {
         />
       ))}
 
-      <h4>{t('twins.wizard.content.features', 'Features')}</h4>
+      <h4>{t('common.features', 'Features')}</h4>
       <p className={styles.muted}>
         {t(
           'twins.wizard.content.features-help',
