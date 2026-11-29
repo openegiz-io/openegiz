@@ -170,6 +170,13 @@ jobs:
         run: |
           (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright-core install chromium)
           make e2e-ui
+      # The upgrade path in both directions: the same stack and data, only the
+      # Auth Mode changes. Compose recreates some services and not others.
+      - name: Switch the running stack to Shared-Credential Auth Mode and smoke it
+        run: |
+          sed -i 's/^OIDC_ENABLED=.*/OIDC_ENABLED=false/' deploy/compose/.env
+          make up-prod
+          make smoke
       - name: Upload Grafana OIDC E2E screenshots
         if: always()
         uses: actions/upload-artifact@v7
