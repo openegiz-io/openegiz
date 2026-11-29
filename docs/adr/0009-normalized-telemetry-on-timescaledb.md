@@ -75,15 +75,31 @@ We evaluated TimescaleDB 2.32.1 on PostgreSQL 17 (`timescale/timescaledb:2.32.1-
 
 ### Benchmark
 
-<!-- BENCHMARK -->
+Both engines held the same 4.32 M normalized rows: 50 Twins × 10 features (8 numeric with units, 2 strings), one sample every 10 s for 24 h. Each ran alone on an arm64 host under `--memory 512m`, with default settings. Full method, commands, and verbatim errors are in [the benchmark notes](../notes-timeseries-benchmark.md).
+
+| 512 MiB limit | TimescaleDB 2.32.1-pg17 | InfluxDB 3 Core 3.12.3 |
+|---|---|---|
+| Idle / peak during load / after queries (MiB) | 37 / 173 / 165, no swap | 32 / 512 (at the cap) + 152 swap / 502 + 152 swap |
+| Without swap | Not needed | OOM-killed during the 24 h load. It loaded only with `--wal-files-per-snapshot 30`, then four of the five queries OOM-killed it. The largest set that passed every query was 6 h (1.08 M rows), at 511 MiB |
+| Load (COPY / line protocol, one client) | 16.6 s | 215.9 s (client-paced, not its maximum) |
+| Disk | 1.9 GB (1.0 GB WAL), 29 MB table after columnstore compression | 343 MB (316 MB WAL) |
+| Q1 latest per feature, one Twin (ms) | 0.4 | 43.1 |
+| Q2 one feature, one Twin, 1 h raw (ms) | 0.7 | 12.0 |
+| Q3 one feature, 50 Twins, 24 h in 5 min buckets (ms) | 409 (56 compressed) | 35.7 |
+| Q4 latest of every feature, all Twins (ms) | 5.3 | Failed 5/5: `Resources exhausted: Memory Exhausted while SpillPool`. A `GROUP BY` rewrite took 45 ms |
+| Q5 one feature, one Twin, 24 h raw (ms) | 4.0 | 29.1 |
+| Restart persistence | Yes | Yes |
+| arm64 image size | 1.74 GB | 0.46 GB |
+
+TimescaleDB stayed within a third of its limit and answered the dashboard and 3D Scene query shapes (Q1, Q2, Q4, Q5) in single-digit milliseconds. InfluxDB 3 Core was faster at the wide aggregate (Q3), but needed swap to hold one day of this data within the quickstart budget and could not run the latest-value query. TimescaleDB's costs are a larger image (more Offline Bundle space) and more disk for WAL and uncompressed chunks.
 
 ## Decision
 
-We adopt **TimescaleDB**. Both engines meet the image, memory, and offline requirements. The deciding factors are the Grafana integration (the most mature SQL datasource in Grafana, with a query builder for dashboard authors), unrestricted long-range history queries on a single node, standard PostgreSQL roles for a read-only Grafana user, and portable SQL and tooling (`psql`, `pg_dump`). The PostgreSQL datasource lets the Example Mine's status tables and 3D Scene queries pivot with ordinary `GROUP BY ... FILTER` instead of the Flux `pivot()` pattern.
+We adopt **TimescaleDB**. Both engines publish official amd64 and arm64 images and work offline, but only TimescaleDB served the benchmark within the 512 MiB budget without swap. The other deciding factors are the Grafana integration (the most mature SQL datasource in Grafana, with a query builder for dashboard authors), unrestricted long-range history queries on a single node, standard PostgreSQL roles for a read-only Grafana user, and portable SQL and tooling (`psql`, `pg_dump`). The PostgreSQL datasource lets the Example Mine's status tables and 3D Scene queries pivot with ordinary `GROUP BY ... FILTER` instead of the Flux `pivot()` pattern.
 
 ## Considered Options
 
-- **InfluxDB 3 Core**: Rejected. Core omits compaction, which is reserved for InfluxDB 3 Enterprise, and its query file limit makes multi-week dashboard ranges unreliable on a single node. It has no read-only tokens, so Grafana would hold an admin credential. It would still be the closest engine for existing InfluxDB operators.
+- **InfluxDB 3 Core**: Rejected. In the benchmark it needed swap to hold one day of Telemetry under 512 MiB and failed the latest-value query. Core omits compaction, which is reserved for InfluxDB 3 Enterprise, and its query file limit makes multi-week dashboard ranges unreliable on a single node. It has no read-only tokens, so Grafana would hold an admin credential. It would still be the closest engine for existing InfluxDB operators.
 - **Stay on InfluxDB 2 with InfluxQL instead of Flux**: Rejected. InfluxDB 2 is in maintenance, and InfluxQL over the v1 compatibility API would still need the flattened, regex-filtered field names.
 - **TimescaleDB `-oss` (Apache-2.0-only) image**: Not chosen for now. It lacks columnstore compression and SkipScan, which long-lived edge deployments will want. The schema uses only Apache-2.0 features (hypertables, `time_bucket`, `first`/`last`), so a fresh deployment can use the `-oss` tag instead. For an existing database, use `pg_dump` and `pg_restore` rather than swapping the image in place.
 - **One table per feature or a wide table per Twin**: Rejected. New features would require schema changes, and dashboards would depend on the column layout of each Twin Type.
