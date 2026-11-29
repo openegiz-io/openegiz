@@ -14,12 +14,14 @@ interface TypeFormProps {
 
 export const TypeForm = ({ meta, typeId, parentId }: TypeFormProps) => {
   const [typeInfo, setTypeInfo] = useState<IDittoThing | undefined>();
+  const [loadedTypeId, setLoadedTypeId] = useState<string | undefined>();
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(typeId));
   const [loadError, setLoadError] = useState<string | undefined>();
 
   useEffect(() => {
     let cancelled = false;
     setTypeInfo(undefined);
+    setLoadedTypeId(undefined);
     setLoadError(undefined);
 
     if (!typeId) {
@@ -32,6 +34,7 @@ export const TypeForm = ({ meta, typeId, parentId }: TypeFormProps) => {
       .then((info: IDittoThing) => {
         if (!cancelled) {
           setTypeInfo(info);
+          setLoadedTypeId(typeId);
         }
       })
       .catch((err) => {
@@ -67,7 +70,7 @@ export const TypeForm = ({ meta, typeId, parentId }: TypeFormProps) => {
     [typeId, parentId]
   );
 
-  if (isLoading) {
+  if (isLoading || (typeId && !loadError && loadedTypeId !== typeId)) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 40 }}>
         <Spinner size={20} />
@@ -83,7 +86,7 @@ export const TypeForm = ({ meta, typeId, parentId }: TypeFormProps) => {
     <ThingForm
       key={typeId ? `edit:${typeId}` : `new:${parentId || 'root'}`}
       meta={meta}
-      thingToEdit={typeInfo}
+      thingToEdit={typeId ? typeInfo : undefined}
       parentId={parentId}
       isType={true}
       funcFromZero={handleOperation}

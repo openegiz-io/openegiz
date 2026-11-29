@@ -15,12 +15,14 @@ interface TwinFormProps {
 
 export const TwinForm = ({ meta, twinId, parentId }: TwinFormProps) => {
   const [twinInfo, setTwinInfo] = useState<IDittoThing | undefined>();
+  const [loadedTwinId, setLoadedTwinId] = useState<string | undefined>();
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(twinId));
   const [loadError, setLoadError] = useState<string | undefined>();
 
   useEffect(() => {
     let cancelled = false;
     setTwinInfo(undefined);
+    setLoadedTwinId(undefined);
     setLoadError(undefined);
 
     if (!twinId) {
@@ -33,6 +35,7 @@ export const TwinForm = ({ meta, twinId, parentId }: TwinFormProps) => {
       .then((info: IDittoThing) => {
         if (!cancelled) {
           setTwinInfo(info);
+          setLoadedTwinId(twinId);
         }
       })
       .catch((err) => {
@@ -78,7 +81,7 @@ export const TwinForm = ({ meta, twinId, parentId }: TwinFormProps) => {
     [parentId, twinId]
   );
 
-  if (isLoading) {
+  if (isLoading || (twinId && !loadError && loadedTwinId !== twinId)) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 40 }}>
         <Spinner size={20} />
@@ -94,7 +97,7 @@ export const TwinForm = ({ meta, twinId, parentId }: TwinFormProps) => {
     <ThingForm
       key={twinId ? `edit:${twinId}` : `new:${parentId || 'root'}`}
       meta={meta}
-      thingToEdit={twinInfo}
+      thingToEdit={twinId ? twinInfo : undefined}
       parentId={parentId}
       isType={false}
       funcFromZero={handleZeroOperation}

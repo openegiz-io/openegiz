@@ -256,8 +256,8 @@ async function main() {
     await sourceConnOption.click();
     await page.waitForTimeout(600);
     const connDefValue = await page.locator('main textarea').first().inputValue();
-    if (!connDefValue.includes('mqtt-5') || !connDefValue.includes('mosquitto')) {
-      throw new Error('Selected connection definition did not render real MQTT5 connection JSON from Ditto DevOps proxy');
+    if (!connDefValue.includes('mosquitto-source-connection') || !connDefValue.includes('mqtt-5') || !connDefValue.includes('mosquitto')) {
+      throw new Error('Selected connection definition did not render real mosquitto-source-connection MQTT5 JSON from Ditto DevOps proxy');
     }
     console.log('  ok   Connections list loaded and rendered real mosquitto-source-connection JSON');
     await saveScreenshot(page, '04-connections-list.png');

@@ -32,6 +32,7 @@ export function ConnectionForm({ path, existingConnectionId }: Parameters) {
     const [selectedProtocol, setSelectedProtocol] = useState<SelectableValue<Protocols>>(ProtocolOptions[0])
     const [jsonOtherConnection, setJsonOtherConnection] = useState<any>(defaultOtherConnection)
     const [isLoading, setIsLoading] = useState(Boolean(existingConnectionId))
+    const [loadedConnectionId, setLoadedConnectionId] = useState<string | undefined>()
     const [loadError, setLoadError] = useState<string | undefined>()
     const [isEditMode, setIsEditMode] = useState(Boolean(existingConnectionId))
 
@@ -53,6 +54,7 @@ export function ConnectionForm({ path, existingConnectionId }: Parameters) {
     useEffect(() => {
         let cancelled = false;
         setLoadError(undefined);
+        setLoadedConnectionId(undefined);
         setCurrentConnection(initConnectionData);
         setJsonOtherConnection(defaultOtherConnection);
         setSelectedProtocol(ProtocolOptions[0]);
@@ -78,6 +80,7 @@ export function ConnectionForm({ path, existingConnectionId }: Parameters) {
                     setCurrentConnection(formData);
                 }
                 setSelectedProtocol({ label: protocol, value: protocol });
+                setLoadedConnectionId(existingConnectionId);
             })
             .catch(e => {
                 if (cancelled) { return; }
@@ -153,7 +156,11 @@ export function ConnectionForm({ path, existingConnectionId }: Parameters) {
         }
     }
 
-    if (isLoading) {
+    if (
+        isLoading ||
+        (existingConnectionId && !loadError && loadedConnectionId !== existingConnectionId) ||
+        (!existingConnectionId && isEditMode)
+    ) {
         return <div style={{ display: 'flex', justifyContent: 'center', padding: 50 }}><Spinner size={20} /></div>
     }
 

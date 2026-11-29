@@ -32,6 +32,9 @@ RUN npm run typecheck && npm run build && node -e ' \
   if (chunks.length && !m) process.exit(1); \
   if (m) { \
     const pinned = Object.fromEntries([...m[1].matchAll(/(\d+):"(sha256-[A-Za-z0-9+/=]+)"/g)].map((x) => [x[1] + ".js", x[2]])); \
+    for (const c of Object.keys(pinned)) { \
+      if (!chunks.includes(c)) process.exit(1); \
+    } \
     for (const c of chunks) { \
       const actual = "sha256-" + crypto.createHash("sha256").update(fs.readFileSync(path.join(dist, c))).digest("base64"); \
       if (pinned[c] !== actual) process.exit(1); \
