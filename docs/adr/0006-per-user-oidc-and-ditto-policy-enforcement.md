@@ -17,37 +17,37 @@ OpenEgiz `v2.2` adds an opt-in **Per-User OIDC Auth Mode** to the Production Pro
 3. In Per-User OIDC Auth Mode the app frontend calls `api/datasources/uid/openegiz-identity/resources/{ditto|extended|devops}/…` instead of `api/plugin-proxy/<app>/…`. The Identity Proxy:
    - forwards the user's IdP access token as `Authorization: Bearer <jwt>` to Ditto (`ditto/…`) and to the Extended API (`extended/…`). If Grafana supplied no token (for example the local `admin` account, or an expired session), it answers 401 and never falls back to a service credential;
    - serves `devops/…` (Ditto Connections, `api/2/connections…`) only when the Grafana organization role is Admin, and answers 403 to everyone else before it contacts Ditto. Only on that path does it attach the Ditto `devops` Basic credential, which lives in the datasource's `secureJsonData`;
-   - also refuses the Extended API's connection routes (`extended/api/connections…`, `extended/api/v1/connections…`) to non-Admins;
-   - forwards only allowlisted paths and request headers, drops client-supplied `Authorization`, `Cookie` and `x-ditto-*` headers, and rejects path traversal.
-4. In Per-User OIDC Auth Mode, the app's provisioning carries no `secureJsonData`, so the legacy proxy routes have no credential to attach. The `dittodevops/*` route also gains `reqRole: Admin` in both Auth Modes, and the Connections page requires the Admin role.
+   - refuses the Extended API's connection routes (`extended/api/connections…`, `extended/api/v1/connections…`) to everyone, because those stay machine endpoints for the `devops` credential;
+   - forwards only allowlisted paths and request headers, builds upstream headers from scratch with exactly one `Authorization`, drops client-supplied `Authorization`, `Cookie`, `X-Id-Token` and `x-ditto-*` headers, rejects path traversal and tokens in query strings, and does not follow upstream redirects.
+4. In Per-User OIDC Auth Mode, the app's provisioning sets every legacy `secureJsonData` key to an empty string. That overwrites secrets stored by an earlier shared-mode start, so the legacy proxy routes have no credential to attach. The `dittodevops/*` route also gains `reqRole: Admin` in both Auth Modes, and the Connections page requires the Admin role.
 
 ### Eclipse Ditto
 
 The Ditto gateway validates the forwarded JWT itself. The OIDC overlay sets `ditto.gateway.authentication.oauth.openid-connect-issuers.oidc` with:
 
 - `issuer`: the issuer URL without its scheme. It must equal the token's `iss`, and Ditto fetches `<scheme>://<issuer>/.well-known/openid-configuration` from inside the network;
-- `auth-subjects`: `{{ jwt:sub }}` and `{{ jwt:groups }}`.
+- `auth-subjects`: `{{ jwt:sub }}` and `group:{{ jwt:groups }}`.
 
-Every user then has the Ditto subjects `oidc:<sub>` and `oidc:<group>` for each of their groups, and Policies grant to group subjects. `OAUTH_PROTOCOL` stays `https` for external issuers. The Reference IdP runs on plain HTTP on loopback and sets it to `http`. The Ditto nginx keeps passing Bearer requests straight to the gateway, and it clears `x-ditto-pre-authenticated` on them, so a Bearer caller cannot pose as a pre-authenticated service subject.
+Every user then has the Ditto subjects `oidc:<sub>` and `oidc:group:<group>` for each of their groups. User and group subjects never share a namespace, and Policies grant to group subjects. The overlay also points Ditto's built-in `google` issuer at `disabled.invalid`, so Google-issued tokens are no longer accepted. `OAUTH_PROTOCOL` stays `https` for external issuers. The Reference IdP runs on plain HTTP on loopback and sets it to `http`. The Ditto nginx keeps passing Bearer requests straight to the gateway, and it clears `x-ditto-pre-authenticated` on them, so a Bearer caller cannot pose as a pre-authenticated service subject.
 
 The OIDC overlay replaces the default Policy `default:basic_policy` with a group-based template:
 
 | Entry | Subject | Grants |
 |---|---|---|
-| `ADMINS` | `oidc:openegiz-admins` | READ/WRITE on `policy:/`, `thing:/`, `message:/` |
-| `EDITORS` | `oidc:openegiz-editors` | READ/WRITE on `thing:/` and `message:/`, READ on `policy:/` |
-| `VIEWERS` | `oidc:openegiz-viewers` | READ on `thing:/` |
+| `ADMINS` | `oidc:group:openegiz-admins` | READ/WRITE on `policy:/`, `thing:/`, `message:/` |
+| `EDITORS` | `oidc:group:openegiz-editors` | READ/WRITE on `thing:/` and `message:/`, READ on `policy:/` |
+| `VIEWERS` | `oidc:group:openegiz-viewers` | READ on `thing:/` |
 | `SERVICE` | `nginx:ditto` | READ/WRITE (init job, MQTT connections' authorization context) |
 
-Line-scoped Policy templates such as `openegiz.lines:line-1` grant `oidc:line-1-engineers` READ/WRITE and `oidc:line-1-operators` READ on `thing:/`, so access to a plant line follows group membership in the IdP.
+Line-scoped Policy templates such as `openegiz.lines:line-1` grant `oidc:group:line-1-engineers` READ/WRITE and `oidc:group:line-1-operators` READ on `thing:/`, so access to a plant line follows group membership in the IdP.
 
 ### Extended API
 
 With `OIDC_ENABLED=true` the Extended API:
 
-- verifies `Authorization: Bearer <jwt>` on every `/api/*` route against the issuer's JWKS (signature, `iss`, `exp`/`nbf`, and `aud` when `OIDC_AUDIENCE` is set). A missing or invalid token gets 401, and the shared `AUTH_TOKEN` gate does not apply in this mode;
+- verifies `Authorization: Bearer <jwt>` on every `/api/*` route except connections against the issuer's JWKS: asymmetric signature from an algorithm allowlist, exact `iss`, required `exp` and `sub`, the required `OIDC_AUDIENCE`, and access tokens only (Keycloak ID tokens, `typ: ID`, are refused). A missing or invalid token gets 401, and the shared `AUTH_TOKEN` gate does not apply in this mode;
 - calls Ditto with the caller's own JWT through a per-request context instead of its shared `ditto` credential, so Ditto enforces the caller's Policies on every aggregated operation;
-- serves connection administration to callers whose groups claim includes one of `OIDC_ADMIN_GROUPS` (default `openegiz-admins`). They still reach Ditto with the `devops` credential, which Ditto requires for connections. The `devops` Basic credential stays accepted for service clients.
+- keeps connection administration for the `devops` Basic credential only, in both Auth Modes. Interactive administrators manage connections through the Identity Proxy, so Grafana's Admin role is the one authority for people.
 
 ### Reference IdP
 
@@ -66,4 +66,6 @@ With `OIDC_ENABLED=true` the Extended API:
 - Users without a token from the IdP, including Grafana's local `admin`, see no Twins in Per-User OIDC Auth Mode. Keep the local admin only for break-glass Grafana administration.
 - The `ditto` service credential remains for the init job, MQTT connections and operators. Grafana no longer holds it in Per-User OIDC Auth Mode.
 - The bundled Reference IdP is for localhost and CI. Shared deployments point at an external HTTPS issuer.
+- Ditto 3.8 checks a token's signature, issuer and expiry but not its audience (`prerequisite-conditions` arrive in Ditto 3.9). Any token the configured issuer signs for the user is therefore accepted by Ditto. Point Per-User OIDC Auth Mode at a dedicated realm or tenant for OpenEgiz, or at least one whose clients you trust; the Extended API still requires the OpenEgiz audience. Adopt Ditto's audience condition when Ditto is upgraded.
+- Telemetry history in InfluxDB is not line-scoped: Grafana's InfluxDB datasource uses one service token, so any Grafana user can query history for every Twin. Per-User OIDC Auth Mode isolates live Twin state, Twin Types and Policies in Ditto, not stored history.
 - Inside the container network or cluster, the Ditto gateway still trusts `x-ditto-pre-authenticated` from any workload that reaches it directly. Keep the gateway internal and apply NetworkPolicies, as before.
