@@ -16,7 +16,7 @@ This file records notable changes to OpenEgiz. It follows [Keep a Changelog](htt
 ### Security
 
 - Ditto nginx no longer forwards a client-supplied `x-ditto-pre-authenticated` header from its unauthenticated locations. A crafted path (`..%2F` into `/api/2/connections`) could otherwise reach Ditto as the `ditto` service subject without credentials through the Production Profile's `/ditto/*` route. nginx also rejects that name in query strings and only skips Basic auth for a real `Bearer` scheme.
-- Ditto's built-in `google` token issuer is disabled in Per-User OIDC Auth Mode.
+- Ditto's built-in `google` token issuer is disabled in every profile, so Google-signed tokens no longer authenticate at Ditto.
 
 ## [2.0.0] - 2026-11-25
 
