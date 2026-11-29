@@ -144,6 +144,8 @@ grafana_role_is() {
 # --- seed ----------------------------------------------------------------------
 # Idempotent: two Twins on two plant lines, each with its line's Policy (the
 # init job creates the Policies). Written with the `ditto` service credential.
+# `_isType: false` marks a Twin: the app's Twins page filters with
+# ne(attributes/_isType,true), which skips Things without the attribute.
 seed_line_twin() {
   local twin_id="$1" line="$2" name="$3" _i status
   if ! ditto_http "$DITTO/api/2/things/$twin_id" >/dev/null 2>&1; then
@@ -151,7 +153,7 @@ seed_line_twin() {
   fi
   for _i in $(seq 1 10); do
     status="$(http_status -u "ditto:$DITTO_PASSWORD" -X PUT -H 'Content-Type: application/json' \
-      -d "{\"policyId\":\"openegiz.lines:$line\",\"attributes\":{\"name\":\"$name\"},\"features\":{\"state\":{\"properties\":{\"running\":true}}}}" \
+      -d "{\"policyId\":\"openegiz.lines:$line\",\"attributes\":{\"name\":\"$name\",\"_isType\":false},\"features\":{\"state\":{\"properties\":{\"running\":true}}}}" \
       "$DITTO/api/2/things/$twin_id")"
     case "$status" in 2??) return 0 ;; esac
     sleep 3
@@ -245,6 +247,10 @@ oidc_check_identity_proxy() {
   expect_status "alice GET ditto/ press-2" 404 session_status alice "$IDENTITY/ditto/api/2/things/$PRESS_2"
   expect_ids "alice GET extended/ twins" "$PRESS_1" "$PRESS_2" session_get alice "$IDENTITY/extended/api/twins"
   expect_ids "bob GET extended/ twins" "$PRESS_2" "$PRESS_1" session_get bob "$IDENTITY/extended/api/twins"
+  # The query the app's Twins page sends.
+  local twins_page="ditto/api/2/search/things?option=size(200)&filter=ne(attributes/_isType,true)"
+  expect_ids "alice Twins page search" "$PRESS_1" "$PRESS_2" session_get alice "$IDENTITY/$twins_page"
+  expect_ids "bob Twins page search" "$PRESS_2" "$PRESS_1" session_get bob "$IDENTITY/$twins_page"
   expect_status "alice PATCH extended/ press-1" "2??" session_status alice -X PATCH \
     -H 'Content-Type: application/json' -d '{"attributes":{"description":"Line 1 press"}}' \
     "$IDENTITY/extended/api/twins/$PRESS_1"

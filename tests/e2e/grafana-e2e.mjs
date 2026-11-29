@@ -19,7 +19,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launchChromium, saveScreenshot as savePage, waitForAppReady } from './browser.mjs';
 
 const GRAFANA_URL = (process.env.GRAFANA_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
 const GRAFANA_USER = process.env.GRAFANA_USER || 'admin';
@@ -28,63 +28,20 @@ const SCREENSHOT_DIR = path.resolve(process.env.SCREENSHOT_DIR || path.join(proc
 const REQUIRE_EXAMPLE_MINE = process.env.REQUIRE_EXAMPLE_MINE === '1';
 const PLUGIN_ID = 'ertis-opentwins-app';
 
+const saveScreenshot = (page, filename, options) => savePage(page, SCREENSHOT_DIR, filename, options);
+
 if (!GRAFANA_PASSWORD) {
   console.error('ERROR: GRAFANA_PASSWORD environment variable is required.');
   process.exit(1);
 }
 
-function findChromiumExecutable() {
-  const candidates = [
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/snap/bin/chromium',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-  ].filter(Boolean);
-
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
-      return candidate;
-    }
-  }
-  return undefined;
-}
-
-async function waitForAppReady(page, expectedText, timeout = 30000) {
-  await page.waitForLoadState('domcontentloaded', { timeout });
-  if (expectedText) {
-    await page.getByText(expectedText, { exact: false }).first().waitFor({ state: 'visible', timeout });
-  }
-  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(800);
-}
-
-async function saveScreenshot(page, filename, { fullPage = true } = {}) {
-  const outPath = path.join(SCREENSHOT_DIR, filename);
-  await page.screenshot({ path: outPath, fullPage });
-  const stat = fs.statSync(outPath);
-  if (stat.size < 5000) {
-    throw new Error(`Screenshot ${filename} is suspiciously small (${stat.size} bytes) — likely blank.`);
-  }
-  console.log(`  ok   screenshot ${filename} (${Math.round(stat.size / 1024)} KiB)`);
-  return outPath;
-}
-
 async function main() {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
-  const executablePath = findChromiumExecutable();
   console.log(`Grafana E2E target: ${GRAFANA_URL}`);
   console.log(`Screenshots dir:    ${SCREENSHOT_DIR}`);
-  console.log(`Chromium binary:    ${executablePath || '(playwright default)'}`);
 
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath,
-    env: executablePath && executablePath.includes('snap') ? { ...process.env, TMPDIR: '/tmp' } : undefined,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
-  });
+  const browser = await launchChromium();
 
   const consoleErrors = [];
   const pageErrors = [];
