@@ -11,7 +11,71 @@
       "types": "Twin Types"
     }
   },
+  "config": {
+    "telemetry": {
+      "auth": "Broker authentication",
+      "auth-label": "Require username and password",
+      "datasource": "Telemetry datasource UID",
+      "datasource-description": "InfluxDB datasource used for Telemetry sparklines.",
+      "description": "Configure device connection snippets and the datasource for Telemetry sparklines.",
+      "invalid-port": "Enter a port from 1 to 65535.",
+      "public-host": "MQTT public host",
+      "public-host-description": "Defaults to this Grafana host.",
+      "public-port": "MQTT public port",
+      "public-port-description": "1883 plain, 8883 with TLS. Leave empty for the default.",
+      "title": "Telemetry & devices",
+      "tls": "Use TLS (MQTTS)",
+      "tls-label": "Use a CA file to verify the broker",
+      "username": "MQTT username"
+    }
+  },
+  "connections": {
+    "mapping": {
+      "alias-engine": "Mapper {{alias}} · {{engine}}",
+      "canonical": "OpenEgiz plain-JSON mapping",
+      "consumed": "Consumed",
+      "custom": "Custom mapping script: in-browser test is not available",
+      "dropped": "Dropped",
+      "errors": {
+        "empty-features": "The payload has no feature values after removing nulls and empty containers.",
+        "invalid-json": "The payload is invalid JSON.",
+        "missing-input": "Enter an MQTT topic and a JSON payload.",
+        "not-object": "The payload must be a JSON object.",
+        "topic-format": "Use the topic format devices/<ns>/<name>/telemetry.",
+        "topic-parts": "The topic requires a namespace and a name."
+      },
+      "mapped": "Mapped",
+      "metrics-window": "Inbound messages in the last 24 hours",
+      "sources": "Source addresses: {{addresses}}",
+      "status": "Connection status: {{status}}",
+      "test": {
+        "dropped": "Ditto would drop this payload. {{reason}}",
+        "note": "The test previews the feature merge without sending any messages.",
+        "payload": "JSON payload",
+        "run": "Test a payload",
+        "target": "Target Twin {{id}}",
+        "topic": "MQTT topic"
+      },
+      "title": "Payload mapping"
+    }
+  },
   "twins": {
+    "connect": {
+      "ca-file": "Save the broker CA certificate as ca.crt in your working directory.",
+      "copy": "Copy snippet",
+      "invalid-id": "This Twin ID cannot be used in an MQTT topic.",
+      "live-update": "The Twin updates live once Telemetry arrives.",
+      "password-env": "Set the MQTT_PASSWORD environment variable before running the snippet.",
+      "payload": "The JSON payload supplies the feature properties to update.",
+      "sample-field": "This Twin has no features, so the payload uses a sample temperature field.",
+      "tabs": {
+        "cli": "CLI",
+        "mqtt": "MQTT",
+        "python": "Python SDK"
+      },
+      "title": "Connect a device",
+      "topic": "Publish to {{topic}} to send Telemetry to this Twin."
+    },
     "history": {
       "empty": "No history yet",
       "error": "History unavailable",

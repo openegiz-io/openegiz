@@ -11,6 +11,8 @@ import { ThingHeader } from 'components/Things/Info/subcomponents/ThingHeader';
 import { ThingInfo } from 'components/Things/Info/ThingInfo';
 import { ThingsList } from 'components/Things/List/ThingsList';
 
+import { ConnectDevice } from './Connect/ConnectDevicePanel';
+
 interface Parameters {
   path: string;
   id: string;
@@ -84,6 +86,7 @@ export function TwinInfo({ path, id, meta, section }: Parameters) {
         funcDeleteChildren={deleteTwinWithChildrenService}
         enableCopy={true}
       />
+      {twinInfo.thingId === id && <ConnectDevice key={id} twin={twinInfo} config={meta.jsonData} />}
       {getComponent()}
     </Fragment>
   );

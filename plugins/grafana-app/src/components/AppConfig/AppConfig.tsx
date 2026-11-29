@@ -1,7 +1,8 @@
 import React, { useState, ChangeEvent } from 'react';
 import { lastValueFrom } from 'rxjs';
 import { css } from '@emotion/css';
-import { Button, Field, Input, SecretInput, useTheme2, Alert, VerticalGroup } from '@grafana/ui';
+import { Button, Field, Input, SecretInput, useTheme2, Alert, VerticalGroup, Checkbox } from '@grafana/ui';
+import { t } from '@grafana/i18n';
 import { PluginConfigPageProps, AppPluginMeta, PluginMeta, GrafanaTheme2 } from '@grafana/data';
 import { getBackendSrv } from '@grafana/runtime';
 
@@ -10,6 +11,12 @@ export type JsonData = {
   extendedURL?: string;
   dittoUsername?: string;
   dittoDevopsUsername?: string;
+  mqttPublicHost?: string;
+  mqttPublicPort?: number | string;
+  mqttTls?: boolean;
+  mqttAuthRequired?: boolean;
+  mqttUsername?: string;
+  telemetryDatasourceUid?: string;
 };
 
 export type MySecureJsonData = {
@@ -77,6 +84,12 @@ const AppConfig = ({ plugin }: Props) => {
     extendedURL: jsonData?.extendedURL || '',
     dittoUsername: jsonData?.dittoUsername || '',
     dittoDevopsUsername: jsonData?.dittoDevopsUsername || '',
+    mqttPublicHost: jsonData?.mqttPublicHost || '',
+    mqttPublicPort: jsonData?.mqttPublicPort ?? '',
+    mqttTls: jsonData?.mqttTls ?? false,
+    mqttAuthRequired: jsonData?.mqttAuthRequired ?? false,
+    mqttUsername: jsonData?.mqttUsername || '',
+    telemetryDatasourceUid: jsonData?.telemetryDatasourceUid || 'openegiz-influxdb',
   });
 
   const [secureSettings, setSecureSettings] = useState<MySecureJsonData>({});
@@ -91,11 +104,18 @@ const AppConfig = ({ plugin }: Props) => {
     settings.dittoDevopsUsername !== initialUsernames.devops && !secureSettings.dittoDevopsPassword;
 
   const handleChange = (key: keyof JsonData) => (event: ChangeEvent<HTMLInputElement>) => {
-    let value = event.target.value.trim();
-    if ((key === 'dittoURL' || key === 'extendedURL') && value.endsWith('/')) {
+    let value: string | number = event.target.value.trim();
+    if ((key === 'dittoURL' || key === 'extendedURL') && typeof value === 'string' && value.endsWith('/')) {
       value = value.slice(0, -1);
     }
+    if (key === 'mqttPublicPort') {
+      value = value === '' ? '' : Number(value);
+    }
     setSettings((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleBoolChange = (key: 'mqttTls' | 'mqttAuthRequired') => (event: ChangeEvent<HTMLInputElement>) => {
+    setSettings((prev) => ({ ...prev, [key]: event.target.checked }));
   };
 
   const onSecretChange = (key: keyof MySecureJsonData) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -106,12 +126,16 @@ const AppConfig = ({ plugin }: Props) => {
     setSecureSettings((prev) => ({ ...prev, [key]: '' }));
   };
 
-  const isSettingsValid = Boolean(
-    settings.dittoURL &&
-      settings.extendedURL &&
-      settings.dittoUsername &&
-      ((secureJsonFields?.dittoPassword && !isDittoAuthDesync) || secureSettings.dittoPassword)
-  );
+  const port = Number(settings.mqttPublicPort);
+  const invalidPort = settings.mqttPublicPort !== '' && (!Number.isInteger(port) || port < 1 || port > 65535);
+  const isSettingsValid =
+    !invalidPort &&
+    Boolean(
+      settings.dittoURL &&
+        settings.extendedURL &&
+        settings.dittoUsername &&
+        ((secureJsonFields?.dittoPassword && !isDittoAuthDesync) || secureSettings.dittoPassword)
+    );
 
   const onSave = () => {
     const finalSecureJsonData: MySecureJsonData = { ...secureSettings };
@@ -126,10 +150,13 @@ const AppConfig = ({ plugin }: Props) => {
       );
     }
 
+    // Merge into existing jsonData and keep all secure fields (never replace wholesale).
+    const mergedJsonData: JsonData = { ...jsonData, ...settings };
+
     updatePluginAndReload(plugin.meta.id, {
       enabled,
       pinned,
-      jsonData: settings,
+      jsonData: mergedJsonData,
       secureJsonData: finalSecureJsonData,
     });
   };
@@ -138,7 +165,7 @@ const AppConfig = ({ plugin }: Props) => {
     updatePluginAndReload(plugin.meta.id, {
       enabled: shouldEnable,
       pinned: shouldEnable,
-      jsonData: settings,
+      jsonData: { ...jsonData, ...settings },
     });
   };
 
@@ -235,13 +262,95 @@ const AppConfig = ({ plugin }: Props) => {
         </VerticalGroup>
       </div>
 
+      <div className={styles.sectionCard}>
+        <h3 className={styles.sectionTitle}>{t('config.telemetry.title', 'Telemetry & devices')}</h3>
+        <p className={styles.sectionDescription}>
+          {t(
+            'config.telemetry.description',
+            'Configure device connection snippets and the datasource for Telemetry sparklines.'
+          )}
+        </p>
+
+        <Field
+          label={t('config.telemetry.public-host', 'MQTT public host')}
+          description={t('config.telemetry.public-host-description', 'Defaults to this Grafana host.')}
+        >
+          <Input
+            width={40}
+            value={settings.mqttPublicHost}
+            placeholder={typeof window !== 'undefined' ? window.location.hostname : 'localhost'}
+            onChange={handleChange('mqttPublicHost')}
+          />
+        </Field>
+
+        <Field
+          invalid={invalidPort}
+          error={invalidPort ? t('config.telemetry.invalid-port', 'Enter a port from 1 to 65535.') : undefined}
+          label={t('config.telemetry.public-port', 'MQTT public port')}
+          description={t(
+            'config.telemetry.public-port-description',
+            '1883 plain, 8883 with TLS. Leave empty for the default.'
+          )}
+        >
+          <Input
+            width={20}
+            type="number"
+            value={settings.mqttPublicPort ?? ''}
+            placeholder={settings.mqttTls ? '8883' : '1883'}
+            onChange={handleChange('mqttPublicPort')}
+          />
+        </Field>
+
+        <Field label={t('config.telemetry.tls', 'Use TLS (MQTTS)')}>
+          <Checkbox
+            id="appcfg-mqtt-tls"
+            checked={Boolean(settings.mqttTls)}
+            label={t('config.telemetry.tls-label', 'Use a CA file to verify the broker')}
+            onChange={handleBoolChange('mqttTls')}
+          />
+        </Field>
+
+        <Field label={t('config.telemetry.auth', 'Broker authentication')}>
+          <Checkbox
+            id="appcfg-mqtt-auth"
+            checked={Boolean(settings.mqttAuthRequired)}
+            label={t('config.telemetry.auth-label', 'Require username and password')}
+            onChange={handleBoolChange('mqttAuthRequired')}
+          />
+        </Field>
+
+        <Field label={t('config.telemetry.username', 'MQTT username')}>
+          <Input
+            width={30}
+            value={settings.mqttUsername}
+            placeholder="openegiz"
+            onChange={handleChange('mqttUsername')}
+          />
+        </Field>
+
+        <Field
+          label={t('config.telemetry.datasource', 'Telemetry datasource UID')}
+          description={t(
+            'config.telemetry.datasource-description',
+            'InfluxDB datasource used for Telemetry sparklines.'
+          )}
+        >
+          <Input
+            width={40}
+            value={settings.telemetryDatasourceUid}
+            placeholder="openegiz-influxdb"
+            onChange={handleChange('telemetryDatasourceUid')}
+          />
+        </Field>
+      </div>
+
       <div className={styles.actionBar}>
         <span style={{ color: theme.colors.text.secondary }}>
           {isDittoAuthDesync || isDevopsAuthDesync
             ? 'Username modified: You must re-enter the password to generate a new token.'
             : isSettingsValid
-              ? 'Configuration looks good.'
-              : 'Please fill in all required fields.'}
+            ? 'Configuration looks good.'
+            : 'Please fill in all required fields.'}
         </span>
         <Button size="lg" variant="primary" onClick={onSave} disabled={!isSettingsValid}>
           Save Configuration

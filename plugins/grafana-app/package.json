@@ -73,6 +73,7 @@
     "@grafana/runtime": "^12.2.1",
     "@grafana/schema": "^12.2.1",
     "@grafana/ui": "^12.2.1",
+    "js-sha256": "0.11.1",
     "loglevel": "^1.9.2",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",

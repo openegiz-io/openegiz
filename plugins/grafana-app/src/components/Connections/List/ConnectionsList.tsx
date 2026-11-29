@@ -13,6 +13,7 @@ import { DebugInfo, DebugInfoKey } from './ConnectionsList.types'
 import { getStyles } from './ConnectionsList.styles'
 import { ConnectionActions } from './subcomponents/ConnectionActions'
 import { DebugInfoPanel } from './subcomponents/DebugInfoPanel'
+import { PayloadMappingCard } from './subcomponents/PayloadMappingCard'
 
 interface Parameters {
     path: string
@@ -84,7 +85,7 @@ export const ConnectionsList = ({ path }: Parameters) => {
 
             setDebugInfo((prev) => ({
                 ...prev,
-                [type]: { timestamp: timestamp, text: dataToSet },
+                [type]: { timestamp, text: dataToSet, connectionId: id },
             }));
 
         } catch (err: any) {
@@ -276,6 +277,15 @@ export const ConnectionsList = ({ path }: Parameters) => {
                             />
                         )}
                     </div>
+
+                    {selected?.value && (
+                        <PayloadMappingCard
+                            key={selected.value.id}
+                            connection={selected.value}
+                            metrics={debugInfo?.metrics?.connectionId === selected.value.id ? debugInfo?.metrics?.text : undefined}
+                            status={debugInfo?.status?.connectionId === selected.value.id ? debugInfo?.status?.text : undefined}
+                        />
+                    )}
 
                     {/* Definition Area */}
                     <div className={styles.editorContainer}>
