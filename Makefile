@@ -104,7 +104,7 @@ verify-opcua-gateway:
 
 ## Stop the platform and DELETE all its data and credentials
 clean:
-	docker compose -p openegiz down -v --remove-orphans
+	docker compose -p $${COMPOSE_PROJECT_NAME:-openegiz} down -v --remove-orphans
 	rm -f deploy/compose/.env $(MINE_MARKER) $(OPCUA_MARKER) $(PROD_MARKER)
 
 # ---------------------------------------------------------------------------
