@@ -94,7 +94,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
     flex-shrink: 0;
   `,
   logoImage: css`
-    height: 28px;
+    height: 44px;
     width: auto;
     display: block;
   `,
