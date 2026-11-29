@@ -58,13 +58,9 @@ async function main() {
     page.on('pageerror', (err) => {
       pageErrors.push(`${page.url()}: ${err.message}`);
     });
-    const gnet404Urls = new Set();
     page.on('response', (res) => {
       if (res.url().includes(`/api/plugin-proxy/${PLUGIN_ID}/`) && res.status() >= 400) {
         failedPluginProxyRequests.push(`${res.status()} ${res.url()}`);
-      }
-      if (res.url().includes('/api/gnet/plugins/') && res.status() === 404) {
-        gnet404Urls.add(res.url());
       }
     });
     page.on('console', (msg) => {
@@ -74,12 +70,9 @@ async function main() {
           return;
         }
         // Grafana's plugin settings page probes /api/gnet/plugins/<id> on grafana.com
-        // for unsigned local plugins, which returns 404 by design.
-        if (
-          page.url().includes(`/plugins/${PLUGIN_ID}`) &&
-          text.includes('404 (Not Found)') &&
-          gnet404Urls.size > 0
-        ) {
+        // for unsigned local plugins, which returns 404 by design. Match the failed
+        // resource: over HTTP/2 (Production Profile) the message has no "Not Found".
+        if (msg.location().url.includes(`/api/gnet/plugins/${PLUGIN_ID}`) && text.includes('status of 404')) {
           return;
         }
         consoleErrors.push(`${page.url()}: ${text}`);
