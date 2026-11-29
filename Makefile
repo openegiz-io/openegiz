@@ -81,6 +81,7 @@ test-extended-api:
 	@bash scripts/test-extended-api-integration.sh
 
 ## Headless browser E2E check of Grafana UI plugin with screenshot capture
+## (in Per-User OIDC Auth Mode: the two-user OIDC suite)
 e2e-ui:
 	@bash scripts/compose-e2e-ui.sh
 

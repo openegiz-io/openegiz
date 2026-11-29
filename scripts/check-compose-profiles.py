@@ -19,6 +19,7 @@ Validates via `docker compose ... config --format json`:
      - Ditto trusts the configured issuer, not `google`, and keeps https without the Reference IdP.
      - The Reference IdP binds to loopback unless KEYCLOAK_BIND says otherwise.
   5. Release images: both profiles consume the versioned images without build contexts.
+  7. Ditto nginx follows a recreated gateway to its new address.
 """
 
 import json
@@ -314,6 +315,16 @@ def check_release_images() -> None:
             assert "build" not in services[name], f"{name} must be pulled or loaded as a release image"
 
 
+def check_ditto_nginx_follows_the_gateway() -> None:
+    """Switching the Auth Mode recreates the gateway but not nginx."""
+    with open(os.path.join(COMPOSE_DIR, "ditto", "nginx.conf"), encoding="utf-8") as conf:
+        directives = [line.strip() for line in conf if not line.strip().startswith("#")]
+    assert any(line.startswith("resolver 127.0.0.11 ") for line in directives), "nginx needs Docker's DNS"
+    servers = [line for line in directives if line.startswith("server gateway:")]
+    assert servers == ["server gateway:8080 resolve;"], f"gateway must be re-resolved: {servers}"
+    assert any(line.startswith("zone ditto-gateway ") for line in directives), "`resolve` needs a shared zone"
+
+
 def main() -> int:
     checks = [
         ("dev profile", check_dev_profile),
@@ -324,6 +335,7 @@ def main() -> int:
         ("per-user OIDC + external issuer", check_oidc_external_issuer),
         ("per-user OIDC + Reference IdP", check_oidc_reference_idp),
         ("release images (dev and production)", check_release_images),
+        ("ditto nginx follows a recreated gateway", check_ditto_nginx_follows_the_gateway),
     ]
     failed = 0
     for label, fn in checks:
