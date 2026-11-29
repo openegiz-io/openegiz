@@ -51,7 +51,7 @@ if [ -f "$ENV_FILE" ]; then
   append_if_missing MQTT_PASSWORD "$(rand)" && added=1 || true
   # v2.1 Telemetry storage (ADR-0006): TimescaleDB replaces InfluxDB 2.
   append_if_missing TIMESCALEDB_PORT 5432 && added=1 || true
-  append_if_missing TIMESCALEDB_PASSWORD "$(rand)" && added=1 || true
+  append_if_missing TIMESCALEDB_PASSWORD "$(rand 32)" && added=1 || true
   append_if_missing TELEMETRY_WRITER_PASSWORD "$(rand)" && added=1 || true
   append_if_missing TELEMETRY_READER_PASSWORD "$(rand)" && added=1 || true
   if [ "$added" -eq 1 ]; then
@@ -88,7 +88,7 @@ DITTO_PASSWORD=${ditto_password}
 DITTO_DEVOPS_PASSWORD=${devops_password}
 DITTO_BASIC_AUTH=$(b64 "ditto:${ditto_password}")
 DITTO_DEVOPS_BASIC_AUTH=$(b64 "devops:${devops_password}")
-TIMESCALEDB_PASSWORD=$(rand)
+TIMESCALEDB_PASSWORD=$(rand 32)
 TELEMETRY_WRITER_PASSWORD=$(rand)
 TELEMETRY_READER_PASSWORD=$(rand)
 
