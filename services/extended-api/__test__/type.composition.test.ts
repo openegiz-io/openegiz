@@ -605,11 +605,11 @@ describe('Compositional types - Unlink children', () => {
 
     let othersParents = {"other": 1, "other2": 3}
 
-    const everyThingSame = () => {
-        checkData(childId1, { attributes: { ...isType, _parents: { [parentId] : 1 }, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { ...isType, _parents: { ...othersParents, [parentId] : 3 } }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, typeData)
+    const everyThingSame = async () => {
+        await checkData(childId1, { attributes: { ...isType, _parents: { [parentId] : 1 }, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { ...isType, _parents: { ...othersParents, [parentId] : 3 } }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, typeData)
     }
 
     beforeEach(async () => {
@@ -633,10 +633,10 @@ describe('Compositional types - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(200)
 
-        checkData(childId1, { attributes: { ...isType, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { ...isType, _parents: { ...othersParents} }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, typeData)
+        await checkData(childId1, { attributes: { ...isType, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { ...isType, _parents: { ...othersParents} }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, typeData)
     })
 
     test('PATCH unlink parent - no more parents', async () => {
@@ -645,10 +645,10 @@ describe('Compositional types - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(204)
 
-        checkData(childId1, { attributes: { ...isType, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { ...isType, _parents: { ...othersParents, [parentId] : 3 } }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, typeData)
+        await checkData(childId1, { attributes: { ...isType, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { ...isType, _parents: { ...othersParents, [parentId] : 3 } }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, typeData)
     })
 
     test('PATCH unlink parent - more', async () => {
@@ -657,10 +657,10 @@ describe('Compositional types - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(204)
 
-        checkData(childId1, { attributes: { ...isType, _parents: { [parentId] : 1 }, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { ...isType }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, typeData)
+        await checkData(childId1, { attributes: { ...isType, _parents: { [parentId] : 1 }, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { ...isType }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, typeData)
     })
 
     test('PATCH unlink children - No children', async () => {
@@ -669,7 +669,7 @@ describe('Compositional types - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(200)
 
-        everyThingSame()
+        await everyThingSame()
     })
 
     test('PATCH unlink parent - No parent', async () => {
@@ -678,7 +678,7 @@ describe('Compositional types - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(204)
 
-        everyThingSame()
+        await everyThingSame()
     })
 
     test('PATCH unlink children - ERROR is a type', async () => {
@@ -689,7 +689,7 @@ describe('Compositional types - Unlink children', () => {
             checkError(e, 412)
         }
 
-        everyThingSame()
+        await everyThingSame()
     })
 
     test('PATCH unlink parent - ERROR is a type', async () => {
@@ -700,7 +700,7 @@ describe('Compositional types - Unlink children', () => {
             checkError(e, 412)
         }
 
-        everyThingSame()
+        await everyThingSame()
     })
 
     test('PATCH unlink children - ERROR not found', async () => {
@@ -713,7 +713,7 @@ describe('Compositional types - Unlink children', () => {
             checkError(e, 404)
         }
 
-        everyThingSame()
+        await everyThingSame()
     })
 
     test('PATCH unlink parent - ERROR not found', async () => {
@@ -726,7 +726,7 @@ describe('Compositional types - Unlink children', () => {
             checkError(e, 404)
         }
 
-        everyThingSame()
+        await everyThingSame()
     })
 })
 

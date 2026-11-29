@@ -611,10 +611,10 @@ describe('Compositional twins - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(200)
 
-        checkData(childId1, { attributes: { ...isType, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: {}, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, twinData)
+        await checkData(childId1, { attributes: { ...isType, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: {}, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, twinData)
     })
 
     test('PATCH unlink parent', async () => {
@@ -623,10 +623,10 @@ describe('Compositional twins - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(204)
 
-        checkData(childId1, { attributes: { ...isType, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, twinData)
+        await checkData(childId1, { attributes: { ...isType, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, twinData)
     })
 
     test('PATCH unlink children - No children', async () => {
@@ -635,10 +635,10 @@ describe('Compositional twins - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(200)
 
-        checkData(childId1, { attributes: { ...isType, _parents: parentId, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, twinData)
+        await checkData(childId1, { attributes: { ...isType, _parents: parentId, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, twinData)
     })
 
     test('PATCH unlink parent - No parent', async () => {
@@ -647,10 +647,10 @@ describe('Compositional twins - Unlink children', () => {
         expect(res).toBeTruthy()
         expect(res.status).toBe(204)
 
-        checkData(childId1, { attributes: { ...isType, _parents: parentId, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, twinData)
+        await checkData(childId1, { attributes: { ...isType, _parents: parentId, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, twinData)
     })
 
     test('PATCH unlink children - ERROR is a type', async () => {
@@ -661,10 +661,10 @@ describe('Compositional twins - Unlink children', () => {
             checkError(e, 412)
         }
 
-        checkData(childId1, { attributes: { ...isType, _parents: parentId, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, twinData)
+        await checkData(childId1, { attributes: { ...isType, _parents: parentId, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, twinData)
     })
 
     test('PATCH unlink parent - ERROR is a type', async () => {
@@ -675,10 +675,10 @@ describe('Compositional twins - Unlink children', () => {
             checkError(e, 412)
         }
 
-        checkData(childId1, { attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data })
-        checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
-        checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
-        checkData(parentId, twinData)
+        await checkData(childId1, { attributes: { _isType: false, _parents: parentId, ...attributes_data }, ...rest_data })
+        await checkData(childId2, { attributes: { _parents: parentId }, ...rest_data })
+        await checkData(badChildId, {attributes: { _isType: true, _parents: parentId, ...attributes_data }, ...rest_data})
+        await checkData(parentId, twinData)
     })
 
     test('PATCH unlink children - ERROR not found', async () => {
@@ -724,10 +724,10 @@ describe('Compositional twins - Fix', () => {
         expect(res.status).toBe(200)
         expect(res.data).toStrictEqual("")
 
-        checkData(twin + "1", twinData)
-        checkData(twin + "2", childData)
-        checkData(twin + "3", childData)
-        checkData(twin + "4", twinData)
+        await checkData(twin + "1", twinData)
+        await checkData(twin + "2", childData)
+        await checkData(twin + "3", childData)
+        await checkData(twin + "4", twinData)
 
         await deleteThing(twin + "1")
         await deleteThing(twin + "2") 
@@ -804,10 +804,10 @@ describe('Compositional twins - Fix', () => {
         expect(res.data).toStrictEqual("Thing with ID test:automatic_extended_fix_twin1 has modified its parents attribute from \"test:automatic_extended_fix_type3\" to \"null\". Thing with ID test:automatic_extended_fix_twin2 has modified its parents attribute from \"test:automatic_extended_fix_type3\" to \"null\". ")
 
         childData.attributes._parents = null
-        checkData(twin + "1", childData)
-        checkData(twin + "2", childData)
-        checkData(twin + "3", typeData)
-        checkData(twin + "4", twinData)
+        await checkData(twin + "1", childData)
+        await checkData(twin + "2", childData)
+        await checkData(twin + "3", typeData)
+        await checkData(twin + "4", twinData)
 
         await deleteThing(twin + "1")
         await deleteThing(twin + "2")
