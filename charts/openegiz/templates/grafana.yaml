@@ -162,7 +162,10 @@ spec:
             {{- $roleChecks := list }}
             {{- range $role, $groups := dict "Admin" $oidc.adminGroups "Editor" $oidc.editorGroups }}
               {{- range $group := $groups }}
-                {{- $roleChecks = append $roleChecks (printf "contains(not_null(%s, `[]`), `%s`) && '%s'" ($oidc.groupsClaim | toJson) ($group | toJson | replace "`" "\\`") $role) }}
+                {{- /* Exact match: claim[*] is null for a scalar, so JMESPath's substring contains() never runs on a string; a scalar claim is compared with ==. */}}
+                {{- $claim := $oidc.groupsClaim | toJson }}
+                {{- $value := $group | toJson | replace "`" "\\`" }}
+                {{- $roleChecks = append $roleChecks (printf "(contains(not_null(%s[*], `[]`), `%s`) || %s == `%s`) && '%s'" $claim $value $claim $value $role) }}
               {{- end }}
             {{- end }}
             - name: GF_SERVER_ROOT_URL

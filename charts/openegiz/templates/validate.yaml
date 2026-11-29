@@ -76,6 +76,9 @@ Renders no Kubernetes resources; fails early on invalid values.
       {{- end -}}
     {{- end -}}
   {{- end -}}
+  {{- if not (regexMatch "^[A-Za-z0-9_.-]+$" (toString $oidc.groupsClaim)) -}}
+    {{- fail "oidc.groupsClaim must be a plain claim name ([A-Za-z0-9_.-]+)" -}}
+  {{- end -}}
   {{- $_ := required "oidc.audience is required" (trim $oidc.audience) -}}
   {{- if not $oidc.existingSecret -}}
     {{- $_ := required "oidc.clientSecret is required (or set oidc.existingSecret)" (trim $oidc.clientSecret) -}}

@@ -58,9 +58,12 @@ services:
       GF_AUTH_GENERIC_OAUTH_API_URL: ${OIDC_API_URL:?set OIDC_API_URL in deploy/compose/.env}
       GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
       GF_AUTH_GENERIC_OAUTH_USE_REFRESH_TOKEN: "true"
+      # Exact group match: groups[*] is null for a scalar claim, so JMESPath's
+      # substring contains() never runs on a string (openegiz-admins-readonly
+      # must not become Admin); a scalar claim is compared with ==.
       GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: >-
-        contains(not_null(groups, ''), 'openegiz-admins') && 'Admin' ||
-        contains(not_null(groups, ''), 'openegiz-editors') && 'Editor' || 'Viewer'
+        (contains(not_null(groups[*], `[]`), 'openegiz-admins') || groups == 'openegiz-admins') && 'Admin' ||
+        (contains(not_null(groups[*], `[]`), 'openegiz-editors') || groups == 'openegiz-editors') && 'Editor' || 'Viewer'
       GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT: "false"
       GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN: "false"
       GF_AUTH_GENERIC_OAUTH_GROUPS_ATTRIBUTE_PATH: groups

@@ -124,6 +124,11 @@ oidc_smoke() (
     done
   }
   trap cleanup_oidc EXIT
+  # Right after an install Ditto can answer 503 until its shards settle.
+  for _ in $(seq 1 60); do
+    [ "$(bearer_curl "$admin" -o /dev/null -w '%{http_code}' "$ditto/api/2/policies/default:basic_policy")" = 200 ] && break
+    sleep 5
+  done
   expect_status 200 "oe-admin reads default Policy" bearer_curl "$admin" "$ditto/api/2/policies/default:basic_policy"
   for line in line-1 line-2; do
     expect_status 201 "oe-admin creates $line Twin" bearer_curl "$admin" -X PUT \
@@ -139,6 +144,28 @@ oidc_smoke() (
     -H 'Content-Type: application/json' -d '{"smoke":true}' "$ditto/api/2/things/$line2/attributes"
   expect_status 404 "bob cannot read line-1" bearer_curl "$bob" "$ditto/api/2/things/$line1"
   expect_status 401 "Extended API requires a token" cluster_curl "$extended/api/twins"
+
+  # Connections stay devops-only: no user token reaches them, not even an admin's.
+  local devops_pass
+  devops_pass="$(secret_key ditto-devops-password)"
+  for who in alice bob admin; do
+    expect_status 401 "$who's token is refused on Ditto connections" bearer_curl "${!who}" "$ditto/api/2/connections"
+    expect_status 401 "$who's token is refused on Extended API connections" bearer_curl "${!who}" "$extended/api/v1/connections"
+  done
+  expect_status 200 "devops credential lists Ditto connections" \
+    cluster_curl -u "devops:$devops_pass" "$ditto/api/2/connections"
+
+  # Grafana: the Identity Proxy is provisioned, and neither it nor the legacy
+  # plugin proxy hands Ditto to a session without an IdP token.
+  local grafana grafana_pass
+  grafana="http://$(svc_for grafana):$(k get svc "$(svc_for grafana)" -o jsonpath='{.spec.ports[0].port}')"
+  grafana_pass="$(secret_key grafana-admin-password)"
+  expect_status 200 "Grafana has the Identity Proxy datasource" \
+    cluster_curl -u "admin:$grafana_pass" "$grafana/api/datasources/uid/openegiz-identity"
+  expect_status 401 "legacy plugin proxy gives local admin no Ditto access" \
+    cluster_curl -u "admin:$grafana_pass" "$grafana/api/plugin-proxy/ertis-opentwins-app/ditto/api/2/search/things"
+  expect_status 401 "Identity Proxy refuses local admin without an IdP token" \
+    cluster_curl -u "admin:$grafana_pass" "$grafana/api/datasources/uid/openegiz-identity/resources/ditto/api/2/search/things"
 
   # Wait for both fixtures to enter the index before checking line visibility.
   for _ in $(seq 1 30); do
