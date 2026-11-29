@@ -77,4 +77,25 @@ describe('CORS configuration', () => {
             expect(res.headers['access-control-allow-origin']).toBe('*');
         })
     );
+
+    it(
+        'emits CORS header for an allowed origin even when JSON body parsing fails',
+        withCorsEnv('https://twin.example.com', async () => {
+            const app = express();
+            config(app);
+            app.post('/api/v1/twins', (_req, res) => {
+                res.status(200).json({});
+            });
+            app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+                res.status(err?.status || 500).json({ error: err?.message || 'error' });
+            });
+            const res = await request(app)
+                .post('/api/v1/twins')
+                .set('Origin', 'https://twin.example.com')
+                .set('Content-Type', 'application/json')
+                .send('{malformed');
+            expect(res.status).toBe(400);
+            expect(res.headers['access-control-allow-origin']).toBe('https://twin.example.com');
+        })
+    );
 });

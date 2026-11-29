@@ -81,8 +81,11 @@ class OpenEgizClient:
             data = json.dumps(body).encode("utf-8")
             headers["Content-Type"] = content_type
 
+        # Restrict automatic retries to idempotent methods so non-idempotent
+        # writes (POST/PATCH) are never replayed after an ambiguous timeout.
+        max_attempts = self.retries if method.upper() in ("GET", "PUT", "DELETE", "HEAD", "OPTIONS") else 1
         last_exc: Exception | None = None
-        for attempt in range(self.retries):
+        for attempt in range(max_attempts):
             req = urllib.request.Request(url, data=data, method=method, headers=headers)
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout, context=self._ssl_context) as resp:
@@ -97,7 +100,7 @@ class OpenEgizClient:
                     parsed_err = raw
                 if exc.code in (408, 429) or exc.code >= 500:
                     last_exc = OpenEgizError(f"{method} {url} failed with HTTP {exc.code}: {parsed_err}", exc.code, parsed_err)
-                    if attempt + 1 < self.retries:
+                    if attempt + 1 < max_attempts:
                         time.sleep(self.retry_delay)
                         continue
                 raise OpenEgizError(
@@ -107,7 +110,7 @@ class OpenEgizClient:
                 ) from exc
             except (urllib.error.URLError, TimeoutError) as exc:
                 last_exc = exc
-                if attempt + 1 < self.retries:
+                if attempt + 1 < max_attempts:
                     time.sleep(self.retry_delay)
                     continue
                 raise OpenEgizError(f"{method} {url} failed: {exc}") from exc

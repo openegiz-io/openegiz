@@ -256,6 +256,22 @@ else
   fail "plain-JSON temperature $plain_temp did not reach InfluxDB with preserved feature name within 60 s"
 fi
 
+plain_pres_flux="from(bucket:\"default\") |> range(start:-5m) |> filter(fn:(r) => r.thingId == \"$TWIN_ID\" and r._field == \"value_pressure_properties_value\") |> last()"
+plain_pres_ok=0
+for _ in $(seq 1 30); do
+  if k exec "$INFLUXDB_POD" -- influx query --org openegiz --token "$INFLUXDB_TOKEN" --raw "$plain_pres_flux" 2>/dev/null \
+      | grep -qE ",3.14,value_pressure_properties_value,"; then
+    plain_pres_ok=1
+    break
+  fi
+  sleep 2
+done
+if [ "$plain_pres_ok" = 1 ]; then
+  pass "plain-JSON second partial update preserved feature name (pressure) in InfluxDB"
+else
+  fail "plain-JSON pressure 3.14 did not reach InfluxDB with preserved feature name within 60 s"
+fi
+
 echo "Grafana & Extended API"
 check "API healthy" curl -sf --max-time 15 "$GRAFANA/api/health"
 check "OpenEgiz app plugin enabled" sh -c "curl -sf --max-time 15 -u admin:$GRAFANA_ADMIN_PASSWORD $GRAFANA/api/plugins/ertis-opentwins-app/settings | grep -q '\"enabled\":true'"

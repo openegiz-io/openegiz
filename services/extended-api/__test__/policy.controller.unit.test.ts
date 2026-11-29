@@ -111,6 +111,17 @@ describe('Ditto-backed Policy endpoints (no MongoDB)', () => {
 
         expect(res.status).toBe(503);
     });
+
+    it('propagates transient Ditto 503 errors on default policy verification', async () => {
+        mockedExecuteGET
+            .mockResolvedValueOnce({ status: 200, message: { items: [] } })
+            .mockResolvedValueOnce({ status: 503, message: 'Policies service unavailable' });
+
+        const app = createApp();
+        const res = await request(app).get('/api/v1/policies');
+
+        expect(res.status).toBe(503);
+    });
 });
 
 describe('OpenAPI v1 and health endpoints', () => {

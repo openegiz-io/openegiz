@@ -271,12 +271,14 @@ export const updateThing = async (thingId: string, isType: boolean, body?: Ditto
         }
 
         // Update or create the thing in Eclipse Ditto.
-        // Omit the ?condition= filter when creating a new Thing (404): Ditto 3.8
-        // evaluates conditions against tombstoned state if the ID was previously deleted.
-        const putPath = response.status === 404
+        // Omit the ?condition= filter when creating a new Thing (404) so Ditto 3.8
+        // does not reject tombstoned IDs, and send If-None-Match: * to prevent a
+        // concurrent creation race from overwriting a Thing of the opposite kind.
+        const isCreate = response.status === 404
+        const putPath = isCreate
             ? queryThings + "/" + thingId
             : queryThingWithId(thingId, isType)
-        let responsePut = await executePUT(putPath, thing)
+        let responsePut = await executePUT(putPath, thing, isCreate ? { 'If-None-Match': '*' } : {})
         return modifyResponseThing(responsePut)
 
     } else if (newParentId && statusIsCorrect(response.status)) {

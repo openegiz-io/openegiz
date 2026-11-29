@@ -45,6 +45,8 @@ class _StubHandler(http.server.BaseHTTPRequestHandler):
             self._send(200, ["default:basic_policy"])
         elif self.path == "/api/v1/twins":
             self._send(200, [{"thingId": "org.openegiz:pump-01"}])
+        elif self.path == "/api/v1/types/flaky:type/create/flaky:twin":
+            self._send(503, {"error": "temporary outage"})
         elif self.path.startswith("/api/v1/types/") and "/create/" in self.path:
             self._send(200, {"thingId": "org.openegiz:pump-01"})
         elif self.path.startswith("/api/2/things/"):
@@ -167,6 +169,29 @@ class TestOpenEgizSdk(unittest.TestCase):
             rc2 = cli_main(["--extended-api-url", self.base_url, "policies", "list"])
         self.assertEqual(rc2, 0)
         self.assertEqual(json.loads(buf2.getvalue()), ["default:basic_policy"])
+
+    def test_post_does_not_retry_and_publish_timeout_raises(self) -> None:
+        client = OpenEgizClient(extended_api_url=self.base_url, retries=3, retry_delay=0.01)
+        with self.assertRaises(OpenEgizError) as ctx:
+            client.instantiate_type("flaky:type", "flaky:twin")
+        self.assertEqual(ctx.exception.status, 503)
+        self.assertEqual(len(_StubHandler.recorded), 1)
+
+        class _PendingInfo:
+            rc = 0
+            def wait_for_publish(self, timeout: float = 5) -> None:
+                pass
+            def is_published(self) -> bool:
+                return False
+
+        class _StubMqtt:
+            def publish(self, topic: str, payload: str, qos: int = 0) -> _PendingInfo:
+                return _PendingInfo()
+
+        pub = TelemetryPublisher(MqttConfig(host="localhost", port=1883))
+        pub._client = _StubMqtt()
+        with self.assertRaises(TimeoutError):
+            pub.publish("org.openegiz:pump-01", {"temperature": 25.0}, wait=True)
 
 
 if __name__ == "__main__":

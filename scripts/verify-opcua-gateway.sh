@@ -33,6 +33,7 @@ else
 fi
 
 THING="org.openegiz.opcua:pump-01"
+START_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 echo "Checking OPC UA Twin state in Ditto ($THING)..."
 ditto_ok=0
@@ -59,9 +60,9 @@ if [ "$ditto_ok" != 1 ]; then
 fi
 echo "ok    OPC UA -> Telegraf -> MQTT -> Ditto updated $THING"
 
-echo "Checking OPC UA time-series fields in InfluxDB..."
+echo "Checking fresh OPC UA time-series fields in InfluxDB (since $START_TS)..."
 for field in value_temperature_c_properties_value value_pressure_bar_properties_value value_flow_m3h_properties_value; do
-  flux="from(bucket:\"default\") |> range(start:-5m) |> filter(fn:(r) => r.thingId == \"$THING\" and r._field == \"$field\") |> count()"
+  flux="from(bucket:\"default\") |> range(start: $START_TS) |> filter(fn:(r) => r.thingId == \"$THING\" and r._field == \"$field\") |> count()"
   field_ok=0
   for _ in $(seq 1 30); do
     if "${COMPOSE[@]}" exec -T influxdb influx query --org openegiz --token "$INFLUXDB_TOKEN" --raw "$flux" 2>/dev/null \

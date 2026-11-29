@@ -27,6 +27,7 @@ export const getDefaultPolicyIds = (): string[] =>
 export const listPolicyIds = async (): Promise<RequestResponse> => {
     const policyIds = new Set<string>();
     let cursor: string | undefined;
+    let truncated = false;
 
     for (let page = 0; page < MAX_SEARCH_PAGES; page++) {
         const option = cursor
@@ -52,9 +53,19 @@ export const listPolicyIds = async (): Promise<RequestResponse> => {
 
         if (payload && typeof payload === 'object' && typeof payload.cursor === 'string' && payload.cursor.length > 0) {
             cursor = payload.cursor;
+            if (page === MAX_SEARCH_PAGES - 1) {
+                truncated = true;
+            }
         } else {
             break;
         }
+    }
+
+    if (truncated) {
+        return {
+            status: 500,
+            message: 'Policy listing incomplete: Ditto search exceeded maximum page limit',
+        };
     }
 
     for (const defaultId of getDefaultPolicyIds()) {
@@ -64,6 +75,8 @@ export const listPolicyIds = async (): Promise<RequestResponse> => {
         const res = await executeGET(`/policies/${encodeURIComponent(defaultId)}`);
         if (statusIsCorrect(res.status)) {
             policyIds.add(defaultId);
+        } else if (res.status !== 404 && res.status !== 403) {
+            return res;
         }
     }
 

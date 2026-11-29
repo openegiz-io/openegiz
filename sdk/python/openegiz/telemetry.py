@@ -152,6 +152,8 @@ class TelemetryPublisher:
             raise ConnectionError(f"MQTT publish to {topic} failed with rc={info.rc}")
         if wait:
             info.wait_for_publish(timeout=5)
+            if not info.is_published():
+                raise TimeoutError(f"MQTT publish to {topic} timed out before completion")
         return topic, payload
 
     def close(self) -> None:

@@ -80,7 +80,7 @@ export const executeRequestWithoutData = async (method: Method, token: string, p
     }
 };
 
-export const executeRequestWithData = async (method: Method, token: string, path: string = "", data: any = {}, contentType: any = "application/json"): Promise<RequestResponse> => {
+export const executeRequestWithData = async (method: Method, token: string, path: string = "", data: any = {}, contentType: any = "application/json", extraHeaders: Record<string, string> = {}): Promise<RequestResponse> => {
     if(all_logs) console.log("[Request execution in Eclipse Ditto] WITH DATA. " + method.toString() + " " + path)
     try {
         const response = await getFunction(method)(
@@ -90,7 +90,8 @@ export const executeRequestWithData = async (method: Method, token: string, path
                 headers: {
                     'Authorization': `Basic ${token}`,
                     'Content-Type': contentType + "; charset=utf-8",
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    ...extraHeaders
                 }
             }
         )
@@ -134,8 +135,8 @@ export const executePOSTTextPlain = async (path: string = "", data: any): Promis
     return await executeRequestWithData(Method.POST, tokenAPI, (pathAPI + path), data, "text/plain")
 };
 
-export const executePUT = async (path: string = "", data: any = {}): Promise<RequestResponse> => {
-    return await executeRequestWithData(Method.PUT, tokenAPI, pathAPI + path, data)
+export const executePUT = async (path: string = "", data: any = {}, extraHeaders: Record<string, string> = {}): Promise<RequestResponse> => {
+    return await executeRequestWithData(Method.PUT, tokenAPI, pathAPI + path, data, "application/json", extraHeaders)
 }
 
 export const executePATCH = async (path: string = "", data: any = {}): Promise<RequestResponse> => {

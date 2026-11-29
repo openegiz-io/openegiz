@@ -57,8 +57,18 @@ describe('Extended API v1 contract (live stack)', () => {
         expect(res.data.entries).toBeDefined();
     });
 
-    test('GET /api/v1/connections lists provisioned Ditto connections', async () => {
-        const res = await axios.get(`${url}/api/v1/connections`);
+    test('GET /api/v1/connections requires DevOps auth and lists provisioned Ditto connections', async () => {
+        await expect(axios.get(`${url}/api/v1/connections`)).rejects.toMatchObject({
+            response: { status: 401 },
+        });
+
+        const devopsBasic = Buffer.from(
+            `${process.env.DITTO_USERNAME_DEVOPS}:${process.env.DITTO_PASSWORD_DEVOPS}`,
+            'utf8'
+        ).toString('base64');
+        const res = await axios.get(`${url}/api/v1/connections`, {
+            headers: { Authorization: `Basic ${devopsBasic}` },
+        });
         expect(res.status).toBe(200);
         expect(Array.isArray(res.data)).toBe(true);
         const ids = res.data.map((c: { id: string }) => c.id);

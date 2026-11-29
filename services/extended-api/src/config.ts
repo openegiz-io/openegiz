@@ -44,7 +44,9 @@ export const buildCorsOptions = (rawOrigins: string | undefined = process.env[CO
 export const config = (app: Express) => {
     app.disable('x-powered-by');
 
+    // Register CORS before body parsers so malformed JSON errors still emit
+    // Access-Control-Allow-Origin headers for allowed origins.
+    app.use(cors(buildCorsOptions()));
     app.use(urlencoded({ extended: false }));
     app.use(json());
-    app.use(cors(buildCorsOptions()));
 };
