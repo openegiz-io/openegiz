@@ -1,4 +1,4 @@
-import { getBackendSrv } from "@grafana/runtime";
+import { config, getBackendSrv } from "@grafana/runtime";
 import { lastValueFrom } from "rxjs";
 import { PLUGIN_ID } from "utils/data/consts";
 
@@ -16,4 +16,10 @@ export async function fetchFromGrafanaProxy(url: string, options: any) {
     });
     const result = await lastValueFrom(responseObservable);
     return result.data;
+}
+
+// SSE URL for a Twin's live state stream (used by the live update subscription).
+export const getDittoSseUrl = (thingId: string): string => {
+    const base = (config.appSubUrl ?? '').replace(/\/+$/, '');
+    return `${base}/api/plugin-proxy/${PLUGIN_ID}/ditto/api/2/things?ids=${encodeURIComponent(thingId)}`;
 }

@@ -5,16 +5,29 @@ import { capitalize, defaultIfNoExist } from 'utils/auxFunctions/general';
 import { basicAttributesConst, linkAttributes, PLUGIN_BASE_URL } from 'utils/data/consts';
 import { useStyles2, Icon, Input } from '@grafana/ui';
 import { getStyles } from './ThingInfo.styles';
+import { TwinLiveStatusBadge } from 'components/Twins/Live/TwinLiveStatusBadge';
+import { TwinLiveStatus } from 'live/twinLiveUpdates';
+import { numericFeaturePaths, pathKey } from 'telemetry/history';
+import { useTelemetryHistory } from 'telemetry/useTelemetryHistory';
+import { FeatureProperty } from './subcomponents/FeatureProperty';
+import { useChangedProperties } from './useChangedProperties';
 
 interface Parameters {
     thingInfo: IDittoThing;
     isType?: boolean;
+    /** State of the live subscription; Twins only. */
+    liveStatus?: TwinLiveStatus;
+    telemetryDatasourceUid?: string;
 }
 
-export function ThingInfo({ thingInfo, isType = false }: Parameters) {
+export function ThingInfo({ thingInfo, isType = false, liveStatus, telemetryDatasourceUid }: Parameters) {
     const styles = useStyles2(getStyles);
     const [searchQuery, setSearchQuery] = useState("");
     const navigate = useNavigate();
+    const changedProperties = useChangedProperties(thingInfo);
+    // Twin Types have no Telemetry.
+    const numericPaths = isType ? [] : numericFeaturePaths(thingInfo);
+    const history = useTelemetryHistory(thingInfo.thingId, numericPaths, telemetryDatasourceUid);
 
     const resourceSegment = isType ? 'types' : 'twins';
     const resourceRoot = `${PLUGIN_BASE_URL}/${resourceSegment}`;
@@ -105,7 +118,16 @@ export function ThingInfo({ thingInfo, isType = false }: Parameters) {
                             <div className={styles.propertiesGrid}>
                                 {hasProps ? (
                                     Object.keys(properties).map((propKey) => (
-                                        <DataCell key={propKey} label={propKey} value={properties[propKey]} />
+                                        <FeatureProperty
+                                            key={propKey}
+                                            label={propKey}
+                                            value={renderValue(propKey, properties[propKey])}
+                                            changed={changedProperties.has(pathKey({ feature: featureId, property: [propKey] }))}
+                                            numericPaths={numericPaths.filter(
+                                                (path) => path.feature === featureId && path.property[0] === propKey
+                                            )}
+                                            history={history}
+                                        />
                                     ))
                                 ) : (
                                     <span className={styles.kvLabel}>No data</span>
@@ -172,6 +194,7 @@ export function ThingInfo({ thingInfo, isType = false }: Parameters) {
             <div className={styles.columnCard}>
                 <div className={styles.sectionHeader}>
                     <h3 className={styles.titleText}>Features</h3>
+                    {liveStatus && <TwinLiveStatusBadge status={liveStatus} />}
                     <span className={styles.subTitleText}>Dynamic Data</span>
                 </div>
 

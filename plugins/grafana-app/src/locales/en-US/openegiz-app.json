@@ -10,5 +10,19 @@
       "twins": "Twins",
       "types": "Twin Types"
     }
+  },
+  "twins": {
+    "history": {
+      "empty": "No history yet",
+      "error": "History unavailable",
+      "loading": "Loading history…",
+      "range": "Last hour: min {{min}}, max {{max}}, last {{last}}"
+    },
+    "live": {
+      "status-connecting": "Connecting…",
+      "status-live": "Live",
+      "status-offline": "Offline",
+      "status-polling": "Polling"
+    }
   }
 }
