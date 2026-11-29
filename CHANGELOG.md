@@ -4,6 +4,19 @@ This file records notable changes to OpenEgiz. It follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- Twin detail page streams live Twin state from Eclipse Ditto (SSE through Grafana's plugin proxy, polling fallback) and shows Telemetry history sparklines per numeric feature.
+- Guided Twin Type -> Twin creation wizard with resumable creation steps.
+- "Connect a device" drawer with plain-JSON MQTT, Python SDK, and CLI snippets for each Twin; payload-mapping status and an in-browser payload preview on the Connections page.
+- English, Russian, and Kazakh interface, with a plugin-scoped language override for Kazakh (ADR-0008).
+- First-party glTF/three.js 3D Scene panel `openegiz-gltf-panel` in the Plugin Bundle, with declarative Twin bindings, click-to-select, and a sample Pump Station dashboard (ADR-0007). The Unity panel stays available.
+- Browser E2E suite for these flows with screenshots for review.
+
+### Changed
+
+- The Grafana app plugin ID is now `openegiz-app` (was `ertis-opentwins-app`). See the [upgrade steps](MIGRATION.md#upgrade-from-openegiz-v200-to-v21) (ADR-0006).
+
 ## [2.0.0] - 2026-11-25
 
 ### Added
