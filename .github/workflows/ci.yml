@@ -36,6 +36,18 @@ jobs:
         run: make smoke
       - name: Start Example Mine
         run: make example-mine
+      - name: Run headless browser UI E2E and capture screenshots
+        if: matrix.runner == 'ubuntu-24.04'
+        run: |
+          (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright-core install chromium)
+          make e2e-ui
+      - name: Upload Grafana UI E2E screenshots
+        if: always() && matrix.runner == 'ubuntu-24.04'
+        uses: actions/upload-artifact@v7
+        with:
+          name: grafana-e2e-screenshots
+          path: tests/e2e/screenshots/
+          if-no-files-found: warn
       - name: Verify Twin and Telemetry persistence across restart
         run: bash scripts/compose-smoke.sh --restart
       - name: Memory actually used

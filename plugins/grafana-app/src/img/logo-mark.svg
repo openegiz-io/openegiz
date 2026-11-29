@@ -1,0 +1,29 @@
+<svg width="580" height="580" viewBox="20 -89 580 580" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="markLoopGrad" x1="60" y1="201" x2="560" y2="201" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2B6FF0"/>
+      <stop offset="0.45" stop-color="#3196F2"/>
+      <stop offset="0.78" stop-color="#2BBBE8"/>
+      <stop offset="1" stop-color="#1FD7BC"/>
+    </linearGradient>
+    <linearGradient id="markCircuitGrad" x1="210" y1="210" x2="430" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F7DF2"/>
+      <stop offset="1" stop-color="#21D8BE"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#markLoopGrad)" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M252 108C218 73 160 68 119 96C76 126 54 182 68 237C82 292 128 328 185 329C213 329 238 319 257 301"/>
+    <path d="M367 108C401 73 459 68 500 96C543 126 565 182 551 237C537 292 491 328 434 329C406 329 381 319 362 301"/>
+  </g>
+  <g stroke="url(#markCircuitGrad)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="url(#markCircuitGrad)">
+    <path d="M239 181H363"/>
+    <circle cx="223" cy="181" r="13"/>
+    <circle cx="380" cy="181" r="13"/>
+    <path d="M271 210H398"/>
+    <circle cx="255" cy="210" r="13"/>
+    <circle cx="415" cy="210" r="13"/>
+    <path d="M239 239H363"/>
+    <circle cx="223" cy="239" r="13"/>
+    <circle cx="380" cy="239" r="13"/>
+  </g>
+</svg>
