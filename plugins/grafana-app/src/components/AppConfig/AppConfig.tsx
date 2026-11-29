@@ -5,7 +5,9 @@ import { Button, Field, Input, SecretInput, useTheme2, Alert, VerticalGroup } fr
 import { PluginConfigPageProps, AppPluginMeta, PluginMeta, GrafanaTheme2 } from '@grafana/data';
 import { getBackendSrv } from '@grafana/runtime';
 
-export type JsonData = {
+import { configureProxyRoutes, ProxySettings } from 'services/FetchService';
+
+export type JsonData = ProxySettings & {
   dittoURL?: string;
   extendedURL?: string;
   dittoUsername?: string;
@@ -69,10 +71,13 @@ const getStyles = (theme: GrafanaTheme2) => ({
 
 const AppConfig = ({ plugin }: Props) => {
   const { enabled, pinned, jsonData, secureJsonFields } = plugin.meta;
+  configureProxyRoutes(jsonData);
+  const oidc = jsonData?.authMode === 'oidc';
   const theme = useTheme2();
   const styles = getStyles(theme);
 
   const [settings, setSettings] = useState<JsonData>({
+    ...jsonData,
     dittoURL: jsonData?.dittoURL || '',
     extendedURL: jsonData?.extendedURL || '',
     dittoUsername: jsonData?.dittoUsername || '',
@@ -138,7 +143,7 @@ const AppConfig = ({ plugin }: Props) => {
     updatePluginAndReload(plugin.meta.id, {
       enabled: shouldEnable,
       pinned: shouldEnable,
-      jsonData: settings,
+      jsonData: oidc ? jsonData : settings,
     });
   };
 
@@ -157,7 +162,11 @@ const AppConfig = ({ plugin }: Props) => {
         </Alert>
       </div>
 
-      <div className={styles.sectionCard}>
+      <Field label="Auth Mode">
+        <Input readOnly value={oidc ? 'Per-user OIDC' : 'Shared credential'} />
+      </Field>
+
+      <div className={styles.sectionCard} hidden={oidc}>
         <h3 className={styles.sectionTitle}>Connectivity</h3>
         <p className={styles.sectionDescription}>
           Configure the endpoints for your Eclipse Ditto instance. These URLs will be used for all API requests.
@@ -182,7 +191,7 @@ const AppConfig = ({ plugin }: Props) => {
         </Field>
       </div>
 
-      <div className={styles.sectionCard}>
+      <div className={styles.sectionCard} hidden={oidc}>
         <h3 className={styles.sectionTitle}>Authentication</h3>
         <p className={styles.sectionDescription}>
           Securely manage Eclipse Ditto credentials. Passwords are encrypted and stored securely within Grafana.
@@ -235,7 +244,7 @@ const AppConfig = ({ plugin }: Props) => {
         </VerticalGroup>
       </div>
 
-      <div className={styles.actionBar}>
+      <div className={styles.actionBar} style={oidc ? { display: 'none' } : undefined}>
         <span style={{ color: theme.colors.text.secondary }}>
           {isDittoAuthDesync || isDevopsAuthDesync
             ? 'Username modified: You must re-enter the password to generate a new token.'

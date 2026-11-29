@@ -190,6 +190,8 @@ lint:
 	@# production webpack build, and Plugin Bundle integrity verification.
 	command -v node >/dev/null || { echo "ERROR: lint: node is required to check plugins/grafana-app"; exit 1; }
 	@[ -x plugins/grafana-app/node_modules/.bin/tsc ] || (cd plugins/grafana-app && npm ci --no-audit --no-fund)
+	command -v go >/dev/null || { echo "ERROR: lint: go is required to check the Identity Proxy"; exit 1; }
+	cd plugins/grafana-app && go vet ./... && go test ./...
 	cd plugins/grafana-app && npm run typecheck && npm run lint && npm run build
 	python3 packaging/grafana-plugins/verify_bundle.py
 	@bash scripts/compose-env.sh
