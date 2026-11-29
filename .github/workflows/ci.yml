@@ -38,6 +38,11 @@ jobs:
         run: make test-extended-api
       - name: Start Example Mine
         run: make example-mine
+      - name: Verify OPC UA / Telegraf industrial gateway
+        run: |
+          make example-opcua
+          make verify-opcua-gateway
+          make example-opcua-stop
       - name: Verify Twin and Telemetry persistence across restart
         run: bash scripts/compose-smoke.sh --restart
       - name: Memory actually used

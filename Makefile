@@ -1,4 +1,4 @@
-.PHONY: up up-prod down ps logs smoke test-extended-api clean example-mine example-mine-stop install upgrade uninstall status endpoints upload-build generate-data copy-build unity-demo check-secrets helm-smoke lint
+.PHONY: up up-prod down ps logs smoke test-extended-api clean example-mine example-mine-stop example-opcua example-opcua-stop verify-opcua-gateway install upgrade uninstall status endpoints upload-build generate-data copy-build unity-demo check-secrets helm-smoke lint
 
 # ---------------------------------------------------------------------------
 # Docker Compose deployment (local development, production, and CI): deploy/compose/
@@ -18,8 +18,10 @@ MQTTS_ACTIVE  := $(if $(filter true,$(MQTTS_ENABLED)),yes,$(if $(filter false,$(
 # Once `make example-mine` has run, every compose command also loads the mine
 # overlay, so `down` stops its simulator and `up` keeps its Grafana dashboard.
 # `make clean` forgets it.
-MINE_MARKER  := deploy/compose/.example-mine
-MINE_COMPOSE := examples/mine/compose.yml
+MINE_MARKER    := deploy/compose/.example-mine
+MINE_COMPOSE   := examples/mine/compose.yml
+GATEWAY_COMPOSE := deploy/compose/docker-compose.gateway.yml
+OPCUA_COMPOSE  := examples/opcua/compose.yml
 COMPOSE_PROD_BASE   := $(COMPOSE_BASE) -f $(PROD_COMPOSE)$(if $(MQTTS_ACTIVE), -f $(MQTTS_COMPOSE))
 COMPOSE_ACTIVE_BASE := $(if $(wildcard $(PROD_MARKER)),$(COMPOSE_PROD_BASE),$(COMPOSE_BASE))
 COMPOSE_DEV         := $(COMPOSE_BASE)$(if $(wildcard $(MINE_MARKER)), -f $(MINE_COMPOSE))
@@ -79,6 +81,19 @@ example-mine: $(if $(wildcard $(PROD_MARKER)),up-prod,up)
 ## Stop the Example Mine simulator (twins and data stay)
 example-mine-stop:
 	$(COMPOSE_ACTIVE_BASE) -f $(MINE_COMPOSE) stop mine-simulator
+
+## Run the simulated OPC UA + Telegraf industrial gateway Reference Example
+example-opcua: $(if $(wildcard $(PROD_MARKER)),up-prod,up)
+	$(COMPOSE_ACTIVE_BASE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) up -d --build --wait --wait-timeout 300
+	@echo "OPC UA Reference Example running: org.openegiz.opcua:pump-01 -> Telegraf -> Ditto -> InfluxDB"
+
+## Stop the simulated OPC UA server and Telegraf gateway (twins and data stay)
+example-opcua-stop:
+	$(COMPOSE_ACTIVE_BASE) -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE) stop telegraf-gateway opcua-simulator
+
+## Verify simulated OPC UA -> Telegraf -> MQTT -> Ditto -> InfluxDB end-to-end
+verify-opcua-gateway:
+	@bash scripts/verify-opcua-gateway.sh
 
 ## Stop the platform and DELETE all its data and credentials
 clean:
@@ -178,6 +193,7 @@ lint:
 	@# :latest, no floating major.minor tags).
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.yml
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.prod.yml
+	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.gateway.yml
 	@# Extended API (services/extended-api/): TypeScript must compile and its
 	@# stack-independent unit tests (auth middleware) must pass. Needs node/yarn.
 	command -v node >/dev/null || { echo "ERROR: lint: node is required to check services/extended-api"; exit 1; }
