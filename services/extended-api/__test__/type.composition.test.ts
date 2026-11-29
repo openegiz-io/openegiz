@@ -739,10 +739,10 @@ describe('Compositional types - Fix', () => {
         expect(res.status).toBe(200)
         expect(res.data).toStrictEqual("")
 
-        checkData(type + "1", typeData)
-        checkData(type + "2", childData)
-        checkData(type + "3", childData)
-        checkData(type + "4", typeData)
+        await checkData(type + "1", typeData)
+        await checkData(type + "2", childData)
+        await checkData(type + "3", childData)
+        await checkData(type + "4", typeData)
 
         await deleteThing(type + "1")
         await deleteThing(type + "2") 
@@ -819,10 +819,10 @@ describe('Compositional types - Fix', () => {
         expect(res.data).toStrictEqual("Thing with ID test:type_automatic_extended_fix_type1 has modified its parents attribute from \"test:type_automatic_extended_fix_twin4\" to {}. Thing with ID test:type_automatic_extended_fix_type2 has modified its parents attribute from \"test:type_automatic_extended_fix_twin4\" to {}. ")
 
         childData.attributes._parents = {}
-        checkData(type + "1", childData)
-        checkData(type + "2", childData)
-        checkData(type + "3", typeData)
-        checkData(type + "4", twinData)
+        await checkData(type + "1", childData)
+        await checkData(type + "2", childData)
+        await checkData(type + "3", typeData)
+        await checkData(type + "4", twinData)
 
         await deleteThing(type + "1")
         await deleteThing(type + "2")
