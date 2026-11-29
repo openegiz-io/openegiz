@@ -125,9 +125,11 @@ services:
       - timescaledb-data:/var/lib/postgresql/data
       - ../../charts/openegiz/files/telemetry/init-telemetry.sh:/docker-entrypoint-initdb.d/100-telemetry.sh:ro
     healthcheck:
-      # The entrypoint's temporary init server listens on the socket only;
-      # checking TCP keeps first-start schema setup from counting as healthy.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d openegiz"]
+      # The entrypoint's temporary init server listens on the socket only, so
+      # TCP readiness means initialization has finished; the schema check
+      # (telemetry_latest is created last, in one transaction) catches an
+      # initialization that failed.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U postgres -d openegiz && psql -U postgres -d openegiz -XAtc \"SELECT to_regclass('public.telemetry_latest') IS NOT NULL\" | grep -qx t"]
       interval: 10s
       timeout: 5s
       retries: 12

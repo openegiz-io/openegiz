@@ -333,7 +333,7 @@ fi
 
 wait_telemetry "SELECT count(*), max(unit) FROM telemetry WHERE thing_id = 'org.openegiz:oven-01' AND feature = 'voltage_v' AND time >= '$oven_start'" \
   '^[1-9][0-9]*\|V$' \
-  "oven Telemetry reaches the telemetry table with its unit" \
+  "oven value-only updates get the unit defined on the Twin (V)" \
   "no fresh Example Oven Telemetry in the telemetry table since $oven_start"
 
 if "${COMPOSE[@]}" ps -a --format '{{.Service}}' 2>/dev/null | grep -qx mine-setup || \

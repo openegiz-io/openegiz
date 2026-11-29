@@ -11,20 +11,25 @@
 #           value_bool (bool)
 #   time:   the Twin Event's timestamp, or the receive time if it has none
 #
-# Feature naming: the feature's properties.value becomes feature "<feature>";
-# any other property becomes "<feature>/<property>" (nested objects keep
-# adding "/<key>"). Ditto forbids "/" in feature IDs, so these names never
-# collide with a real feature. A sibling "unit" string is the record's unit;
-# when the event itself carries none (a merge patch that only sets the value),
-# the unit comes from the Twin's current state, which the mosquitto-target
-# connection adds to every event as extra.features.<feature>.properties.unit.
-# A "timestamp" sibling of "value" is source metadata, not a measurement.
+# Feature naming (reversible): a property's JSON path below "properties" is
+# appended to the feature ID with "/", except that a root-level "value" is
+# the feature itself. So properties.value -> "F", properties.quality ->
+# "F/quality", properties.value.x -> "F/value/x", properties.pos.x ->
+# "F/pos/x". Ditto forbids "/" in feature IDs and JSON keys, so names never
+# collide. The nearest "unit" string (the property's own, then an enclosing
+# one) is the record's unit; when the event carries none (a merge patch that
+# only sets the value), the unit comes from the Twin's current state, which
+# the mosquitto-target connection adds to every event as
+# extra.features.<feature>.properties.unit. "timestamp" at the properties root
+# or beside a "value" is source metadata, not a measurement. NUL characters,
+# which PostgreSQL text cannot store, are removed from strings.
 #
 # Events that do not touch features (attributes, policy, definition, deletes)
 # and live messages/commands produce no records.
 
 load("json.star", "json")
 load("time.star", "time")
+load("logging.star", "log")
 
 MEASURED_ACTIONS = ["created", "modified", "merged"]
 MAX_DEPTH = 8
@@ -84,64 +89,81 @@ def _features_from_path(path, value):
     return {feature: {"properties": nested}}
 
 
+def _clean(text):
+    return text.replace("\x00", "")
+
+
 def _record(base, feature, unit, value, ts):
     kind = type(value)
     if kind == "NoneType":
         return None
     m = Metric("telemetry")
     m.tags["thing_id"] = base["thing_id"]
-    m.tags["feature"] = feature
+    m.tags["feature"] = _clean(feature)
     if base["parent"]:
         m.tags["parent"] = base["parent"]
     if type(unit) == "string" and unit:
-        m.tags["unit"] = unit
+        m.tags["unit"] = _clean(unit)
     if kind == "bool":
         m.fields["value_bool"] = value
     elif kind == "int" or kind == "float":
         m.fields["value_num"] = float(value)
     elif kind == "string":
-        m.fields["value_str"] = value
+        m.fields["value_str"] = _clean(value)
     else:
-        # Arrays (and anything else) keep their JSON text.
-        m.fields["value_str"] = json.encode(value)
+        # Arrays keep their JSON text.
+        m.fields["value_str"] = _clean(json.encode(value))
     m.time = ts
     return m
 
 
 def _walk(base, feature, properties, ts):
     out = []
-    # Starlark has no recursion or while: walk an explicit stack instead.
-    stack = [(feature, properties, 0)]
+    root_unit = properties.get("unit")
+    if type(root_unit) != "string":
+        root_unit = base["units"].get(feature)
+
+    # Starlark has no recursion or while: walk an explicit stack of
+    # (feature name, JSON node, unit, depth, is properties root, in a value).
+    # A unit applies to its sibling "value" subtree; on a node without
+    # "value" it applies to all of that node's children.
+    stack = [(feature, properties, root_unit, 0, True, False)]
     for _ in range(MAX_NODES):
         if not stack:
             break
-        name, node, depth = stack.pop()
+        name, node, unit, depth, is_root, in_value = stack.pop()
         if type(node) != "dict":
-            rec = _record(base, name, None, node, ts)
+            rec = _record(base, name, unit, node, ts)
             if rec:
                 out.append(rec)
             continue
-        unit = node.get("unit")
-        if type(unit) != "string" and depth == 0:
-            unit = base["units"].get(name)
-        if "value" in node:
-            inner = node["value"]
-            if type(inner) == "dict":
-                # An object value (e.g. a position): its keys become
-                # "<name>/<key>" records.
-                if depth < MAX_DEPTH:
-                    stack.append((name, inner, depth + 1))
-            else:
-                rec = _record(base, name, unit, inner, ts)
-                if rec:
-                    out.append(rec)
+        own_unit = node.get("unit")
+        if type(own_unit) != "string":
+            own_unit = None
+        if is_root:
+            own_unit = unit
+        has_value = "value" in node
         for key in sorted(node.keys()):
-            if key == "value" or (key == "unit" and type(node.get("unit")) == "string"):
+            if key == "unit" and type(node.get("unit")) == "string":
                 continue
-            if key == "timestamp" and "value" in node:
+            if key == "timestamp" and (is_root or has_value):
                 continue
-            if depth < MAX_DEPTH:
-                stack.append((name + "/" + key, node[key], depth + 1))
+            if depth >= MAX_DEPTH:
+                log.warn("normalize-twin-events: %s %s/%s exceeds depth %d, skipped" % (base["thing_id"], name, key, MAX_DEPTH))
+                continue
+            if in_value:
+                child_unit = own_unit or unit
+            elif key == "value":
+                child_unit = own_unit
+            elif not has_value:
+                child_unit = None if is_root else own_unit
+            else:
+                child_unit = None
+            scalar_value = is_root and key == "value" and type(node[key]) != "dict"
+            child = name if scalar_value else name + "/" + key
+            stack.append((child, node[key], child_unit, depth + 1, False, in_value or key == "value"))
+    if stack:
+        log.warn("normalize-twin-events: %s feature %s exceeds %d nodes, rest skipped" % (base["thing_id"], feature, MAX_NODES))
     return out
 
 
@@ -178,7 +200,9 @@ def apply(metric):
 
     ts = metric.time
     stamp = event.get("timestamp")
-    if type(stamp) == "string" and stamp:
+    # Starlark cannot catch a parse error, which would drop the whole event:
+    # only parse an ISO-8601 UTC instant as Ditto writes it.
+    if type(stamp) == "string" and len(stamp) >= 20 and stamp[4] == "-" and stamp[10] == "T" and stamp.endswith("Z"):
         ts = time.parse_time(stamp, format = "2006-01-02T15:04:05.999999999Z07:00").unix_nano
 
     base = {"thing_id": thing_id, "parent": _parent(extra), "units": _twin_units(extra)}

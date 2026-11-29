@@ -25,14 +25,14 @@ Exactly one `value_*` column is set in each record, so numeric and string Teleme
 
 Normalization rules:
 
-- `properties.value` of feature `F` becomes feature `F`. Its sibling `unit` string becomes the record's `unit`. A sibling `timestamp` is source metadata and is not stored.
-- Any other property `P` of `F` becomes feature `F/P`, and nested object keys append `/<key>`. An object-valued `value` is split the same way, so `{"value":{"x":1}}` gives `F/x`. Ditto forbids `/` in feature IDs, so these names never collide with a real feature.
+- A scalar `properties.value` of feature `F` becomes feature `F`. Any other property path below `properties` is appended with `/`, so `properties.quality` gives `F/quality`, an object-valued `properties.value.x` gives `F/value/x`, and `properties.pos.x` gives `F/pos/x`. Ditto forbids `/` in feature IDs and JSON keys, so the mapping is reversible and never collides with a real feature.
+- A `unit` string applies to its sibling `value` subtree. On a node without `value`, it applies to all children of that node. A `timestamp` at the `properties` root or next to a `value` is source metadata and is not stored. NUL characters are removed from strings because PostgreSQL `text` cannot store them.
 - If the event does not carry a unit, as with a plain-JSON merge patch that only sets `value`, the unit comes from the Twin's current state. The `mosquitto-target` connection adds `features/*/properties/unit` to each event as `extraFields`, so units defined on the Twin or its Twin Type appear in every record.
 - Events at any depth (`/`, `/features`, `/features/F`, `/features/F/properties`, and `/features/F/properties/...`) produce the same records. Created, modified, and merged events are stored. Deletions, attribute-only changes, `desiredProperties`, live messages, and `null` values produce nothing.
 
-`telemetry_latest` holds the latest record for each `(thing_id, feature)`. An insert trigger on `telemetry` keeps it up to date. 3D Scenes, status tables, and sparklines read the current value from it without scanning history.
+`telemetry_latest` holds the **last observed** record for each `(thing_id, feature)`: the newest by `time`, with a later arrival winning a tie. A row-level insert trigger on `telemetry` keeps it up to date. 3D Scenes, status tables, and sparklines read the current value from it without scanning history. It is not the Twin's current state. Deleting a feature or a Twin in Ditto leaves its last row in place, so queries that must hide stale rows should filter on `time` or on the Twin IDs they show. Ditto is the source of truth for current state. At the expected volume (tens of Twins, about 1 Hz per feature), the per-row upsert costs one small index update. A statement-level trigger with a transition table would batch this, but TimescaleDB does not reliably support transition tables on hypertables, so we did not use one.
 
-Two roles provide least privilege. `openegiz_writer` (Telegraf) can only insert into `telemetry`. `openegiz_reader` (Grafana) can only select from both tables, uses read-only transactions, and has a 60 s statement timeout. The `postgres` superuser is used only for initialization and administration.
+Roles provide least privilege. `openegiz_writer` (Telegraf) can only insert into and read `telemetry`. `openegiz_reader` (Grafana) can only select from both tables, defaults to read-only transactions, and has a 60 s statement timeout. The trigger function runs as the `NOLOGIN` role `openegiz_latest_owner`, which can write only `telemetry_latest`, with `search_path = pg_catalog, pg_temp` and schema-qualified names. `PUBLIC` has no `CONNECT`, `TEMP`, or `CREATE` rights. The `postgres` superuser is used only for initialization and administration. The init script runs in one transaction and reads passwords with `\getenv`, so they never appear in process arguments. A `CHECK` constraint enforces exactly one `value_*` column per record.
 
 ## Query surface
 
@@ -66,10 +66,10 @@ We evaluated TimescaleDB 2.32.1 on PostgreSQL 17 (`timescale/timescaledb:2.32.1-
 | Query language | PostgreSQL SQL, plus `time_bucket`, `first`, `last`, and other TimescaleDB functions | SQL (DataFusion) and InfluxQL |
 | Grafana 12 datasource | Built-in PostgreSQL datasource with a TimescaleDB mode, SQL code editor, and visual query builder (GA) | Built-in InfluxDB datasource in SQL mode over Flight SQL (gRPC) |
 | Telegraf output | `outputs.postgresql` with explicit columns | `outputs.influxdb_v2` (v2 write API compatibility) |
-| Long time ranges on one node | No engine-imposed limit | Core does not compact, and a per-query Parquet file limit rejects or slows long-range history queries |
+| Long time ranges on one node | No engine-imposed limit | Higher-generation Parquet compaction is Enterprise-only. Core's `--query-file-limit` (default 432 files) rejects or slows long-range history queries |
 | Typed values | Fixed column types; numeric and string use separate columns | Fixed field types per table; separate fields needed as well |
-| Latest-value table, roles, read-only Grafana user | Trigger-maintained table, standard PostgreSQL roles | Last-value cache. Core has a single admin token, without per-database read-only tokens |
-| Backup and restore | `pg_dump` / `pg_restore`, or a volume snapshot | Copy the object-store directory |
+| Latest-value table, roles, read-only Grafana user | Trigger-maintained table, standard PostgreSQL roles | Last-value cache. Core has an operator token and named admin tokens, but no scoped read-only database tokens |
+| Backup and restore | `pg_dump` / `pg_restore`, or a volume snapshot of a stopped instance | Stopped instance or consistent snapshot, or InfluxData's ordered object-store copy procedure |
 | Offline Bundle | One pinned image, no runtime downloads | One pinned image, no runtime downloads |
 | License | TimescaleDB Community image (Timescale License for its non-Apache features). Self-hosting is free; offering it as a hosted DBaaS is not | MIT / Apache-2.0 |
 
@@ -85,7 +85,7 @@ We adopt **TimescaleDB**. Both engines meet the image, memory, and offline requi
 
 - **InfluxDB 3 Core**: Rejected. Core omits compaction, which is reserved for InfluxDB 3 Enterprise, and its query file limit makes multi-week dashboard ranges unreliable on a single node. It has no read-only tokens, so Grafana would hold an admin credential. It would still be the closest engine for existing InfluxDB operators.
 - **Stay on InfluxDB 2 with InfluxQL instead of Flux**: Rejected. InfluxDB 2 is in maintenance, and InfluxQL over the v1 compatibility API would still need the flattened, regex-filtered field names.
-- **TimescaleDB `-oss` (Apache-2.0-only) image**: Not chosen for now. It lacks columnstore compression and SkipScan, which long-lived edge deployments will want. The schema uses only Apache-2.0 features (hypertables, `time_bucket`, `first`/`last`), so operators can switch the image tag to `-oss` without migrating data.
+- **TimescaleDB `-oss` (Apache-2.0-only) image**: Not chosen for now. It lacks columnstore compression and SkipScan, which long-lived edge deployments will want. The schema uses only Apache-2.0 features (hypertables, `time_bucket`, `first`/`last`), so a fresh deployment can use the `-oss` tag instead. For an existing database, use `pg_dump` and `pg_restore` rather than swapping the image in place.
 - **One table per feature or a wide table per Twin**: Rejected. New features would require schema changes, and dashboards would depend on the column layout of each Twin Type.
 - **A `property` column instead of `F/P` feature names**: Rejected. Every query would need an extra filter for the common `properties.value` convention.
 
