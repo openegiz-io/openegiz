@@ -5,13 +5,16 @@
  * https://grafana.com/developers/plugin-tools/how-to-guides/extend-configurations#extend-the-jest-config
  */
 
-const path = require('path');
-const { grafanaESModules, nodeModulesToTransform } = require('./jest/utils');
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { grafanaESModules, nodeModulesToTransform } from './jest/utils.js';
 
-module.exports = {
+const configDir = path.dirname(fileURLToPath(import.meta.url));
+
+export default {
   moduleNameMapper: {
     '\\.(css|scss|sass)$': 'identity-obj-proxy',
-    'react-inlinesvg': path.resolve(__dirname, 'jest', 'mocks', 'react-inlinesvg.tsx'),
+    'react-inlinesvg': path.resolve(configDir, 'jest', 'mocks', 'react-inlinesvg.tsx'),
   },
   modulePaths: ['<rootDir>/src'],
   setupFilesAfterEnv: ['<rootDir>/jest-setup.js'],

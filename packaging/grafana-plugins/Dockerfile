@@ -8,7 +8,7 @@
 # are downloaded at deploy time.
 #
 # Multi-arch: the frontend webpack build produces platform-independent static
-# assets on $BUILDPLATFORM (fast, no QEMU emulation needed for Node/webpack),
+# assets on $BUILDPLATFORM, the Identity Proxy is cross-compiled,
 # and the final busybox runtime stage builds natively for linux/amd64 and
 # linux/arm64 (`docker buildx build --platform linux/amd64,linux/arm64`).
 
@@ -22,6 +22,9 @@ RUN npm run typecheck && npm run build && node -e ' \
   const dist = path.resolve("dist"); \
   const meta = JSON.parse(fs.readFileSync(path.join(dist, "plugin.json"), "utf8")); \
   if (meta.id !== "ertis-opentwins-app" || meta.name !== "OpenEgiz" || meta.info?.author?.name !== "ERTIS") process.exit(1); \
+  const identity = JSON.parse(fs.readFileSync(path.join(dist, "datasource/plugin.json"), "utf8")); \
+  if (identity.id !== "openegiz-identity-datasource" || identity.executable !== "gpx_openegiz_identity") process.exit(1); \
+  if (!fs.existsSync(path.join(dist, "datasource/module.js"))) process.exit(1); \
   if (!fs.readFileSync(path.join(dist, "LICENSE"), "utf8").includes("Apache License")) process.exit(1); \
   for (const svg of ["img/logo-mark.svg", "img/logo.svg", "img/logo-light.svg", "img/default-twin.svg"]) { \
     if (fs.readFileSync(path.join(dist, svg), "utf8").toLowerCase().includes("<text")) process.exit(1); \
@@ -42,11 +45,23 @@ RUN npm run typecheck && npm run build && node -e ' \
   } \
   console.log("dist bundle verified inside image build");'
 
+FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27.4-alpine AS backend
+ARG TARGETARCH
+WORKDIR /src
+COPY plugins/grafana-app/go.mod plugins/grafana-app/go.sum ./
+RUN go mod download
+COPY plugins/grafana-app/pkg/ ./pkg/
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w" \
+    -o /dist/datasource/gpx_openegiz_identity_linux_$TARGETARCH ./pkg
+
 FROM docker.io/library/busybox:1.38
+ARG TARGETARCH
 LABEL org.opencontainers.image.title="openegiz-grafana-plugins" \
       org.opencontainers.image.description="OpenEgiz Grafana Plugin Bundle init container" \
       org.opencontainers.image.source="https://github.com/openegiz-io/openegiz"
 COPY --from=builder /src/dist /bundle/ertis-opentwins-app
+COPY --from=backend --chmod=755 /dist/datasource/ /bundle/ertis-opentwins-app/datasource/
+RUN test -x /bundle/ertis-opentwins-app/datasource/gpx_openegiz_identity_linux_$TARGETARCH
 COPY vendor/grafana-plugins/ertis-unity-panel.zip /bundle/ertis-unity-panel.zip
 COPY packaging/grafana-plugins/install-plugins.sh /usr/local/bin/install-plugins
 ENV PLUGINS_DIR=/plugins

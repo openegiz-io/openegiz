@@ -3,7 +3,7 @@
 {{- $extendedUrl := printf "http://%s:%v" (include "openegiz.extendedApi.fullname" .) .Values.extendedApi.service.port -}}
 {{- $grafanaIni := `[plugins]
 plugin_admin_enabled = true
-allow_loading_unsigned_plugins = ertis-unity-panel,ertis-opentwins-app
+allow_loading_unsigned_plugins = ertis-unity-panel,ertis-opentwins-app,openegiz-identity-datasource
 preinstall_disabled = true
 
 [navigation.app_sections]
