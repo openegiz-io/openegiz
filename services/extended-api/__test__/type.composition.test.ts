@@ -1,6 +1,6 @@
 import { restrictedAttributes } from '../src/auxiliary/attributes/consts'
 import axios from 'axios'
-import { url, getThingData, data, rest_data, attributes_data, data2, rest_data2, attributes_data2, deleteThing, createThing, checkError, checkData } from './helper';
+import { url, getThingData, data, rest_data, attributes_data, data2, rest_data2, attributes_data2, deleteThing, cleanupThing, createThing, checkError, checkData } from './helper';
 
 
 const isType = { _isType: true }
@@ -27,11 +27,11 @@ describe('Compositional types - Query', () => {
     });
 
     afterAll(async () => {
-        await deleteThing(childId1)
-        await deleteThing(childId2)
-        await deleteThing(parentId)
-        await deleteThing(badChildId)
-        try { await deleteThing(anotherChild) } catch (e) {}
+        await cleanupThing(childId1)
+        await cleanupThing(childId2)
+        await cleanupThing(parentId)
+        await cleanupThing(badChildId)
+        await cleanupThing(anotherChild)
     });
 
     test('GET all children', async () => {
@@ -221,10 +221,10 @@ describe('Compositional types - Delete type with children', () => {
     });
 
     afterAll(async () => {
-        try { await deleteThing(childId1) } catch (e) { }
-        try { await deleteThing(childId2) } catch (e) { }
-        try { await deleteThing(parentId) } catch (e) { }
-        await deleteThing(badChildId)
+        await cleanupThing(childId1)
+        await cleanupThing(childId2)
+        await cleanupThing(parentId)
+        await cleanupThing(badChildId)
     });
 
     test('DELETE type and all children - ERROR not possible', async () => {
@@ -340,7 +340,7 @@ describe('Compositional types - Link child', () => {
     });
 
     afterAll(async () => {
-        await deleteThing(parentId)
+        await cleanupThing(parentId)
     });
 
     test('PUT children - modifies the number of children of a parent', async () => {
@@ -621,10 +621,10 @@ describe('Compositional types - Unlink children', () => {
     });
 
     afterAll(async () => {
-        await deleteThing(childId1)
-        await deleteThing(childId2) 
-        await deleteThing(parentId)
-        await deleteThing(badChildId)
+        await cleanupThing(childId1)
+        await cleanupThing(childId2) 
+        await cleanupThing(parentId)
+        await cleanupThing(badChildId)
     });
 
     test('PATCH unlink all children', async () => {
