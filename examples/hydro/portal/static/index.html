@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="kk" data-basemap="relief">
+<head>
+  <!-- impeccable-disable cream-palette -- the paper surface colour is a fixed portal design token -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f4ee" />
+  <title>OpenEgiz Hydro — Қазақстан гидроэнергетика атласы</title>
+  <link rel="icon" type="image/svg+xml" href="/img/openegiz-icon-animated-dark.svg" />
+  <link rel="preload" href="/img/openegiz-logo-animated-light.svg" as="image" type="image/svg+xml" fetchpriority="high" />
+  <link rel="preload" href="/fonts/plex-sans-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/plex-sans-cyrillic-ext.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/plex-mono-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="/styles.css?v=20261205-3" />
+  <script type="importmap">
+    {
+      "imports": {
+        "/js/api.js": "/js/api.js?v=20261205-3",
+        "/js/app.js": "/js/app.js?v=20261205-3",
+        "/js/cutaway3d.js": "/js/cutaway3d.js?v=20261205-3",
+        "/js/hq_chart.js": "/js/hq_chart.js?v=20261205-3",
+        "/js/i18n.js": "/js/i18n.js?v=20261205-3",
+        "/js/map.js": "/js/map.js?v=20261205-3",
+        "/js/passport.js": "/js/passport.js?v=20261205-3",
+        "/js/passport_engineering.js": "/js/passport_engineering.js?v=20261205-3",
+        "/js/profile.js": "/js/profile.js?v=20261205-3",
+        "/js/tour.js": "/js/tour.js?v=20261205-3",
+        "/js/twin.js": "/js/twin.js?v=20261205-3",
+        "/js/validation.js": "/js/validation.js?v=20261205-3",
+        "/js/whatif.js": "/js/whatif.js?v=20261205-3"
+      }
+    }
+  </script>
+  <style>
+    /* Critical survey-sheet curtain CSS, inlined so the first paint is final (CLS = 0). */
+    body:not([data-curtain-lifted="true"]) .portal-shell {
+      visibility: hidden;
+    }
+    .cinema-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #f6f4ee;
+      color: #18222b;
+      font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      clip-path: inset(0 0 0 0);
+      transition: clip-path 760ms cubic-bezier(0.76, 0, 0.24, 1);
+      pointer-events: auto;
+    }
+    .cinema-preloader.is-lifting {
+      clip-path: inset(0 0 100% 0);
+      pointer-events: none;
+    }
+    .cinema-preloader.is-gone {
+      display: none;
+    }
+    /* Double neatline of a survey sheet: strong outer rule, faint inner rule, sheet extent at the corners. */
+    .preloader-sheet {
+      position: absolute;
+      inset: 20px;
+      border: 1px solid #b9b09f;
+      pointer-events: none;
+    }
+    .preloader-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid #d8d2c5;
+    }
+    .preloader-extent {
+      position: absolute;
+      margin: 0;
+      padding: 0 6px;
+      background: #f6f4ee;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 14px;
+      font-variant-numeric: tabular-nums;
+      color: #55606a;
+      white-space: nowrap;
+    }
+    .preloader-extent.is-nw {
+      top: -7px;
+      left: 18px;
+    }
+    .preloader-extent.is-se {
+      bottom: -7px;
+      right: 18px;
+    }
+    .preloader-brand-wrap {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(560px, calc(100vw - 64px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .preloader-logo {
+      width: 220px;
+      height: 192px;
+      max-width: 52vw;
+      display: block;
+      object-fit: contain;
+    }
+    .preloader-tagline {
+      margin: 0;
+      width: 100%;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.005em;
+      color: #3a4650;
+      text-align: center;
+      height: 22px;
+      line-height: 22px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .preloader-tagline.is-set {
+      visibility: visible;
+      opacity: 1;
+    }
+    .preloader-progress {
+      position: absolute;
+      left: 50%;
+      bottom: max(64px, calc(env(safe-area-inset-bottom, 0px) + 56px));
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 80px));
+    }
+    .preloader-rail {
+      position: relative;
+      height: 1px;
+      background: #b9b09f;
+    }
+    .preloader-bar-fill {
+      position: absolute;
+      left: 0;
+      top: -1px;
+      height: 3px;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0.1);
+      background: #0f5c8a;
+      transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .preloader-stages {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .preloader-stages::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 1px;
+      height: 7px;
+      background: #b9b09f;
+    }
+    .preloader-stage {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 13px 10px 0 0;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 16px;
+      font-variant-numeric: tabular-nums;
+      color: #55606a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 240ms ease;
+    }
+    /* Ruler tick at the start of each stage segment */
+    .preloader-stage::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1px;
+      height: 7px;
+      background: #b9b09f;
+      transition: background-color 240ms ease;
+    }
+    .pl-idx {
+      color: #55606a;
+    }
+    .preloader-stage.is-active {
+      color: #18222b;
+    }
+    .preloader-stage.is-done {
+      color: #0b4a70;
+    }
+    .preloader-stage.is-active::before,
+    .preloader-stage.is-done::before {
+      background: #0f5c8a;
+    }
+    .preloader-stage.is-done .pl-idx,
+    .preloader-stage.is-active .pl-idx {
+      color: #0f5c8a;
+    }
+    @media (max-width: 600px) {
+      .preloader-sheet {
+        inset: 12px;
+      }
+      .preloader-progress {
+        width: calc(100vw - 56px);
+      }
+      .preloader-tagline {
+        height: 44px;
+        white-space: normal;
+        text-wrap: balance;
+      }
+      .preloader-stages {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .preloader-stage:nth-child(n + 3) {
+        padding-top: 8px;
+      }
+      .preloader-stage:nth-child(n + 3)::before {
+        display: none;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cinema-preloader {
+        transition: opacity 160ms linear;
+      }
+      .cinema-preloader.is-lifting {
+        clip-path: inset(0 0 0 0);
+        opacity: 0;
+      }
+      .preloader-bar-fill {
+        transition-duration: 120ms;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Survey-sheet curtain: held until the map, river network, sites and 3D engine are ready -->
+  <div class="cinema-preloader" id="cinema-preloader" role="status" aria-live="polite" aria-label="OpenEgiz Hydro">
+    <div class="preloader-sheet" aria-hidden="true">
+      <p class="preloader-extent is-nw" translate="no">56° N · 46° E</p>
+      <p class="preloader-extent is-se" translate="no">40° N · 88° E</p>
+    </div>
+    <div class="preloader-brand-wrap">
+      <img
+        class="preloader-logo"
+        src="/img/openegiz-logo-animated-light.svg"
+        alt="OpenEgiz"
+        width="220"
+        height="192"
+        fetchpriority="high"
+        loading="eager"
+      />
+      <p class="preloader-tagline" id="preloader-tagline" data-i18n="preloader.tagline">OpenEgiz Hydro · Қазақстан</p>
+    </div>
+    <div class="preloader-progress">
+      <div class="preloader-rail" aria-hidden="true">
+        <div class="preloader-bar-fill" id="preloader-bar-fill"></div>
+      </div>
+      <ol class="preloader-stages" id="preloader-stages">
+        <li class="preloader-stage is-active" data-stage="atlas"><span class="pl-idx" aria-hidden="true">1</span><span data-i18n="preloader.stage_atlas">Атлас және бедер</span></li>
+        <li class="preloader-stage" data-stage="rivers"><span class="pl-idx" aria-hidden="true">2</span><span data-i18n="preloader.stage_rivers">Өзен желісі</span></li>
+        <li class="preloader-stage" data-stage="sites"><span class="pl-idx" aria-hidden="true">3</span><span data-i18n="preloader.stage_sites">13 629 учаске</span></li>
+        <li class="preloader-stage" data-stage="scene"><span class="pl-idx" aria-hidden="true">4</span><span data-i18n="preloader.stage_scene">3D-сахна</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="portal-shell">
+    <!-- Single-row header: official OpenEgiz brand, three views, showcase & language -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <img
+          class="brand-mark"
+          src="/img/openegiz-icon-animated-light.svg"
+          alt=""
+          width="30"
+          height="30"
+          aria-hidden="true"
+        />
+        <div class="brand-lockup" translate="no">
+          <span class="brand-title">OpenEgiz</span>
+          <span class="brand-sub">Hydro</span>
+        </div>
+      </div>
+
+      <nav class="top-nav" aria-label="Бөлімдер">
+        <button type="button" class="nav-btn active" data-view="atlas" aria-current="page" data-i18n="nav.atlas">Атлас</button>
+        <button type="button" class="nav-btn" data-view="validation" data-i18n="nav.validation">Валидация</button>
+        <button type="button" class="nav-btn" data-view="twins" data-i18n="nav.twins">Егіздер</button>
+      </nav>
+
+      <div class="top-actions">
+        <button type="button" class="guide-btn" id="btn-guide" aria-haspopup="dialog" aria-controls="showcase-dock" aria-label="Интерактивті шолуды бастау" data-i18n-aria="guide.open_aria">
+          <svg class="guide-btn-icon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6.25" fill="none" stroke="currentColor" stroke-width="1.1" /><path d="M5.6 4.4v5.2L9.7 7z" fill="currentColor" /></svg>
+          <span class="guide-btn-label" data-i18n="guide.button">Шолу</span>
+        </button>
+        <div class="lang-switcher" role="group" aria-label="Тіл">
+          <button type="button" class="lang-btn active" data-lang="kz" aria-pressed="true" data-i18n="lang.kz">ҚАЗ</button>
+          <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false" data-i18n="lang.ru">РУ</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false" data-i18n="lang.en">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Atlas: full-bleed map with floating, on-demand layers -->
+    <main class="atlas-view" id="view-atlas">
+      <div id="map-canvas" class="map-canvas"></div>
+
+      <!-- Layer 0 · top-left control pill -->
+      <div class="map-toolbar float-surface">
+        <button type="button" class="pill-btn" id="btn-filters" aria-expanded="false" aria-controls="filter-sheet">
+          <span data-i18n="filter.title">Сүзгілер</span>
+          <span class="pill-count hidden" id="filter-count"></span>
+          <svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </button>
+        <span class="toolbar-sep" aria-hidden="true"></span>
+        <label class="objective-field">
+          <span class="objective-prefix" data-i18n="profile.prefix">Мақсат</span>
+          <select id="filter-profile" class="objective-select">
+            <option value="max_sustainable_energy" data-i18n="profile.max_sustainable_energy">Макс. тұрақты энергия</option>
+            <option value="min_lcoe" data-i18n="profile.min_lcoe">Минималды LCOE</option>
+            <option value="strict_boku_sustainable" data-i18n="profile.strict_boku_sustainable">Қатаң BOKU тұрақтылығы</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Layer 1 · filter sheet (on demand) -->
+      <aside class="filter-sheet float-surface hidden" id="filter-sheet" aria-labelledby="filter-sheet-title">
+        <div class="sheet-head">
+          <h2 class="sheet-title" id="filter-sheet-title" data-i18n="filter.sheet_title">Filter Candidate Sites</h2>
+          <button type="button" class="icon-btn" id="btn-close-filters" aria-label="Close filters" data-i18n-aria="filter.close">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" /></svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <div class="sheet-funnel-summary" id="filter-funnel-summary" aria-live="polite">—</div>
+
+          <label class="field-group">
+            <span class="field-label" data-i18n="filter.basin">Basin</span>
+            <select id="filter-basin" class="survey-select" name="basin">
+              <option value="" data-i18n="filter.basin_all">All Kazakhstan Basins</option>
+              <option value="ili_balkhash" data-i18n="basin.ili_balkhash">Ili–Balkhash</option>
+              <option value="irtysh" data-i18n="basin.irtysh">Irtysh</option>
+              <option value="syr_darya" data-i18n="basin.syr_darya">Syr Darya</option>
+              <option value="chu_talas" data-i18n="basin.chu_talas">Chu–Talas</option>
+              <option value="ishim_nura" data-i18n="basin.ishim_nura">Ishim–Nura</option>
+              <option value="ural_tobol" data-i18n="basin.ural_tobol">Ural–Tobol</option>
+            </select>
+          </label>
+
+          <div class="field-row-2">
+            <label class="field-group">
+              <span class="field-label" data-i18n="filter.min_power">Min Capacity (MW)</span>
+              <input id="filter-min-power" class="survey-input" name="min_power_mw" type="number" inputmode="decimal" min="0" step="1" placeholder="0" autocomplete="off" />
+            </label>
+            <label class="field-group">
+              <span class="field-label" data-i18n="filter.max_lcoe">LCOE Ceiling (USD/MWh)</span>
+              <input id="filter-max-lcoe" class="survey-input" name="max_lcoe" type="number" inputmode="decimal" min="10" step="5" placeholder="250" autocomplete="off" />
+            </label>
+          </div>
+
+          <div class="field-row-2">
+            <label class="field-group">
+              <span class="field-label" data-i18n="filter.min_head">Min Net Head (m)</span>
+              <input id="filter-min-head" class="survey-input" name="min_head_m" type="number" inputmode="decimal" min="0" step="5" placeholder="0" autocomplete="off" />
+            </label>
+            <label class="field-group">
+              <span class="field-label" data-i18n="filter.max_head">Max Net Head (m)</span>
+              <input id="filter-max-head" class="survey-input" name="max_head_m" type="number" inputmode="decimal" min="0" step="10" placeholder="1000" autocomplete="off" />
+            </label>
+          </div>
+
+          <div class="field-row-2">
+            <label class="field-group">
+              <span class="field-label" data-i18n="filter.risk_class">Risk Class</span>
+              <select id="filter-risk" class="survey-select" name="risk_class">
+                <option value="" data-i18n="filter.risk_all">All Risk Classes</option>
+                <option value="low" data-i18n="filter.risk_low">Low Risk</option>
+                <option value="medium" data-i18n="filter.risk_medium">Medium Risk</option>
+                <option value="high" data-i18n="filter.risk_high">High Risk</option>
+              </select>
+            </label>
+            <label class="field-group">
+              <span class="field-label" data-i18n="filter.max_grid_km">Max ≥110 kV Grid (km)</span>
+              <input id="filter-max-grid" class="survey-input" name="max_grid_km" type="number" inputmode="decimal" min="0" step="5" placeholder="—" autocomplete="off" />
+            </label>
+          </div>
+
+          <label class="field-group">
+            <span class="field-label" data-i18n="filter.protected_filter">Mapped Protected Areas (OSM)</span>
+            <select id="filter-protected" class="survey-select" name="protected_filter">
+              <option value="all" data-i18n="filter.protected_all">All Sites</option>
+              <option value="exclude_overlap" data-i18n="filter.protected_exclude_overlap">Exclude OSM Overlap</option>
+              <option value="no_mapped_5km" data-i18n="filter.protected_no_mapped_5km">No Mapped Area Within 5 km</option>
+            </select>
+          </label>
+
+          <label class="field-group">
+            <span class="field-label" data-i18n="filter.swot_visibility">SWOT Visibility</span>
+            <select id="filter-swot-visibility" class="survey-select" name="swot_visibility">
+              <option value="" data-i18n="filter.swot_all">All Sites</option>
+              <option value="observed" data-i18n="filter.swot_observed">NASA SWOT Observed</option>
+              <option value="blind_zone" data-i18n="filter.swot_blind_zone">SWOT Blind Zone</option>
+            </select>
+          </label>
+
+          <label class="field-group">
+            <span class="field-label" data-i18n="filter.sort_by">Sort Order</span>
+            <select id="filter-sort" class="survey-select" name="sort_by">
+              <option value="energy_desc" data-i18n="filter.sort_energy_desc">Annual Energy (High → Low)</option>
+              <option value="power_desc" data-i18n="filter.sort_power_desc">Capacity MW (High → Low)</option>
+              <option value="lcoe_asc" data-i18n="filter.sort_lcoe_asc">LCOE (Low → High)</option>
+              <option value="risk_asc" data-i18n="filter.sort_risk_asc">Risk Score (Low → High)</option>
+              <option value="grid_asc" data-i18n="filter.sort_grid_asc">Distance to ≥110 kV Grid (Near → Far)</option>
+            </select>
+          </label>
+        </div>
+        <div class="sheet-foot">
+          <div class="sheet-export-group">
+            <a class="text-btn compact-btn" id="btn-export-csv" href="/api/export.csv" download="openegiz-hydro-sites.csv" data-i18n="filter.export_csv">CSV</a>
+            <a class="text-btn compact-btn" id="btn-export-geojson" href="/api/export.geojson" download="openegiz-hydro-sites.geojson" data-i18n="filter.export_geojson">GeoJSON</a>
+          </div>
+          <button type="button" class="text-btn" id="btn-reset-filters" data-i18n="filter.reset">Reset</button>
+        </div>
+      </aside>
+
+      <!-- Layer 0 · top-right camera cluster -->
+      <div class="camera-cluster">
+        <div class="seg float-surface" role="group" aria-label="Камера" data-i18n-aria="camera.group">
+          <button type="button" class="seg-btn" id="btn-cam-2d" aria-pressed="false" data-i18n="camera.mode_2d">2D</button>
+          <button type="button" class="seg-btn active" id="btn-cam-3d" aria-pressed="true" data-i18n="camera.mode_3d">3D</button>
+        </div>
+        <div class="seg float-surface basemap-switch" role="group" aria-label="Негізгі карта" data-i18n-aria="camera.basemap_group">
+          <button type="button" class="seg-btn active" id="btn-basemap-relief" data-basemap-option="relief" aria-pressed="true" data-i18n="camera.basemap_relief">Бедер</button>
+          <button type="button" class="seg-btn" id="btn-basemap-topo" data-basemap-option="topo" aria-pressed="false" data-i18n="camera.basemap_topo">Топо</button>
+          <button type="button" class="seg-btn" id="btn-basemap-satellite" data-basemap-option="satellite" aria-pressed="false" data-i18n="camera.basemap_satellite">Спутник</button>
+        </div>
+        <div class="seg float-surface camera-presets" role="group" aria-label="Аймақтар" data-i18n-aria="camera.regions">
+          <button type="button" class="seg-btn" id="btn-cam-kz" data-i18n="camera.kazakhstan">ҚР</button>
+          <button type="button" class="seg-btn" id="btn-cam-tianshan" data-i18n="camera.tianshan">Тянь-Шань</button>
+          <button type="button" class="seg-btn" id="btn-cam-altai" data-i18n="camera.altai">Алтай</button>
+        </div>
+        <div class="seg seg-vertical float-surface" role="group" aria-label="Масштаб" data-i18n-aria="camera.zoom">
+          <button type="button" class="seg-btn icon" id="btn-zoom-in" aria-label="Үлкейту" data-i18n-aria="camera.zoom_in">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" /></svg>
+          </button>
+          <button type="button" class="seg-btn icon" id="btn-zoom-out" aria-label="Кішірейту" data-i18n-aria="camera.zoom_out">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10" stroke="currentColor" stroke-width="1.6" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Layer 0 · bottom-left summary + Top Rivers / Top Sites quick-jump -->
+      <div class="map-summary">
+        <div class="rivers-popover float-surface hidden" id="rivers-popover" aria-label="Үздік өзендер мен учаскелер" data-i18n-aria="filter.top_backbones">
+          <div class="popover-head-tabs">
+            <div class="seg popover-tabs" role="tablist">
+              <button type="button" class="seg-btn active" id="tab-popover-rivers" role="tab" aria-selected="true" aria-controls="backbone-list" data-popover-tab="rivers" data-i18n="filter.top_backbones">Үздік өзендер</button>
+              <button type="button" class="seg-btn" id="tab-popover-sites" role="tab" aria-selected="false" aria-controls="top-sites-list" data-popover-tab="sites" data-i18n="siting.top_sites">Үздік учаскелер</button>
+            </div>
+            <button type="button" class="icon-btn mobile-sheet-close" id="btn-close-rivers" aria-label="Жабу" data-i18n-aria="passport.close">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" /></svg>
+            </button>
+          </div>
+          <div id="backbone-list" class="backbone-list" role="tabpanel" aria-labelledby="tab-popover-rivers"></div>
+          <div id="top-sites-list" class="backbone-list hidden" role="tabpanel" aria-labelledby="tab-popover-sites"></div>
+        </div>
+        <div class="summary-pill float-surface">
+          <span class="summary-line" id="atlas-summary" aria-live="polite">—</span>
+          <span class="toolbar-sep" aria-hidden="true"></span>
+          <button type="button" class="pill-btn" id="btn-rivers" aria-expanded="false" aria-controls="rivers-popover">
+            <span data-i18n="filter.top_backbones">Үздік өзендер</span>
+            <svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.5 5 3.5 8 6.5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+          </button>
+        </div>
+        <div class="map-telemetry float-surface" id="map-telemetry" aria-label="Меңзер орны" data-i18n-aria="atlas.tele_label">
+          <div class="tele-readout" id="map-coords-readout">
+            <span class="tele-cell"><span class="tele-key" data-i18n="atlas.tele_lat">Ендік</span><span class="tele-val" id="tele-lat">—</span></span>
+            <span class="tele-cell"><span class="tele-key" data-i18n="atlas.tele_lon">Бойлық</span><span class="tele-val" id="tele-lon">—</span></span>
+            <span class="tele-cell"><span class="tele-key" data-i18n="atlas.tele_elev">Биіктік</span><span class="tele-val" id="tele-elev">—</span></span>
+          </div>
+          <div class="map-scale-bar" id="map-scale-bar"><span class="scale-rule" id="map-scale-rule"></span><span class="scale-label" id="map-scale-label">—</span></div>
+        </div>
+      </div>
+
+      <!-- Layer 0 · bottom-right Layers & Legend -->
+      <div class="map-layers">
+        <div class="layers-popover float-surface hidden" id="layers-popover" aria-labelledby="layers-popover-title">
+          <div class="layers-sheet-head">
+            <div class="popover-title" id="layers-popover-title" data-i18n="legend.title">Map Layers</div>
+            <button type="button" class="icon-btn mobile-sheet-close" id="btn-close-layers" aria-label="Жабу" data-i18n-aria="passport.close">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" /></svg>
+            </button>
+          </div>
+          <div class="layers-sheet-body">
+            <div class="mobile-map-tools" aria-label="Камера" data-i18n-aria="camera.group">
+              <div class="mobile-tool-row">
+                <span class="mobile-tool-label" data-i18n="camera.group">Камера</span>
+                <div class="seg mobile-tool-seg" role="group" aria-label="Камера" data-i18n-aria="camera.group">
+                  <button type="button" class="seg-btn" data-mobile-cam-mode="2d" aria-pressed="false" data-i18n="camera.mode_2d">2D</button>
+                  <button type="button" class="seg-btn active" data-mobile-cam-mode="3d" aria-pressed="true" data-i18n="camera.mode_3d">3D</button>
+                </div>
+              </div>
+              <div class="mobile-tool-row">
+                <span class="mobile-tool-label" data-i18n="camera.basemap_group">Негізгі карта</span>
+                <div class="seg mobile-tool-seg" role="group" aria-label="Негізгі карта" data-i18n-aria="camera.basemap_group">
+                  <button type="button" class="seg-btn active" data-mobile-basemap="relief" aria-pressed="true" data-i18n="camera.basemap_relief">Бедер</button>
+                  <button type="button" class="seg-btn" data-mobile-basemap="topo" aria-pressed="false" data-i18n="camera.basemap_topo">Топо</button>
+                  <button type="button" class="seg-btn" data-mobile-basemap="satellite" aria-pressed="false" data-i18n="camera.basemap_satellite">Спутник</button>
+                </div>
+              </div>
+              <div class="mobile-tool-row">
+                <span class="mobile-tool-label" data-i18n="camera.regions">Аймақтар</span>
+                <div class="seg mobile-tool-seg" role="group" aria-label="Аймақтар" data-i18n-aria="camera.regions">
+                  <button type="button" class="seg-btn" data-mobile-cam-preset="btn-cam-kz" data-i18n="camera.kazakhstan">ҚР</button>
+                  <button type="button" class="seg-btn" data-mobile-cam-preset="btn-cam-tianshan" data-i18n="camera.tianshan">Тянь-Шань</button>
+                  <button type="button" class="seg-btn" data-mobile-cam-preset="btn-cam-altai" data-i18n="camera.altai">Алтай</button>
+                </div>
+              </div>
+            </div>
+            <div class="layer-divider mobile-only-divider" aria-hidden="true"></div>
+            <label class="layer-row">
+              <input id="toggle-terrain" type="checkbox" checked />
+              <span class="swatch swatch-terrain" aria-hidden="true"></span>
+              <span data-i18n="legend.terrain">3D terrain relief</span>
+            </label>
+            <label class="layer-row">
+              <input id="toggle-rivers" type="checkbox" checked />
+              <span class="swatch swatch-river" aria-hidden="true"></span>
+              <span data-i18n="legend.rivers">Rivers (width ∝ discharge)</span>
+            </label>
+            <label class="layer-row">
+              <input id="toggle-cascades" type="checkbox" checked />
+              <span class="swatch swatch-cascade" aria-hidden="true"></span>
+              <span data-i18n="legend.cascades">Candidate cascade diversions</span>
+            </label>
+            <label class="layer-row">
+              <input id="toggle-curtains" type="checkbox" checked />
+              <span class="swatch swatch-curtain" aria-hidden="true"></span>
+              <span data-i18n="legend.curtains">3D head columns (height ∝ head)</span>
+            </label>
+            <label class="layer-row">
+              <input id="toggle-existing" type="checkbox" checked />
+              <span class="swatch swatch-plant" aria-hidden="true"></span>
+              <span data-i18n="legend.existing_plants">Existing plants</span>
+            </label>
+            <div class="layer-divider" aria-hidden="true"></div>
+            <label class="layer-row">
+              <input id="toggle-excluded" type="checkbox" />
+              <span class="swatch swatch-excluded" aria-hidden="true"></span>
+              <span data-i18n="legend.excluded">No-go reaches (lake, glacier, protected, existing HP)</span>
+            </label>
+            <label class="layer-row">
+              <input id="toggle-swot-reaches" type="checkbox" />
+              <span class="swatch swatch-swot" aria-hidden="true"></span>
+              <span data-i18n="swot.legend_reaches">NASA SWOT observed reaches</span>
+            </label>
+            <label class="layer-row">
+              <input id="toggle-blind-zones" type="checkbox" />
+              <span class="swatch swatch-blind-zone" aria-hidden="true"></span>
+              <span data-i18n="swot.legend_blind_zones">SWOT blind zones (mountain rim)</span>
+            </label>
+            <div class="layer-divider" aria-hidden="true"></div>
+            <div class="layer-group-title" data-i18n="siting.layers_title">Siting Context (OSM)</div>
+            <label class="layer-row">
+              <input id="toggle-ctx-hv-lines" type="checkbox" />
+              <span class="swatch swatch-hv-line" aria-hidden="true"></span>
+              <span data-i18n="siting.layer_hv_lines">HV Power Lines (≥110 kV)</span>
+            </label>
+            <label class="layer-row">
+              <input id="toggle-ctx-substations" type="checkbox" />
+              <span class="swatch swatch-substation" aria-hidden="true"></span>
+              <span data-i18n="siting.layer_substations">HV Substations</span>
+            </label>
+            <label class="layer-row">
+              <input id="toggle-ctx-protected" type="checkbox" />
+              <span class="swatch swatch-protected" aria-hidden="true"></span>
+              <span data-i18n="siting.layer_protected">Protected Areas (OSM ООПТ)</span>
+            </label>
+          </div>
+        </div>
+        <button type="button" class="pill-btn float-surface" id="btn-layers" aria-expanded="false" aria-controls="layers-popover">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5 13 4.5 7 7.5 1 4.5Z M1 7.2l6 3 6-3 M1 9.9l6 3 6-3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /></svg>
+          <span data-i18n="legend.button">Қабаттар</span>
+          <svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.5 5 3.5 8 6.5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </button>
+      </div>
+
+      <div class="map-hover-tooltip hidden" id="map-hover-tooltip" role="tooltip"></div>
+
+      <!-- Layer 2 · on-demand longitudinal river profile drawer -->
+      <section class="cad-drawer hidden" id="cad-plane" aria-labelledby="cad-title">
+        <div class="cad-header">
+          <div class="cad-title-group">
+            <h2 class="cad-title" id="cad-title" data-i18n="cad.title">River Profile</h2>
+            <span class="cad-meta" id="cad-backbone-meta"></span>
+          </div>
+          <div class="cad-readout is-hint" id="cad-readout" aria-live="polite" data-i18n="cad.hover_hint" data-i18n-title="cad.hover_hint">Hover to locate on the map · Click a cascade step to open it</div>
+          <button type="button" class="icon-btn" id="btn-close-cad" aria-label="Close river profile" data-i18n-aria="cad.close">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" /></svg>
+          </button>
+        </div>
+        <div class="cad-viewport" id="cad-viewport">
+          <svg id="cad-svg" class="cad-svg" preserveAspectRatio="none" role="img" aria-labelledby="cad-title"></svg>
+        </div>
+      </section>
+
+      <!-- Layer 2 · Site Passport inspector -->
+      <aside class="passport-drawer hidden" id="passport-drawer" aria-labelledby="passport-title">
+        <div class="passport-header">
+          <div class="passport-head-row">
+            <h2 class="passport-title" id="passport-title">—</h2>
+            <button type="button" class="icon-btn" id="btn-close-passport" aria-label="Close" data-i18n-aria="passport.close">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" /></svg>
+            </button>
+          </div>
+          <div class="passport-meta-row">
+            <span class="passport-badge" id="passport-badge"></span>
+            <p class="passport-subtitle" id="passport-subtitle"></p>
+          </div>
+          <button type="button" class="id-chip" id="passport-id" translate="no" title="Copy ID" data-i18n-title="passport.copy_id"></button>
+        </div>
+
+        <div class="passport-kpis" id="passport-kpis"></div>
+        <div class="passport-badges" id="passport-badges"></div>
+
+        <div class="passport-tabs" role="tablist" aria-label="Site Passport" data-i18n-aria="passport.tabs_label">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="passport-panel-core" data-tab="core" data-i18n="passport.tab_core">Overview</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="passport-panel-cutaway" data-tab="cutaway" data-i18n="passport.tab_cutaway">3D Cutaway &amp; What-If</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="passport-panel-twin" data-tab="twin" data-i18n="passport.tab_twin">Digital Twin</button>
+        </div>
+
+        <div class="passport-body">
+          <div class="tab-panel active" role="tabpanel" id="passport-panel-core">
+            <div id="passport-core-content"></div>
+            <details class="spec-accordion" id="passport-swot-details">
+              <summary data-i18n="passport.section_swot">SWOT &amp; Validation</summary>
+              <div class="accordion-body" id="passport-panel-swot" data-extension-slot="passport-swot"></div>
+            </details>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="passport-panel-cutaway" data-extension-slot="passport-cutaway"></div>
+          <div class="tab-panel" role="tabpanel" id="passport-panel-twin" data-extension-slot="passport-twin"></div>
+        </div>
+
+        <div class="passport-footer">
+          <div class="passport-secondary">
+            <button type="button" class="text-btn" id="btn-passport-fly" data-i18n="passport.fly_to">Focus on Map</button>
+            <button type="button" class="text-btn" id="btn-passport-backbone" aria-expanded="false" aria-controls="cad-plane" data-i18n="passport.open_backbone">River Profile</button>
+          </div>
+          <button type="button" class="action-btn primary" id="btn-passport-primary"></button>
+          <div class="passport-feedback" id="passport-feedback" aria-live="polite"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Secondary views (no Atlas chrome) -->
+    <section class="ext-workspace hidden" id="view-validation" data-extension-slot="view-validation"></section>
+    <section class="ext-workspace hidden" id="view-twins" data-extension-slot="view-twins"></section>
+  </div>
+
+  <!-- Expanded 3D cutaway (native modal dialog, opened with showModal()) -->
+  <dialog class="cutaway-modal" id="cutaway-modal" aria-labelledby="cutaway-modal-title">
+    <div class="theater-head">
+      <div class="theater-title-group">
+        <h2 class="theater-title" id="cutaway-modal-title" data-i18n="cutaway.theater_title">3D gorge &amp; powerhouse cutaway</h2>
+        <span class="theater-sub" id="cutaway-modal-sub"></span>
+      </div>
+      <div class="seg theater-scenarios" role="group" aria-label="Hydrological Scenario" data-i18n-aria="whatif.scenario_label">
+        <button type="button" class="seg-btn theater-scen-btn active" data-theater-scenario="normal" data-i18n="whatif.scenario_normal">Normal (1.0×)</button>
+        <button type="button" class="seg-btn theater-scen-btn" data-theater-scenario="drought_30" data-i18n="whatif.scenario_drought">Drought −30%</button>
+        <button type="button" class="seg-btn theater-scen-btn" data-theater-scenario="wet_25" data-i18n="whatif.scenario_wet">Wet +25%</button>
+      </div>
+      <span class="eng-eco-badge" id="cutaway-modal-eco"></span>
+      <button type="button" class="icon-btn" id="cutaway-modal-close" aria-label="Close 3D view" data-i18n-aria="cutaway.close_theater">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" /></svg>
+      </button>
+    </div>
+    <div class="theater-stage">
+      <div class="theater-canvas" id="cutaway-modal-canvas"></div>
+      <div class="cutaway-callouts" id="cutaway-modal-callouts" aria-hidden="true"></div>
+      <div class="theater-toolbar">
+        <div class="seg cutaway-cam-presets" role="group" aria-label="Camera" data-i18n-aria="cutaway.camera_group">
+          <button type="button" class="seg-btn" data-cam-preset="overview" data-i18n="cutaway.cam_overview">Overview</button>
+          <button type="button" class="seg-btn" data-cam-preset="intake" data-i18n="cutaway.cam_intake">Intake</button>
+          <button type="button" class="seg-btn" data-cam-preset="turbine" data-i18n="cutaway.cam_turbine">Turbine bay</button>
+          <button type="button" class="seg-btn" data-cam-preset="section" data-i18n="cutaway.cam_section">Section</button>
+          <button type="button" class="seg-btn" data-cam-preset="reset" data-i18n="cutaway.cam_reset">Reset</button>
+        </div>
+        <label class="theater-toggle"><input type="checkbox" id="toggle-cutaway-callouts" checked /><span data-i18n="cutaway.callouts_toggle">Engineering callouts</span></label>
+      </div>
+      <dl class="theater-readouts" id="cutaway-modal-readouts"></dl>
+    </div>
+  </dialog>
+
+  <script src="/vendor/maplibre-gl.js"></script>
+  <script type="module" src="/js/app.js?v=20261205-3"></script>
+  <script type="module" src="/js/passport_engineering.js?v=20261205-3"></script>
+  <script type="module" src="/js/twin.js?v=20261205-3"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-.PHONY: up up-prod down ps logs smoke e2e-ui test-extended-api clean example-mine example-mine-stop example-opcua example-opcua-stop verify-opcua-gateway install upgrade uninstall status endpoints upload-build generate-data copy-build unity-demo check-secrets helm-smoke lint
+.PHONY: up up-prod down ps logs smoke e2e-ui e2e-hydro test-extended-api clean example-mine example-mine-stop example-opcua example-opcua-stop verify-opcua-gateway example-hydro example-hydro-stop hydro-data install upgrade uninstall status endpoints upload-build generate-data copy-build unity-demo check-secrets helm-smoke lint
 
 # ---------------------------------------------------------------------------
 # Docker Compose deployment (local development, production, and CI): deploy/compose/
@@ -29,11 +29,19 @@ MINE_COMPOSE   := examples/mine/compose.yml
 OPCUA_MARKER   := deploy/compose/.example-opcua
 GATEWAY_COMPOSE := deploy/compose/docker-compose.gateway.yml
 OPCUA_COMPOSE  := examples/opcua/compose.yml
+GEO_COMPOSE        := deploy/compose/docker-compose.geo.yml
+GEO_PROD_COMPOSE   := deploy/compose/docker-compose.geo.prod.yml
+HYDRO_MARKER       := deploy/compose/.example-hydro
+HYDRO_COMPOSE      := deploy/compose/docker-compose.example-hydro.yml
+HYDRO_PROD_COMPOSE := deploy/compose/docker-compose.example-hydro.prod.yml
+HYDRO_DEV_ARGS     := -f $(GEO_COMPOSE) -f $(HYDRO_COMPOSE)
+HYDRO_PROD_ARGS    := -f $(GEO_COMPOSE) -f $(GEO_PROD_COMPOSE) -f $(HYDRO_COMPOSE) -f $(HYDRO_PROD_COMPOSE)
 COMPOSE_PROD_BASE   := $(COMPOSE_BASE) -f $(PROD_COMPOSE)$(if $(MQTTS_ACTIVE), -f $(MQTTS_COMPOSE))$(if $(OIDC_ACTIVE), -f $(OIDC_COMPOSE))$(if $(OIDC_IDP_ACTIVE), -f $(KEYCLOAK_COMPOSE))
 COMPOSE_ACTIVE_BASE := $(if $(wildcard $(PROD_MARKER)),$(COMPOSE_PROD_BASE),$(COMPOSE_BASE))
-COMPOSE_EXAMPLES    := $(if $(wildcard $(MINE_MARKER)), -f $(MINE_COMPOSE))$(if $(wildcard $(OPCUA_MARKER)), -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE))
-COMPOSE_DEV         := $(COMPOSE_BASE)$(COMPOSE_EXAMPLES)
-COMPOSE_PROD        := $(COMPOSE_PROD_BASE)$(COMPOSE_EXAMPLES)
+COMPOSE_EXAMPLES_DEV  := $(if $(wildcard $(MINE_MARKER)), -f $(MINE_COMPOSE))$(if $(wildcard $(OPCUA_MARKER)), -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE))$(if $(wildcard $(HYDRO_MARKER)), $(HYDRO_DEV_ARGS))
+COMPOSE_EXAMPLES_PROD := $(if $(wildcard $(MINE_MARKER)), -f $(MINE_COMPOSE))$(if $(wildcard $(OPCUA_MARKER)), -f $(GATEWAY_COMPOSE) -f $(OPCUA_COMPOSE))$(if $(wildcard $(HYDRO_MARKER)), $(HYDRO_PROD_ARGS))
+COMPOSE_DEV         := $(COMPOSE_BASE)$(COMPOSE_EXAMPLES_DEV)
+COMPOSE_PROD        := $(COMPOSE_PROD_BASE)$(COMPOSE_EXAMPLES_PROD)
 COMPOSE             := $(if $(wildcard $(PROD_MARKER)),$(COMPOSE_PROD),$(COMPOSE_DEV))
 
 ## Start the Dev Profile with Docker Compose (first run: generates credentials)
@@ -85,6 +93,10 @@ test-extended-api:
 e2e-ui:
 	@bash scripts/compose-e2e-ui.sh
 
+## Headless Playwright browser E2E check of the Hydro Portal (3D Map, CAD profile, Three.js cutaway, Validation Lab, EN/KZ)
+e2e-hydro:
+	@bash scripts/compose-e2e-hydro.sh
+
 ## Run the Example Mine (twins + haul-cycle simulator + Grafana dashboard) on the compose stack
 example-mine: $(if $(wildcard $(PROD_MARKER)),up-prod,up)
 	$(COMPOSE) -f $(MINE_COMPOSE) up -d --build --wait --wait-timeout 300
@@ -109,10 +121,26 @@ example-opcua-stop:
 verify-opcua-gateway:
 	@bash scripts/verify-opcua-gateway.sh
 
+## Download Zenodo BOKU/Hydro4U + HP:CA datasets (SHA-256 verified), build
+## Kazakhstan SQLite catalog across all 3 Optimization Profiles, and verify invariants
+hydro-data:
+	python3 -m examples.hydro.pipeline.build --online-swot --verify
+
+## Run the OpenEgiz Hydro Reference Example (PostGIS + Martin + Hydro Portal + starter Twins + seasonal simulator + Grafana dashboard)
+example-hydro: $(if $(wildcard $(PROD_MARKER)),up-prod,up)
+	@mkdir -p examples/hydro/data
+	$(COMPOSE) $(if $(wildcard $(PROD_MARKER)),$(HYDRO_PROD_ARGS),$(HYDRO_DEV_ARGS)) up -d --build --wait --wait-timeout 300
+	@touch $(HYDRO_MARKER)
+	@echo "Example Hydro running: Hydro Portal http://localhost:$${HYDRO_PORTAL_PORT:-8088} | Grafana -> Dashboards -> OpenEgiz Examples -> Example Hydro"
+
+## Stop the Example Hydro simulator and portal (PostGIS catalog, Twins, and telemetry stay)
+example-hydro-stop:
+	$(COMPOSE) $(if $(wildcard $(PROD_MARKER)),$(HYDRO_PROD_ARGS),$(HYDRO_DEV_ARGS)) stop hydro-simulator hydro-portal
+
 ## Stop the platform and DELETE all its data and credentials
 clean:
 	docker compose -p $${COMPOSE_PROJECT_NAME:-openegiz} down -v --remove-orphans
-	rm -f deploy/compose/.env $(MINE_MARKER) $(OPCUA_MARKER) $(PROD_MARKER)
+	rm -f deploy/compose/.env $(MINE_MARKER) $(OPCUA_MARKER) $(HYDRO_MARKER) $(PROD_MARKER)
 
 # ---------------------------------------------------------------------------
 # Helm v3 deployment (Kubernetes): charts/openegiz
@@ -206,7 +234,11 @@ lint:
 	python3 packaging/grafana-plugins/verify_bundle.py
 	@bash scripts/compose-env.sh
 	docker compose -f deploy/compose/docker-compose.yml config -q
+	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.geo.yml config -q
+	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.geo.yml -f deploy/compose/docker-compose.example-hydro.yml config -q
 	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml config -q
+	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.geo.yml -f deploy/compose/docker-compose.geo.prod.yml config -q
+	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.geo.yml -f deploy/compose/docker-compose.geo.prod.yml -f deploy/compose/docker-compose.example-hydro.yml -f deploy/compose/docker-compose.example-hydro.prod.yml config -q
 	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.mqtts.yml config -q
 	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.oidc.yml config -q
 	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.oidc.yml -f deploy/compose/docker-compose.keycloak.yml config -q
@@ -214,11 +246,14 @@ lint:
 	python3 scripts/test-compose-prod-cli.py
 	python3 -m unittest discover -s sdk/python/tests -v
 	python3 -m unittest scripts/test_migrate_influx_history.py
+	python3 -m unittest discover -s examples/hydro/tests -v
 	@# Every compose image must be pinned to an exact x.y.z version (no
 	@# :latest, no floating major.minor tags).
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.yml
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.prod.yml
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.gateway.yml
+	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.geo.yml
+	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.example-hydro.yml
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.keycloak.yml
 	@# Extended API (services/extended-api/): TypeScript must compile and its
 	@# stack-independent unit tests (auth middleware) must pass. Needs node/yarn.
