@@ -38,11 +38,35 @@ _Avoid_: Unity build, 3D model, asset pack
 A self-contained, runnable industrial scenario (Twin definitions, simulator, and dashboard) shipped with the platform to demonstrate and verify end-to-end behavior.
 _Avoid_: Demo, lab, course scenario, contest scenario
 
+**Digital Twin Prototype (DTP)**:
+An unlinked Twin (`attributes.iso23247.lifecycleStage: "DTP"`) representing a design specification, engineering baseline, or flowsheet prior to binding to a live physical asset (ADR-0012).
+_Avoid_: Draft twin, template instance, offline blueprint
+
+**Digital Twin Instance (DTI)**:
+A live Twin (`attributes.iso23247.lifecycleStage: "DTI"`) bound to and synchronized with a specific physical asset through live Telemetry and optional closed-loop control (ADR-0012).
+_Avoid_: Live device copy, runtime twin
+
+**Digital Thread Ledger**:
+The append-only store of immutable directed lifecycle links and audit events connecting Twins across design, engineering, operations, validation, and maintenance stages (ADR-0012).
+_Avoid_: Audit trail, lineage graph DB, link table
+
 ### Platform Operations
 
 **Deployment Profile**:
 A named runtime configuration balancing onboarding speed against security hardening—specifically the **Dev Profile** (single-command localhost quickstart) and the **Production Profile** (TLS reverse proxy, authenticated messaging, and internal-only storage and APIs).
 _Avoid_: Mode, environment, flavor
+
+**Capability Overlay**:
+An opt-in, pinned multi-arch service layer attached to OpenEgiz Core via Compose or Helm overlays over the unified MQTT, Ditto, and TimescaleDB bus without mutating core schemas or breaking Deployment Profile isolation (ADR-0004, ADR-0012).
+_Avoid_: Sidecar hack, fork, plugin service
+
+**Control Gateway**:
+The opt-in bidirectional Capability Overlay (`control-gateway`) translating Ditto live commands and on-demand `PULL` reads over MQTT 5 into Safety-Gate-checked OPC UA operations and immutable command audit records (ADR-0012).
+_Avoid_: Actuator proxy, write bridge, PLC driver
+
+**Safety Gate**:
+The deterministic policy engine inside the Control Gateway enforcing allowlists, operating modes (`MONITOR`, `ADVISORY`, `AUTO`), kill-switch state, telemetry freshness watchdogs, interlocks, min/max clamping, and rate-of-change limits before any field write (ADR-0012).
+_Avoid_: Guardrail middleware, command filter, firewall
 
 **Extended API**:
 The platform-owned HTTP service providing aggregated Twin, Twin Type, and Policy operations on top of the core digital twin engine for the Grafana interface.

@@ -1,0 +1,13 @@
+# Production Profile overlay for the Bidirectional Control Gateway (ADR-0004, ADR-0012).
+#
+# Layer on top of docker-compose.yml + docker-compose.prod.yml +
+# docker-compose.control-gateway.yml:
+# - Unpublishes the control-gateway HTTP port so it remains internal-only.
+# - Passes authenticated MQTT credentials matching the Production Profile broker.
+
+services:
+  control-gateway:
+    ports: !reset []
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:?run make up-prod to generate .env}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?run make up-prod to generate .env}

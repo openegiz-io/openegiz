@@ -23,9 +23,10 @@ export const buildOpenApiSpec = (serverUrl: string = '/api/v1') => ({
     ],
     tags: [
         { name: 'System', description: 'Service health and API specification' },
-        { name: 'Twins', description: 'Digital Twin lifecycle and parent-child composition' },
+        { name: 'Twins', description: 'Digital Twin lifecycle, sync health, and parent-child composition' },
         { name: 'Types', description: 'Reusable Twin Type templates and instantiation' },
         { name: 'Policies', description: 'Access-control Policy discovery via Ditto HTTP API' },
+        { name: 'Digital Thread', description: 'ISO 23247 Digital Thread Ledger links, lineage, validation, and audit events' },
         { name: 'Connections', description: 'Eclipse Ditto connectivity management' },
     ],
     components: {
@@ -61,6 +62,51 @@ export const buildOpenApiSpec = (serverUrl: string = '/api/v1') => ({
                 },
                 additionalProperties: true,
             },
+            Iso23247Relationship: {
+                type: 'object',
+                required: ['type', 'targetId'],
+                properties: {
+                    type: { type: 'string', example: 'feeds' },
+                    targetId: { type: 'string', example: 'openegiz:pump-02' },
+                    metadata: {
+                        type: 'object',
+                        additionalProperties: true,
+                    },
+                },
+            },
+            Iso23247Profile: {
+                type: 'object',
+                description: 'Opt-in ISO 23247 Twin Profile metadata (ADR-0012)',
+                required: ['omeCategory', 'lifecycleStage', 'globalId'],
+                properties: {
+                    omeCategory: {
+                        type: 'string',
+                        enum: [
+                            'personnel',
+                            'equipment',
+                            'material',
+                            'process',
+                            'facility',
+                            'environment',
+                            'product',
+                            'supporting_document',
+                        ],
+                    },
+                    lifecycleStage: {
+                        type: 'string',
+                        enum: ['DTP', 'DTI'],
+                    },
+                    globalId: {
+                        type: 'string',
+                        description: 'Non-empty URI, URN, or UUID identifier',
+                        example: 'urn:openegiz:asset:pump-01',
+                    },
+                    relationships: {
+                        type: 'array',
+                        items: { $ref: '#/components/schemas/Iso23247Relationship' },
+                    },
+                },
+            },
             Twin: {
                 type: 'object',
                 properties: {
@@ -69,6 +115,9 @@ export const buildOpenApiSpec = (serverUrl: string = '/api/v1') => ({
                     definition: { type: 'string' },
                     attributes: {
                         type: 'object',
+                        properties: {
+                            iso23247: { $ref: '#/components/schemas/Iso23247Profile' },
+                        },
                         additionalProperties: true,
                     },
                     features: {
@@ -77,6 +126,152 @@ export const buildOpenApiSpec = (serverUrl: string = '/api/v1') => ({
                     },
                 },
                 additionalProperties: true,
+            },
+            FeatureResidual: {
+                type: 'object',
+                required: ['feature', 'actual', 'predicted', 'residual'],
+                properties: {
+                    feature: { type: 'string', example: 'power_kw' },
+                    actual: { type: 'number', example: 412.5 },
+                    predicted: { type: 'number', example: 405.0 },
+                    residual: { type: 'number', example: 7.5 },
+                    unit: { type: 'string', example: 'kW' },
+                },
+            },
+            TwinHealthRecord: {
+                type: 'object',
+                required: ['thingId', 'lastModified', 'syncLagMs', 'staleAfterSec', 'status'],
+                properties: {
+                    thingId: { type: 'string', example: 'openegiz:pump-01' },
+                    lastModified: { type: 'string', format: 'date-time', nullable: true },
+                    syncLagMs: { type: 'number', nullable: true },
+                    staleAfterSec: { type: 'number', example: 15 },
+                    status: { type: 'string', enum: ['healthy', 'stale', 'unknown'] },
+                    residuals: {
+                        type: 'array',
+                        items: { $ref: '#/components/schemas/FeatureResidual' },
+                    },
+                },
+            },
+            TwinHealthListResponse: {
+                type: 'object',
+                required: ['staleAfterSec', 'evaluatedAt', 'summary', 'items'],
+                properties: {
+                    staleAfterSec: { type: 'number' },
+                    evaluatedAt: { type: 'string', format: 'date-time' },
+                    summary: {
+                        type: 'object',
+                        required: ['total', 'healthy', 'stale', 'unknown'],
+                        properties: {
+                            total: { type: 'integer' },
+                            healthy: { type: 'integer' },
+                            stale: { type: 'integer' },
+                            unknown: { type: 'integer' },
+                        },
+                    },
+                    items: {
+                        type: 'array',
+                        items: { $ref: '#/components/schemas/TwinHealthRecord' },
+                    },
+                },
+            },
+            DigitalThreadLinkInput: {
+                type: 'object',
+                required: ['threadId', 'sourceTwinId', 'targetTwinId', 'sourceStage', 'targetStage', 'relationType'],
+                properties: {
+                    threadId: { type: 'string', example: 'thread-line-1' },
+                    sourceTwinId: { type: 'string', example: 'openegiz:dtp-pump-v1' },
+                    targetTwinId: { type: 'string', example: 'openegiz:pump-01' },
+                    sourceStage: {
+                        type: 'string',
+                        enum: ['design', 'engineering', 'operations', 'validation', 'maintenance'],
+                    },
+                    targetStage: {
+                        type: 'string',
+                        enum: ['design', 'engineering', 'operations', 'validation', 'maintenance'],
+                    },
+                    relationType: { type: 'string', example: 'instantiated_from' },
+                    sourceStoreRef: { type: 'string' },
+                    targetStoreRef: { type: 'string' },
+                    metadata: { type: 'object', additionalProperties: true },
+                    actor: { type: 'string' },
+                },
+            },
+            DigitalThreadLink: {
+                allOf: [
+                    { $ref: '#/components/schemas/DigitalThreadLinkInput' },
+                    {
+                        type: 'object',
+                        required: ['id', 'createdAt', 'actor'],
+                        properties: {
+                            id: { type: 'string', format: 'uuid' },
+                            createdAt: { type: 'string', format: 'date-time' },
+                            actor: { type: 'string' },
+                        },
+                    },
+                ],
+            },
+            DigitalThreadEvent: {
+                type: 'object',
+                required: ['id', 'eventType', 'actor', 'createdAt', 'details'],
+                properties: {
+                    id: { type: 'string', format: 'uuid' },
+                    eventType: { type: 'string', example: 'link_created' },
+                    threadId: { type: 'string' },
+                    linkId: { type: 'string' },
+                    actor: { type: 'string' },
+                    createdAt: { type: 'string', format: 'date-time' },
+                    details: { type: 'object', additionalProperties: true },
+                },
+            },
+            DigitalThreadLineageResponse: {
+                type: 'object',
+                required: ['rootTwinId', 'direction', 'maxDepth', 'truncated', 'nodes', 'edges'],
+                properties: {
+                    rootTwinId: { type: 'string' },
+                    direction: { type: 'string', enum: ['upstream', 'downstream', 'both'] },
+                    maxDepth: { type: 'integer' },
+                    truncated: { type: 'boolean' },
+                    nodes: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            required: ['twinId', 'depth', 'stages'],
+                            properties: {
+                                twinId: { type: 'string' },
+                                depth: { type: 'integer' },
+                                stages: { type: 'array', items: { type: 'string' } },
+                            },
+                        },
+                    },
+                    edges: {
+                        type: 'array',
+                        items: { $ref: '#/components/schemas/DigitalThreadLink' },
+                    },
+                },
+            },
+            DigitalThreadValidationResponse: {
+                type: 'object',
+                required: [
+                    'threadId',
+                    'checkedLinks',
+                    'validLinks',
+                    'brokenLinks',
+                    'missingSource',
+                    'missingTarget',
+                    'forbiddenOrError',
+                    'validatedAt',
+                ],
+                properties: {
+                    threadId: { type: 'string', nullable: true },
+                    checkedLinks: { type: 'integer' },
+                    validLinks: { type: 'integer' },
+                    brokenLinks: { type: 'integer' },
+                    missingSource: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                    missingTarget: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                    forbiddenOrError: { type: 'array', items: { type: 'object', additionalProperties: true } },
+                    validatedAt: { type: 'string', format: 'date-time' },
+                },
             },
             TwinType: {
                 allOf: [{ $ref: '#/components/schemas/Twin' }],
@@ -574,6 +769,225 @@ export const buildOpenApiSpec = (serverUrl: string = '/api/v1') => ({
                         content: { 'application/json': { schema: { $ref: '#/components/schemas/Policy' } } },
                     },
                     '404': { description: 'Policy not found' },
+                },
+            },
+        },
+        '/twins/health': {
+            get: {
+                tags: ['Twins'],
+                summary: 'Evaluate Twin synchronization health and optional model residuals (ISO 23247)',
+                operationId: 'getTwinsHealth',
+                parameters: [
+                    { name: 'thingId', in: 'query', required: false, schema: { type: 'string' } },
+                    { name: 'namespace', in: 'query', required: false, schema: { type: 'string' } },
+                    {
+                        name: 'staleAfterSec',
+                        in: 'query',
+                        required: false,
+                        schema: { type: 'number', default: 15 },
+                    },
+                ],
+                responses: {
+                    '200': {
+                        description: 'Twin synchronization health summary',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/TwinHealthListResponse' },
+                            },
+                        },
+                    },
+                    '400': { description: 'Invalid query parameter' },
+                },
+            },
+        },
+        '/twins/{twinId}/health': {
+            parameters: [{ $ref: '#/components/parameters/TwinId' }],
+            get: {
+                tags: ['Twins'],
+                summary: 'Evaluate synchronization health and residuals for a single Twin',
+                operationId: 'getTwinHealthById',
+                parameters: [
+                    {
+                        name: 'staleAfterSec',
+                        in: 'query',
+                        required: false,
+                        schema: { type: 'number', default: 15 },
+                    },
+                ],
+                responses: {
+                    '200': {
+                        description: 'Per-twin synchronization health',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/TwinHealthRecord' },
+                            },
+                        },
+                    },
+                    '400': { description: 'Invalid query parameter' },
+                    '404': { description: 'Twin not found' },
+                },
+            },
+        },
+        '/digital-thread/links': {
+            post: {
+                tags: ['Digital Thread'],
+                summary: 'Create an immutable directed Digital Thread lifecycle link',
+                operationId: 'createDigitalThreadLink',
+                requestBody: {
+                    required: true,
+                    content: {
+                        'application/json': {
+                            schema: { $ref: '#/components/schemas/DigitalThreadLinkInput' },
+                        },
+                    },
+                },
+                responses: {
+                    '201': {
+                        description: 'Immutable link created',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/DigitalThreadLink' },
+                            },
+                        },
+                    },
+                    '400': { description: 'Validation error' },
+                },
+            },
+            get: {
+                tags: ['Digital Thread'],
+                summary: 'List Digital Thread links with optional filters',
+                operationId: 'listDigitalThreadLinks',
+                parameters: [
+                    { name: 'threadId', in: 'query', required: false, schema: { type: 'string' } },
+                    { name: 'twinId', in: 'query', required: false, schema: { type: 'string' } },
+                    {
+                        name: 'stage',
+                        in: 'query',
+                        required: false,
+                        schema: {
+                            type: 'string',
+                            enum: ['design', 'engineering', 'operations', 'validation', 'maintenance'],
+                        },
+                    },
+                    { name: 'relationType', in: 'query', required: false, schema: { type: 'string' } },
+                    { name: 'limit', in: 'query', required: false, schema: { type: 'integer', default: 100 } },
+                ],
+                responses: {
+                    '200': {
+                        description: 'Filtered Digital Thread links',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        items: {
+                                            type: 'array',
+                                            items: { $ref: '#/components/schemas/DigitalThreadLink' },
+                                        },
+                                        count: { type: 'integer' },
+                                        limit: { type: 'integer' },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    '400': { description: 'Invalid filter parameter' },
+                },
+            },
+        },
+        '/digital-thread/lineage/{twinId}': {
+            parameters: [{ $ref: '#/components/parameters/TwinId' }],
+            get: {
+                tags: ['Digital Thread'],
+                summary: 'Cycle-safe bounded Digital Thread lineage traversal for a Twin',
+                operationId: 'getDigitalThreadLineage',
+                parameters: [
+                    {
+                        name: 'direction',
+                        in: 'query',
+                        required: false,
+                        schema: { type: 'string', enum: ['upstream', 'downstream', 'both'], default: 'both' },
+                    },
+                    {
+                        name: 'maxDepth',
+                        in: 'query',
+                        required: false,
+                        schema: { type: 'integer', default: 6, maximum: 20 },
+                    },
+                ],
+                responses: {
+                    '200': {
+                        description: 'Bounded lineage graph',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/DigitalThreadLineageResponse' },
+                            },
+                        },
+                    },
+                    '400': { description: 'Invalid traversal parameter' },
+                },
+            },
+        },
+        '/digital-thread/validate': {
+            post: {
+                tags: ['Digital Thread'],
+                summary: 'Validate referenced Twin IDs against Eclipse Ditto using caller credentials',
+                operationId: 'validateDigitalThreadLinks',
+                requestBody: {
+                    required: false,
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    threadId: { type: 'string' },
+                                    actor: { type: 'string' },
+                                },
+                            },
+                        },
+                    },
+                },
+                responses: {
+                    '200': {
+                        description: 'Non-mutating validation report',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/DigitalThreadValidationResponse' },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        '/digital-thread/events': {
+            get: {
+                tags: ['Digital Thread'],
+                summary: 'Read append-only Digital Thread audit events',
+                operationId: 'listDigitalThreadEvents',
+                parameters: [
+                    { name: 'threadId', in: 'query', required: false, schema: { type: 'string' } },
+                    { name: 'eventType', in: 'query', required: false, schema: { type: 'string' } },
+                    { name: 'limit', in: 'query', required: false, schema: { type: 'integer', default: 100 } },
+                ],
+                responses: {
+                    '200': {
+                        description: 'Append-only Digital Thread events',
+                        content: {
+                            'application/json': {
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        items: {
+                                            type: 'array',
+                                            items: { $ref: '#/components/schemas/DigitalThreadEvent' },
+                                        },
+                                        count: { type: 'integer' },
+                                        limit: { type: 'integer' },
+                                    },
+                                },
+                            },
+                        },
+                    },
                 },
             },
         },

@@ -3,6 +3,7 @@ import { router as twinRoutes } from './routes/twin.routes';
 import { router as typesRoutes } from './routes/type.routes';
 import { router as connectionsRoutes, v1Router as connectionsV1Routes } from './routes/connection.routes';
 import { router as policyRoutes } from './routes/policy.routes';
+import { router as digitalThreadRoutes } from './routes/digitalThread.routes';
 
 /**
  * Connection routes carry their own authentication (`requireDevopsAuth`).
@@ -21,9 +22,11 @@ export const router = (app: Express) => {
     app.use('/api/v1/twins', twinRoutes);
     app.use('/api/v1/types', typesRoutes);
     app.use('/api/v1/policies', policyRoutes);
+    app.use('/api/v1/digital-thread', digitalThreadRoutes);
 
     // Legacy /api/* routes preserved for Grafana Plugin Bundle proxy compatibility
     app.use('/api/twins', twinRoutes);
     app.use('/api/types', typesRoutes);
     app.use('/api/policies', policyRoutes);
+    app.use('/api/digital-thread', digitalThreadRoutes);
 };

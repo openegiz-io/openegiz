@@ -210,6 +210,8 @@ lint:
 	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.mqtts.yml config -q
 	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.oidc.yml config -q
 	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.oidc.yml -f deploy/compose/docker-compose.keycloak.yml config -q
+	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.control-gateway.yml config -q
+	docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.prod.yml -f deploy/compose/docker-compose.control-gateway.yml -f deploy/compose/docker-compose.control-gateway.prod.yml config -q
 	python3 scripts/check-compose-profiles.py
 	python3 scripts/test-compose-prod-cli.py
 	python3 -m unittest discover -s sdk/python/tests -v
@@ -219,6 +221,7 @@ lint:
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.yml
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.prod.yml
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.gateway.yml
+	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.control-gateway.yml
 	@bash scripts/compose-pinned-images.sh deploy/compose/docker-compose.keycloak.yml
 	@# Extended API (services/extended-api/): TypeScript must compile and its
 	@# stack-independent unit tests (auth middleware) must pass. Needs node/yarn.

@@ -9,6 +9,7 @@ import { BodyCannotBeEmptyResponse, NoDeletionChildrenInTypes, NotParentResponse
 import { DittoThing, RequestResponse } from '../types';
 import { hasRestrictedAttributes, copyRestrictedAttributes, getParentAttribute, initAttributes, sameParent, setNullValuesOfFeatures, setParent, removeRestrictedAttributesForThing, arraysAreEquals } from '../attributes/functions';
 import { attCopyOf, attParent, attType } from '../attributes/consts';
+import { validateThingIso23247Attribute } from '../attributes/iso23247';
 
 
 
@@ -200,6 +201,8 @@ export const getAllParentOfThing = async (thingId: string, isType: boolean): Pro
 export const createThingWithoutSpecificId = async (body: DittoThing, isType: boolean, parent?: string): Promise<RequestResponse> => {
     if (body === null || body === undefined || Object.keys(body).length === 0) return BodyCannotBeEmptyResponse
     if (hasRestrictedAttributes(body)) return RestrictedAttributesResponse
+    const isoValidationError = validateThingIso23247Attribute(body)
+    if (isoValidationError) return isoValidationError
     if (body != null) body = initAttributes(body, isType, parent)
     return modifyResponseThing(await executePOST(queryThings, body))
 }
@@ -254,6 +257,8 @@ export const updateThing = async (thingId: string, isType: boolean, body?: Ditto
     if (body && Object.keys(body).length > 0) {
         console.log("[Create/Update thing] Checking if body has restricted attributes...")
         if (checkRestricted && hasRestrictedAttributes(body)) return RestrictedAttributesResponse
+        const isoValidationError = validateThingIso23247Attribute(body)
+        if (isoValidationError) return isoValidationError
         let thing: DittoThing = {}
         if (statusIsCorrect(response.status)) {
             console.log("[Create/Update thing] Updating data of the existing thing...")
@@ -328,6 +333,12 @@ export const patchThing = async (thingId: string, body: DittoThing, isType: bool
     if (hasRestrictedAttributes(body)) return RestrictedAttributesResponse
 
     const thingData = await executeGET(queryThingWithId(thingId, isType))
+    const isoValidationError = validateThingIso23247Attribute(body, {
+        allowNullDelete: true,
+        existingProfile: statusIsCorrect(thingData.status) ? thingData.message?.attributes?.iso23247 : undefined,
+    })
+    if (isoValidationError) return isoValidationError
+
     if (statusIsCorrect(thingData.status)) {
         if (body.attributes !== undefined && body.attributes == null) {
             body.attributes = {}

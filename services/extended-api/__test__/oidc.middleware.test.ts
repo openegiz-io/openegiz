@@ -168,6 +168,48 @@ describe('OIDC mode: accepted access tokens', () => {
     },
   )
 
+  it('forwards the caller token to Ditto on Twin Sync Health and Digital Thread validation', async () => {
+    const prevStore = process.env.DIGITAL_THREAD_STORE
+    process.env.DIGITAL_THREAD_STORE = 'memory'
+    const { resetDigitalThreadStore } = require('../src/auxiliary/digitalThreadStore')
+    resetDigitalThreadStore()
+    try {
+      const app = oidcApp()
+      const token = await sign({ claims: { sub: 'alice', preferred_username: 'alice' } })
+      const auth = `Bearer ${token}`
+
+      const healthRes = await request(app).get('/api/twins/openegiz:a/health').set('Authorization', auth)
+      expect(healthRes.status).toBe(200)
+
+      const linkRes = await request(app)
+        .post('/api/digital-thread/links')
+        .set('Authorization', auth)
+        .send({
+          threadId: 'oidc-thread',
+          sourceTwinId: 'openegiz:a',
+          targetTwinId: 'openegiz:b',
+          sourceStage: 'design',
+          targetStage: 'operations',
+          relationType: 'derived_from',
+        })
+      expect(linkRes.status).toBe(201)
+      expect(linkRes.body.actor).toBe('alice')
+
+      const valRes = await request(app)
+        .post('/api/digital-thread/validate')
+        .set('Authorization', auth)
+        .send({ threadId: 'oidc-thread' })
+      expect(valRes.status).toBe(200)
+      expect(valRes.body.checkedLinks).toBe(1)
+      expect(dittoCalls.length).toBeGreaterThanOrEqual(3)
+      expect(new Set(dittoCalls.map((c) => c.authorization))).toEqual(new Set([auth]))
+    } finally {
+      resetDigitalThreadStore()
+      if (prevStore === undefined) delete process.env.DIGITAL_THREAD_STORE
+      else process.env.DIGITAL_THREAD_STORE = prevStore
+    }
+  })
+
   it('forwards the caller token on every Ditto call of every method', async () => {
     const app = oidcApp()
     const token = await sign()

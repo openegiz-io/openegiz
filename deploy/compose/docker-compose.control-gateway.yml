@@ -1,0 +1,49 @@
+# Optional Bidirectional Control Gateway overlay (ISO 23247 Safety Gate, ADR-0012).
+#
+# Layer on top of deploy/compose/docker-compose.yml (Dev Profile):
+#   docker compose -f deploy/compose/docker-compose.yml \
+#     -f deploy/compose/docker-compose.control-gateway.yml up -d --build
+#
+# For Production Profile, also layer docker-compose.control-gateway.prod.yml to
+# unpublish host ports and enforce authenticated MQTT (ADR-0004).
+
+services:
+  control-gateway:
+    build:
+      context: ../../services/control-gateway
+    image: ${CONTROL_GATEWAY_IMAGE:-ghcr.io/openegiz-io/control-gateway:dev}
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: "8091"
+      SAFETY_POLICY_PATH: /config/policy.json
+      MQTT_HOST: ${CONTROL_GATEWAY_MQTT_HOST:-mosquitto}
+      MQTT_PORT: ${CONTROL_GATEWAY_MQTT_PORT:-1883}
+      MQTT_USERNAME: ""
+      MQTT_PASSWORD: ""
+      OPCUA_ENDPOINT: ${OPCUA_ENDPOINT:-opc.tcp://opcua-simulator:4840/freeopcua/server/}
+      OPCUA_TIMEOUT_SEC: ${OPCUA_TIMEOUT_SEC:-5.0}
+      PGHOST: timescaledb
+      PGPORT: "5432"
+      PGDATABASE: openegiz
+      PGUSER: ${CONTROL_AUDIT_DB_USER:-postgres}
+      PGPASSWORD: ${CONTROL_AUDIT_DB_PASSWORD:-${TIMESCALEDB_PASSWORD}}
+      LOG_LEVEL: ${CONTROL_GATEWAY_LOG_LEVEL:-INFO}
+    ports:
+      - "${OPENEGIZ_BIND:-127.0.0.1}:${CONTROL_GATEWAY_PORT:-8091}:8091"
+    volumes:
+      - ${CONTROL_GATEWAY_POLICY_FILE:-../../services/control-gateway/policy.example.json}:/config/policy.json:ro
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health', timeout=3)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s

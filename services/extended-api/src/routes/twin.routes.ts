@@ -1,13 +1,16 @@
 import Router from 'express-promise-router'
 import { twinController } from '../controllers/twin.controller'
+import { twinHealthController } from '../controllers/twinHealth.controller'
 
 export const router = Router()
 
 router.get("/", twinController.getRootTwins)
 router.post("/", twinController.postTwin)
 router.put("/fix", twinController.fix)
+router.get("/health", twinHealthController.getTwinsHealth)
 
 // twinId
+router.get("/:thingId/health", twinHealthController.getTwinHealthById)
 router.get("/:twinId", twinController.getTwinById)
 router.put("/:twinId", twinController.putTwinById)
 router.patch("/:twinId", twinController.patchTwinById)

@@ -35,6 +35,8 @@ PROD_FILE = os.path.join(COMPOSE_DIR, "docker-compose.prod.yml")
 MQTTS_FILE = os.path.join(COMPOSE_DIR, "docker-compose.mqtts.yml")
 RELEASE_FILE = os.path.join(COMPOSE_DIR, "docker-compose.release.yml")
 GATEWAY_FILE = os.path.join(COMPOSE_DIR, "docker-compose.gateway.yml")
+CONTROL_GATEWAY_FILE = os.path.join(COMPOSE_DIR, "docker-compose.control-gateway.yml")
+CONTROL_GATEWAY_PROD_FILE = os.path.join(COMPOSE_DIR, "docker-compose.control-gateway.prod.yml")
 MINE_FILE = os.path.join(ROOT, "examples", "mine", "compose.yml")
 OPCUA_FILE = os.path.join(ROOT, "examples", "opcua", "compose.yml")
 OIDC_FILE = os.path.join(COMPOSE_DIR, "docker-compose.oidc.yml")
@@ -235,6 +237,24 @@ def check_prod_with_opcua_gateway() -> None:
     assert not services["opcua-simulator"].get("ports"), "opcua-simulator must not publish host ports"
 
 
+def check_control_gateway_overlays() -> None:
+    dev_services = compose_config([BASE_FILE, CONTROL_GATEWAY_FILE])["services"]
+    cg_dev = dev_services["control-gateway"]
+    ports = cg_dev.get("ports") or []
+    assert any(
+        int(p["target"]) == 8091 and p.get("host_ip") == "127.0.0.1"
+        for p in ports
+    ), f"Dev control-gateway must bind port 8091 on 127.0.0.1, got: {ports}"
+    assert cg_dev.get("build"), "Dev control-gateway must build from source"
+
+    prod_services = compose_config([BASE_FILE, PROD_FILE, CONTROL_GATEWAY_FILE, CONTROL_GATEWAY_PROD_FILE])["services"]
+    cg_prod = prod_services["control-gateway"]
+    assert not cg_prod.get("ports"), f"Prod control-gateway must publish zero host ports, got: {cg_prod.get('ports')}"
+    cg_env = service_env(cg_prod)
+    assert cg_env.get("MQTT_USERNAME") == "openegiz", "Prod control-gateway must receive MQTT_USERNAME"
+    assert cg_env.get("MQTT_PASSWORD") == "test-mqtt-password", "Prod control-gateway must receive MQTT_PASSWORD"
+
+
 def check_oidc_common(services: dict) -> None:
     for name in PROD_INTERNAL_ONLY_SERVICES:
         ports = services[name].get("ports") or []
@@ -333,6 +353,7 @@ def main() -> int:
         ("production + mqtts overlay", check_prod_mqtts_overlay),
         ("production + example-mine overlay", check_prod_with_example_mine),
         ("production + opcua gateway overlay", check_prod_with_opcua_gateway),
+        ("control-gateway dev and prod overlays", check_control_gateway_overlays),
         ("per-user OIDC + external issuer", check_oidc_external_issuer),
         ("per-user OIDC + Reference IdP", check_oidc_reference_idp),
         ("release images (dev and production)", check_release_images),

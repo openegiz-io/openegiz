@@ -301,6 +301,7 @@ services:
       DITTO_PASSWORD_API: ${DITTO_PASSWORD}
       DITTO_USERNAME_DEVOPS: devops
       DITTO_PASSWORD_DEVOPS: ${DITTO_DEVOPS_PASSWORD}
+      MONGO_URI_DIGITAL_THREAD: ${MONGO_URI_DIGITAL_THREAD:-mongodb://mongodb:27017/openegiz_ledger}
       ALL_LOGS: "false"
       CORS_ORIGINS: ${EXTENDED_API_CORS_ORIGINS:-}
       DEFAULT_POLICY_IDS: ${EXTENDED_API_DEFAULT_POLICY_IDS:-default:basic_policy}
@@ -314,6 +315,8 @@ services:
     ports:
       - "${OPENEGIZ_BIND:-127.0.0.1}:${EXTENDED_API_PORT:-8085}:8080"
     depends_on:
+      mongodb:
+        condition: service_healthy
       ditto-nginx:
         condition: service_started
 

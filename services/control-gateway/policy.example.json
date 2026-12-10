@@ -1,0 +1,62 @@
+{
+  "default_mode": "MONITOR",
+  "watchdog_sec": 30,
+  "default_ttl_sec": 60,
+  "twin_modes": {
+    "org.openegiz.opcua:pump-01": "MONITOR"
+  },
+  "allowlist": {
+    "org.openegiz.opcua:pump-01": {
+      "watchdog_sec": 15,
+      "fields": {
+        "flow_sp_m3h": {
+          "opcua_node": "ns=2;s=flow_sp_m3h",
+          "min": 50.0,
+          "max": 200.0,
+          "max_step": 10.0,
+          "ttl_sec": 30,
+          "data_type": "Double",
+          "read_only": false,
+          "interlocks": [
+            {
+              "name": "overtemperature_block",
+              "source_thing_id": "org.openegiz.opcua:pump-01",
+              "feature": "temperature_c",
+              "operator": "gt",
+              "threshold": 85.0,
+              "action": "block",
+              "reason": "Pump temperature exceeds safe actuation threshold"
+            },
+            {
+              "name": "high_pressure_derate",
+              "source_thing_id": "org.openegiz.opcua:pump-01",
+              "feature": "pressure_bar",
+              "operator": "gte",
+              "threshold": 7.5,
+              "action": "cap_max",
+              "cap_value": 140.0,
+              "reason": "High discharge pressure limits maximum flow setpoint"
+            },
+            {
+              "name": "fault_flag_block",
+              "source_thing_id": "org.openegiz.opcua:pump-01",
+              "feature": "fault_active",
+              "operator": "eq",
+              "threshold": true,
+              "action": "block",
+              "reason": "Equipment fault flag is active"
+            }
+          ]
+        },
+        "temperature_c": {
+          "opcua_node": "ns=2;s=temperature_c",
+          "read_only": true
+        },
+        "pressure_bar": {
+          "opcua_node": "ns=2;s=pressure_bar",
+          "read_only": true
+        }
+      }
+    }
+  }
+}
