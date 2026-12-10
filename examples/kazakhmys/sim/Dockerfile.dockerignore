@@ -1,0 +1,19 @@
+# BuildKit uses this file (instead of the root .dockerignore) for sim/Dockerfile.
+*
+!examples/
+!examples/kazakhmys/
+!examples/kazakhmys/__init__.py
+!examples/kazakhmys/policy.shatyrkul.json
+!examples/kazakhmys/common/
+!examples/kazakhmys/common/**
+!examples/kazakhmys/sim/
+!examples/kazakhmys/sim/**
+!examples/kazakhmys/twin/
+!examples/kazakhmys/twin/**
+!examples/kazakhmys/portal/
+!examples/kazakhmys/portal/ledger.py
+!sdk/
+!sdk/python/
+!sdk/python/**
+**/__pycache__
+**/*.pyc

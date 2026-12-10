@@ -1,0 +1,170 @@
+{
+  "type": "FeatureCollection",
+  "name": "kazakhmys-concentrating-plants",
+  "schema": "km.sites.v1",
+  "coord_note": "Approximate district / industrial-zone reference centroids; verify each pin against imagery before release.",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "shatyrkul-of",
+      "geometry": { "type": "Point", "coordinates": [74.23, 43.60] },
+      "properties": {
+        "id": "shatyrkul-of",
+        "role": "hero",
+        "twin_id": "org.openegiz.shatyrkul:plant-01",
+        "coord_precision": "approx",
+        "name": {
+          "ru": "Шатыркульская ОФ",
+          "kk": "Шатыркөл байыту фабрикасы",
+          "en": "Shatyrkul Concentrating Plant"
+        },
+        "region": {
+          "ru": "Жамбылская обл., Шуский р-н",
+          "kk": "Жамбыл облысы, Шу ауданы",
+          "en": "Zhambyl Region, Shu District"
+        },
+        "facts": {
+          "deposits": {
+            "ru": "Шатыркуль и Жайсан",
+            "kk": "Шатыркөл және Жайсаң",
+            "en": "Shatyrkul and Zhaisan"
+          },
+          "ore_type": {
+            "ru": "медно-сульфидная руда",
+            "kk": "мыс-сульфидті кен",
+            "en": "copper-sulfide ore"
+          },
+          "distance_from_shu_km": 45,
+          "technical_launch": "2024-07",
+          "ore_mt_per_year": 1.2,
+          "concentrate_kt_per_year": 98.6
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "zhezkazgan-of",
+      "geometry": { "type": "Point", "coordinates": [67.72, 47.80] },
+      "properties": {
+        "id": "zhezkazgan-of",
+        "role": "beacon",
+        "twin_id": null,
+        "coord_precision": "approx",
+        "name": {
+          "ru": "Жезказганский обогатительный комплекс",
+          "kk": "Жезқазған байыту кешені",
+          "en": "Zhezkazgan Concentrating Complex"
+        },
+        "region": {
+          "ru": "Улытауская обл., Сатпаев / Жезказган",
+          "kk": "Ұлытау облысы, Сәтбаев / Жезқазған",
+          "en": "Ulytau Region, Satpayev / Zhezkazgan"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "balkhash-of",
+      "geometry": { "type": "Point", "coordinates": [74.97, 46.83] },
+      "properties": {
+        "id": "balkhash-of",
+        "role": "beacon",
+        "twin_id": null,
+        "coord_precision": "approx",
+        "name": {
+          "ru": "Балхашская ОФ",
+          "kk": "Балқаш байыту фабрикасы",
+          "en": "Balkhash Concentrating Plant"
+        },
+        "region": {
+          "ru": "Карагандинская обл., г. Балхаш",
+          "kk": "Қарағанды облысы, Балқаш қ.",
+          "en": "Karaganda Region, Balkhash"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "nurkazgan-of",
+      "geometry": { "type": "Point", "coordinates": [72.95, 50.17] },
+      "properties": {
+        "id": "nurkazgan-of",
+        "role": "beacon",
+        "twin_id": null,
+        "coord_precision": "approx",
+        "name": {
+          "ru": "Нурказганская ОФ",
+          "kk": "Нұрқазған байыту фабрикасы",
+          "en": "Nurkazgan Concentrating Plant"
+        },
+        "region": {
+          "ru": "Карагандинская обл., Бухар-Жырауский р-н",
+          "kk": "Қарағанды облысы, Бұқар жырау ауданы",
+          "en": "Karaganda Region, Bukhar-Zhyrau District"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "karagaily-of",
+      "geometry": { "type": "Point", "coordinates": [75.38, 49.65] },
+      "properties": {
+        "id": "karagaily-of",
+        "role": "beacon",
+        "twin_id": null,
+        "coord_precision": "approx",
+        "name": {
+          "ru": "Карагайлинская ОФ",
+          "kk": "Қарағайлы байыту фабрикасы",
+          "en": "Karagaily Concentrating Plant"
+        },
+        "region": {
+          "ru": "Карагандинская обл., Каркаралинский р-н",
+          "kk": "Қарағанды облысы, Қарқаралы ауданы",
+          "en": "Karaganda Region, Karkaraly District"
+        }
+      }
+    }
+  ],
+  "cluster_note": "Secondary Shatyrkul-Zhaisan cluster references, drawn only when the map is zoomed into the Shu cluster (zoom >= 6.8). Mine positions are approximate district references, not surveyed pit outlines.",
+  "cluster_mines": [
+    {
+      "id": "shatyrkul-mine",
+      "kind": "mine",
+      "coordinates": [74.24, 43.61],
+      "approx": true,
+      "plant": "shatyrkul-of",
+      "name": {
+        "ru": "Рудник Шатыркуль",
+        "kk": "Шатыркөл кеніші",
+        "en": "Shatyrkul mine"
+      },
+      "note": {
+        "ru": "ориентир, рядом с фабрикой",
+        "kk": "бағдар, фабрикаға жақын",
+        "en": "approximate reference, next to the plant"
+      }
+    },
+    {
+      "id": "zhaisan-mine",
+      "kind": "mine",
+      "coordinates": [73.759, 43.546],
+      "approx": true,
+      "plant": "shatyrkul-of",
+      "name": {
+        "ru": "Рудник Жайсан",
+        "kk": "Жайсаң кеніші",
+        "en": "Zhaisan mine"
+      },
+      "note": {
+        "ru": "ориентир по району",
+        "kk": "аудан бойынша бағдар",
+        "en": "approximate district reference"
+      }
+    }
+  ],
+  "haul_lines": [
+    { "id": "haul-zhaisan", "from": "zhaisan-mine", "to": "shatyrkul-of" },
+    { "id": "haul-shatyrkul", "from": "shatyrkul-mine", "to": "shatyrkul-of" }
+  ]
+}

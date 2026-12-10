@@ -1,0 +1,1348 @@
+{
+  "org.openegiz.shatyrkul:plant-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Shatyrkul Concentrating Plant",
+      "names": {
+        "ru": "Шатыркульская обогатительная фабрика",
+        "kk": "Шатыркөл байыту фабрикасы",
+        "en": "Shatyrkul Concentrating Plant"
+      },
+      "_isType": false,
+      "kind": "facility",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "facility",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:plant-01",
+        "relationships": [
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      }
+    },
+    "features": {
+      "state": {
+        "properties": {
+          "value": "steady",
+          "channel": "process"
+        }
+      },
+      "control_mode": {
+        "properties": {
+          "value": "MONITOR",
+          "channel": "process"
+        }
+      },
+      "throughput_tph": {
+        "properties": {
+          "value": 150.5,
+          "unit": "t/h",
+          "channel": "sensor"
+        }
+      },
+      "specific_energy_kwh_t": {
+        "properties": {
+          "value": 16.262,
+          "unit": "kWh/t",
+          "channel": "process"
+        }
+      },
+      "est_recovery_pct": {
+        "properties": {
+          "value": 89.11,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "est_conc_cu_pct": {
+        "properties": {
+          "value": 22.17,
+          "unit": "%",
+          "channel": "process"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:circuit-comminution": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Comminution circuit",
+      "names": {
+        "ru": "Контур дробления и измельчения",
+        "kk": "Ұсату және ұнтақтау контуры",
+        "en": "Comminution circuit"
+      },
+      "_isType": false,
+      "kind": "process",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "process",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:circuit-comminution",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:plant-01"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:plant-01",
+      "glb_nodes": [
+        "SlurryPipe_Feed",
+        "SlurryPipe_Underflow"
+      ]
+    },
+    "features": {
+      "throughput_tph": {
+        "properties": {
+          "value": 150.5,
+          "unit": "t/h",
+          "channel": "sensor"
+        }
+      },
+      "circulating_load_pct": {
+        "properties": {
+          "value": 157.3,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "est_p80_um": {
+        "properties": {
+          "value": 120.7,
+          "unit": "µm",
+          "channel": "process"
+        }
+      },
+      "target_p80_um": {
+        "properties": {
+          "value": 120.0,
+          "unit": "µm",
+          "channel": "process"
+        }
+      },
+      "specific_energy_kwh_t": {
+        "properties": {
+          "value": 13.546,
+          "unit": "kWh/t",
+          "channel": "process"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:circuit-flotation": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Flotation circuit",
+      "names": {
+        "ru": "Флотационный контур",
+        "kk": "Флотация контуры",
+        "en": "Flotation circuit"
+      },
+      "_isType": false,
+      "kind": "process",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "process",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:circuit-flotation",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:plant-01"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:plant-01",
+      "glb_nodes": [
+        "SlurryPipe_Overflow"
+      ]
+    },
+    "features": {
+      "est_recovery_pct": {
+        "properties": {
+          "value": 89.11,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "est_conc_cu_pct": {
+        "properties": {
+          "value": 22.17,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "air_flow_m3h": {
+        "properties": {
+          "value": 339.9,
+          "unit": "m³/h",
+          "channel": "sensor"
+        }
+      },
+      "reagent_gpt": {
+        "properties": {
+          "value": 31.91,
+          "unit": "g/t",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:circuit-dewatering": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Dewatering and water circuit",
+      "names": {
+        "ru": "Контур сгущения и водооборота",
+        "kk": "Қоюлату және су айналымы контуры",
+        "en": "Dewatering and water circuit"
+      },
+      "_isType": false,
+      "kind": "process",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "process",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:circuit-dewatering",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:plant-01"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:plant-01"
+    },
+    "features": {
+      "makeup_water_m3h": {
+        "properties": {
+          "value": 122.2,
+          "unit": "m³/h",
+          "channel": "sensor"
+        }
+      },
+      "return_water_m3h": {
+        "properties": {
+          "value": 114.8,
+          "unit": "m³/h",
+          "channel": "sensor"
+        }
+      },
+      "underflow_density_pct": {
+        "properties": {
+          "value": 58.0,
+          "unit": "%",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:power-bus": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Plant power bus",
+      "names": {
+        "ru": "Шина электропитания фабрики",
+        "kk": "Фабриканың электр қуаты шинасы",
+        "en": "Plant power bus"
+      },
+      "_isType": false,
+      "kind": "process",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "process",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:power-bus",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:plant-01"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:plant-01",
+      "glb_nodes": [
+        "PowerBus_01"
+      ]
+    },
+    "features": {
+      "power_kw": {
+        "properties": {
+          "value": 2434.1,
+          "unit": "kW",
+          "channel": "sensor"
+        }
+      },
+      "power_cap_kw": {
+        "properties": {
+          "value": null,
+          "unit": "kW",
+          "channel": "process"
+        }
+      },
+      "specific_energy_kwh_t": {
+        "properties": {
+          "value": 16.262,
+          "unit": "kWh/t",
+          "channel": "process"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:crusher-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Crusher",
+      "names": {
+        "ru": "Дробилка",
+        "kk": "Ұсатқыш",
+        "en": "Crusher"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:crusher-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-comminution"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-comminution",
+      "glb_nodes": [
+        "Crusher_01"
+      ]
+    },
+    "features": {
+      "state": {
+        "properties": {
+          "value": "running",
+          "channel": "process"
+        }
+      },
+      "power_kw": {
+        "properties": {
+          "value": 260.4,
+          "unit": "kW",
+          "channel": "sensor"
+        }
+      },
+      "throughput_tph": {
+        "properties": {
+          "value": 150.5,
+          "unit": "t/h",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:conveyor-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Mill feed conveyor",
+      "names": {
+        "ru": "Питающий конвейер мельницы",
+        "kk": "Диірменді қоректендіру конвейері",
+        "en": "Mill feed conveyor"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:conveyor-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-comminution"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-comminution",
+      "glb_nodes": [
+        "FeedConveyor_01"
+      ],
+      "setpoints": [
+        {
+          "key": "conveyor-01.feed_rate_sp_tph",
+          "field": "feed_rate_sp_tph",
+          "min": 90.0,
+          "max": 175.0,
+          "max_step": 5.0,
+          "unit": "t/h",
+          "nominal": 150.0,
+          "opcua_node": "ns=2;s=shatyrkul.conveyor-01.feed_rate_sp_tph"
+        }
+      ]
+    },
+    "features": {
+      "throughput_tph": {
+        "properties": {
+          "value": 150.5,
+          "unit": "t/h",
+          "channel": "sensor"
+        }
+      },
+      "feed_rate_sp_tph": {
+        "properties": {
+          "value": 150.0,
+          "unit": "t/h",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:mill-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Grinding mill",
+      "names": {
+        "ru": "Мельница",
+        "kk": "Диірмен",
+        "en": "Grinding mill"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:mill-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-comminution"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-comminution",
+      "glb_nodes": [
+        "Mill_01",
+        "Mill_01_Drum",
+        "WaterPipe_Makeup"
+      ],
+      "setpoints": [
+        {
+          "key": "mill-01.water_sp_m3h",
+          "field": "water_sp_m3h",
+          "min": 35.0,
+          "max": 95.0,
+          "max_step": 4.0,
+          "unit": "m³/h",
+          "nominal": 62.0,
+          "opcua_node": "ns=2;s=shatyrkul.mill-01.water_sp_m3h"
+        }
+      ]
+    },
+    "features": {
+      "mill_load_pct": {
+        "properties": {
+          "value": 78.12,
+          "unit": "%",
+          "channel": "sensor"
+        }
+      },
+      "makeup_water_m3h": {
+        "properties": {
+          "value": 62.33,
+          "unit": "m³/h",
+          "channel": "sensor"
+        }
+      },
+      "water_sp_m3h": {
+        "properties": {
+          "value": 62.0,
+          "unit": "m³/h",
+          "channel": "sensor"
+        }
+      },
+      "pulp_density_pct": {
+        "properties": {
+          "value": 72.4,
+          "unit": "%",
+          "channel": "sensor"
+        }
+      },
+      "liner_wear_pct": {
+        "properties": {
+          "value": 38.0,
+          "unit": "%",
+          "channel": "process"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:mill-drive-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Mill drive",
+      "names": {
+        "ru": "Привод мельницы",
+        "kk": "Диірмен жетегі",
+        "en": "Mill drive"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:mill-drive-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:mill-01"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:mill-01",
+      "glb_nodes": [
+        "Mill_01_Drive"
+      ]
+    },
+    "features": {
+      "power_kw": {
+        "properties": {
+          "value": 1611.8,
+          "unit": "kW",
+          "channel": "sensor"
+        }
+      },
+      "current_a": {
+        "properties": {
+          "value": 172.2,
+          "unit": "A",
+          "channel": "sensor"
+        }
+      },
+      "bearing_temp_c": {
+        "properties": {
+          "value": 52.58,
+          "unit": "°C",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:sump-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Mill discharge sump",
+      "names": {
+        "ru": "Зумпф разгрузки мельницы",
+        "kk": "Диірмен төгіндісінің зумпфы",
+        "en": "Mill discharge sump"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:sump-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-comminution"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-comminution",
+      "glb_nodes": [
+        "Sump_01"
+      ]
+    },
+    "features": {
+      "sump_level_pct": {
+        "properties": {
+          "value": 59.82,
+          "unit": "%",
+          "channel": "sensor"
+        }
+      },
+      "pulp_density_pct": {
+        "properties": {
+          "value": 54.53,
+          "unit": "%",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:pump-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Slurry pump",
+      "names": {
+        "ru": "Шламовый насос",
+        "kk": "Шлам сорғысы",
+        "en": "Slurry pump"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:pump-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-comminution"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-comminution",
+      "glb_nodes": [
+        "SlurryPump_01"
+      ],
+      "setpoints": [
+        {
+          "key": "pump-01.speed_sp_rpm",
+          "field": "speed_sp_rpm",
+          "min": 550.0,
+          "max": 980.0,
+          "max_step": 25.0,
+          "unit": "rpm",
+          "nominal": 860.0,
+          "opcua_node": "ns=2;s=shatyrkul.pump-01.speed_sp_rpm"
+        }
+      ]
+    },
+    "features": {
+      "pump_speed_rpm": {
+        "properties": {
+          "value": 860.1,
+          "unit": "rpm",
+          "channel": "sensor"
+        }
+      },
+      "speed_sp_rpm": {
+        "properties": {
+          "value": 860.0,
+          "unit": "rpm",
+          "channel": "sensor"
+        }
+      },
+      "pump_pressure_kpa": {
+        "properties": {
+          "value": 150.5,
+          "unit": "kPa",
+          "channel": "sensor"
+        }
+      },
+      "pump_vib_mm_s": {
+        "properties": {
+          "value": 2.081,
+          "unit": "mm/s",
+          "channel": "sensor"
+        }
+      },
+      "bearing_temp_c": {
+        "properties": {
+          "value": 55.92,
+          "unit": "°C",
+          "channel": "sensor"
+        }
+      },
+      "pump_rul_h": {
+        "properties": {
+          "value": 5000.0,
+          "unit": "h",
+          "channel": "process"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:cyclone-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Hydrocyclone cluster",
+      "names": {
+        "ru": "Батарея гидроциклонов",
+        "kk": "Гидроциклондар батареясы",
+        "en": "Hydrocyclone cluster"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:cyclone-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-comminution"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-comminution",
+      "glb_nodes": [
+        "CyclonePack_01"
+      ]
+    },
+    "features": {
+      "cyclone_pressure_kpa": {
+        "properties": {
+          "value": 95.0,
+          "unit": "kPa",
+          "channel": "sensor"
+        }
+      },
+      "est_p80_um": {
+        "properties": {
+          "value": 120.7,
+          "unit": "µm",
+          "channel": "process"
+        }
+      },
+      "circulating_load_pct": {
+        "properties": {
+          "value": 157.3,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "lab_p80_um": {
+        "properties": {
+          "value": 120.01471458361848,
+          "unit": "µm",
+          "channel": "measurement"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:doser-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Reagent doser",
+      "names": {
+        "ru": "Дозатор реагентов",
+        "kk": "Реагент мөлшерлегіші",
+        "en": "Reagent doser"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:doser-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-flotation"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-flotation",
+      "glb_nodes": [
+        "ReagentDoser_01"
+      ],
+      "setpoints": [
+        {
+          "key": "doser-01.collector_sp_gpt",
+          "field": "collector_sp_gpt",
+          "min": 15.0,
+          "max": 65.0,
+          "max_step": 4.0,
+          "unit": "g/t",
+          "nominal": 32.0,
+          "opcua_node": "ns=2;s=shatyrkul.doser-01.collector_sp_gpt"
+        }
+      ]
+    },
+    "features": {
+      "reagent_gpt": {
+        "properties": {
+          "value": 32.02,
+          "unit": "g/t",
+          "channel": "sensor"
+        }
+      },
+      "collector_sp_gpt": {
+        "properties": {
+          "value": 32.0,
+          "unit": "g/t",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:flotation-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Flotation cell bank",
+      "names": {
+        "ru": "Флотомашины",
+        "kk": "Флотация машиналары",
+        "en": "Flotation cell bank"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:flotation-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-flotation"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-flotation",
+      "glb_nodes": [
+        "FlotationBank_01",
+        "FlotationFroth_01",
+        "AirHeader_Flotation"
+      ],
+      "setpoints": [
+        {
+          "key": "flotation-01.air_sp_m3h",
+          "field": "air_sp_m3h",
+          "min": 180.0,
+          "max": 520.0,
+          "max_step": 25.0,
+          "unit": "m³/h",
+          "nominal": 340.0,
+          "opcua_node": "ns=2;s=shatyrkul.flotation-01.air_sp_m3h"
+        }
+      ]
+    },
+    "features": {
+      "air_flow_m3h": {
+        "properties": {
+          "value": 340.9,
+          "unit": "m³/h",
+          "channel": "sensor"
+        }
+      },
+      "air_sp_m3h": {
+        "properties": {
+          "value": 340.0,
+          "unit": "m³/h",
+          "channel": "sensor"
+        }
+      },
+      "froth_stability_pct": {
+        "properties": {
+          "value": 72.0,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "cell_level_pct": {
+        "properties": {
+          "value": 53.6,
+          "unit": "%",
+          "channel": "sensor"
+        }
+      },
+      "est_recovery_pct": {
+        "properties": {
+          "value": 89.11,
+          "unit": "%",
+          "channel": "process"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:thickener-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Thickener",
+      "names": {
+        "ru": "Сгуститель",
+        "kk": "Қоюлатқыш",
+        "en": "Thickener"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:thickener-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-dewatering"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-dewatering",
+      "glb_nodes": [
+        "Thickener_01",
+        "Thickener_01_Rake"
+      ]
+    },
+    "features": {
+      "rake_torque_pct": {
+        "properties": {
+          "value": 35.0,
+          "unit": "%",
+          "channel": "sensor"
+        }
+      },
+      "underflow_density_pct": {
+        "properties": {
+          "value": 58.0,
+          "unit": "%",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:aspiration-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Dust aspiration unit",
+      "names": {
+        "ru": "Аспирационная установка",
+        "kk": "Аспирация қондырғысы",
+        "en": "Dust aspiration unit"
+      },
+      "_isType": false,
+      "kind": "equipment",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "equipment",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:aspiration-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:plant-01"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:plant-01",
+      "glb_nodes": [
+        "Aspiration_01"
+      ]
+    },
+    "features": {
+      "state": {
+        "properties": {
+          "value": "running",
+          "channel": "process"
+        }
+      },
+      "power_kw": {
+        "properties": {
+          "value": 74.8,
+          "unit": "kW",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:ore-blend-current": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Current ore blend",
+      "names": {
+        "ru": "Текущая шихта руды",
+        "kk": "Ағымдағы кен қоспасы",
+        "en": "Current ore blend"
+      },
+      "_isType": false,
+      "kind": "material",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "material",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:ore-blend-current",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-comminution"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-comminution"
+    },
+    "features": {
+      "bond_wi_kwh_t": {
+        "properties": {
+          "value": 13.5,
+          "unit": "kWh/t",
+          "channel": "process"
+        }
+      },
+      "feed_cu_pct": {
+        "properties": {
+          "value": 1.869,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "zhaisan_frac": {
+        "properties": {
+          "value": 0.35,
+          "channel": "process"
+        }
+      },
+      "lab_feed_cu_pct": {
+        "properties": {
+          "value": 1.85,
+          "unit": "%",
+          "channel": "measurement"
+        }
+      },
+      "lab_bond_wi_kwh_t": {
+        "properties": {
+          "value": 13.5,
+          "unit": "kWh/t",
+          "channel": "measurement"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:concentrate-lot-active": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Active concentrate lot",
+      "names": {
+        "ru": "Текущая партия концентрата",
+        "kk": "Ағымдағы концентрат партиясы",
+        "en": "Active concentrate lot"
+      },
+      "_isType": false,
+      "kind": "product",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "product",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:concentrate-lot-active",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-flotation"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-flotation",
+      "glb_nodes": [
+        "SlurryPipe_Concentrate"
+      ]
+    },
+    "features": {
+      "lot_id": {
+        "properties": {
+          "value": "LOT-0001",
+          "channel": "measurement"
+        }
+      },
+      "conc_tph": {
+        "properties": {
+          "value": 11.3,
+          "unit": "t/h",
+          "channel": "sensor"
+        }
+      },
+      "est_conc_cu_pct": {
+        "properties": {
+          "value": 22.17,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "lab_conc_cu_pct": {
+        "properties": {
+          "value": 21.97603096934587,
+          "unit": "%",
+          "channel": "measurement"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:tailings-stream": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Tailings stream",
+      "names": {
+        "ru": "Хвостовой поток",
+        "kk": "Қалдық ағыны",
+        "en": "Tailings stream"
+      },
+      "_isType": false,
+      "kind": "material",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "material",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:tailings-stream",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:circuit-dewatering"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:circuit-dewatering",
+      "glb_nodes": [
+        "SlurryPipe_Tailings"
+      ]
+    },
+    "features": {
+      "est_tail_cu_pct": {
+        "properties": {
+          "value": 0.2177,
+          "unit": "%",
+          "channel": "process"
+        }
+      },
+      "lab_tail_cu_pct": {
+        "properties": {
+          "value": 0.2100436970411668,
+          "unit": "%",
+          "channel": "measurement"
+        }
+      },
+      "return_water_m3h": {
+        "properties": {
+          "value": 114.8,
+          "unit": "m³/h",
+          "channel": "sensor"
+        }
+      }
+    }
+  },
+  "org.openegiz.shatyrkul:dtp-flowsheet-v1": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Design flowsheet",
+      "names": {
+        "ru": "Проектная технологическая схема",
+        "kk": "Жобалық технологиялық сұлба",
+        "en": "Design flowsheet"
+      },
+      "_isType": false,
+      "kind": "supporting_document",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "supporting_document",
+        "lifecycleStage": "DTP",
+        "globalId": "urn:openegiz:shatyrkul:dtp-flowsheet-v1",
+        "relationships": [
+          {
+            "type": "describes",
+            "targetId": "org.openegiz.shatyrkul:plant-01"
+          }
+        ]
+      },
+      "document": {
+        "store_ref": "dtp:flowsheet:v1",
+        "design_basis": {
+          "ore_mt_per_year": 1.2,
+          "feed_tph_sim": 150.0,
+          "bond_wi_kwh_t_sim": 13.5,
+          "target_p80_um_sim": 120.0,
+          "conc_grade_floor_pct_sim": 21.0
+        },
+        "setpoints_nominal_sim": {
+          "conveyor-01.feed_rate_sp_tph": 150.0,
+          "mill-01.water_sp_m3h": 62.0,
+          "pump-01.speed_sp_rpm": 860.0,
+          "doser-01.collector_sp_gpt": 32.0,
+          "flotation-01.air_sp_m3h": 340.0
+        }
+      }
+    },
+    "features": {}
+  },
+  "org.openegiz.shatyrkul:mpc-controller-01": {
+    "policyId": "default:basic_policy",
+    "attributes": {
+      "name": "Supervisory MPC controller",
+      "names": {
+        "ru": "Супервизорный контроллер MPC",
+        "kk": "MPC супервизорлық контроллері",
+        "en": "Supervisory MPC controller"
+      },
+      "_isType": false,
+      "kind": "process",
+      "site": "shatyrkul-of",
+      "simulated": true,
+      "data_source": "physics-simulator",
+      "iso23247": {
+        "omeCategory": "process",
+        "lifecycleStage": "DTI",
+        "globalId": "urn:openegiz:shatyrkul:mpc-controller-01",
+        "relationships": [
+          {
+            "type": "partOf",
+            "targetId": "org.openegiz.shatyrkul:plant-01"
+          },
+          {
+            "type": "instanceOf",
+            "targetId": "org.openegiz.shatyrkul:dtp-flowsheet-v1"
+          }
+        ]
+      },
+      "_parents": "org.openegiz.shatyrkul:plant-01",
+      "glb_nodes": [
+        "FeedbackConduit_01"
+      ]
+    },
+    "features": {
+      "control_mode": {
+        "properties": {
+          "value": "MONITOR",
+          "channel": "process"
+        }
+      },
+      "state": {
+        "properties": {
+          "value": "idle",
+          "channel": "process"
+        }
+      },
+      "kill_switch_engaged": {
+        "properties": {
+          "value": false,
+          "channel": "process"
+        }
+      },
+      "sync_lag_ms": {
+        "properties": {
+          "value": 0.0,
+          "unit": "ms",
+          "channel": "process"
+        }
+      },
+      "mpc_solve_ms": {
+        "properties": {
+          "value": null,
+          "unit": "ms",
+          "channel": "process"
+        }
+      }
+    }
+  }
+}

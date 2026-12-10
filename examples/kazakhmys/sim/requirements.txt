@@ -1,0 +1,8 @@
+# Shatyrkul simulator image (sim/Dockerfile) and the sim-backend test suite.
+# Pinned; every package ships manylinux wheels for linux/amd64 and linux/arm64.
+numpy==2.5.5
+scipy==1.18.1
+casadi==3.8.2
+asyncua==1.1.5
+paho-mqtt==2.1.0
+aiohttp==3.11.16

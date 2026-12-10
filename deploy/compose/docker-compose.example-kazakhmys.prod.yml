@@ -1,0 +1,9 @@
+# OpenEgiz x Kazakhmys showcase: Production Profile port isolation (ADR-0004).
+#
+# Layer after deploy/compose/docker-compose.example-kazakhmys.yml so the portal publishes
+# zero host ports; the HTTPS reverse proxy reaches it on the internal network
+# (kazakhmys-portal:8088). The live-profile helpers never publish ports.
+
+services:
+  kazakhmys-portal:
+    ports: !reset []

@@ -1,0 +1,2474 @@
+{
+  "uid": "openegiz-kazakhmys",
+  "title": "Шатыркуль — цифровой двойник обогатительной фабрики",
+  "description": "Шатыркульская обогатительная фабрика: симулятор процесса (СИМ) на платформе OpenEgiz. Архитектура по ISO 23247: OPC UA → Safety Gate → Eclipse Ditto → TimescaleDB. Все числа — данные симулятора, не показатели фабрики.",
+  "tags": [
+    "OpenEgiz",
+    "example",
+    "kazakhmys",
+    "shatyrkul",
+    "3D Scene"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Двойники OpenEgiz",
+      "type": "link",
+      "url": "/a/openegiz-app/twins",
+      "targetBlank": false,
+      "icon": "apps",
+      "tooltip": "Открыть двойники в приложении OpenEgiz"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "thing",
+        "label": "Двойник",
+        "type": "custom",
+        "query": "org.openegiz.shatyrkul:plant-01,org.openegiz.shatyrkul:circuit-comminution,org.openegiz.shatyrkul:circuit-flotation,org.openegiz.shatyrkul:circuit-dewatering,org.openegiz.shatyrkul:power-bus,org.openegiz.shatyrkul:crusher-01,org.openegiz.shatyrkul:conveyor-01,org.openegiz.shatyrkul:mill-01,org.openegiz.shatyrkul:mill-drive-01,org.openegiz.shatyrkul:sump-01,org.openegiz.shatyrkul:pump-01,org.openegiz.shatyrkul:cyclone-01,org.openegiz.shatyrkul:doser-01,org.openegiz.shatyrkul:flotation-01,org.openegiz.shatyrkul:thickener-01,org.openegiz.shatyrkul:aspiration-01,org.openegiz.shatyrkul:ore-blend-current,org.openegiz.shatyrkul:concentrate-lot-active,org.openegiz.shatyrkul:tailings-stream,org.openegiz.shatyrkul:dtp-flowsheet-v1,org.openegiz.shatyrkul:mpc-controller-01",
+        "current": {
+          "text": "org.openegiz.shatyrkul:pump-01",
+          "value": "org.openegiz.shatyrkul:pump-01"
+        },
+        "options": [
+          {
+            "text": "org.openegiz.shatyrkul:plant-01",
+            "value": "org.openegiz.shatyrkul:plant-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:circuit-comminution",
+            "value": "org.openegiz.shatyrkul:circuit-comminution",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:circuit-flotation",
+            "value": "org.openegiz.shatyrkul:circuit-flotation",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:circuit-dewatering",
+            "value": "org.openegiz.shatyrkul:circuit-dewatering",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:power-bus",
+            "value": "org.openegiz.shatyrkul:power-bus",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:crusher-01",
+            "value": "org.openegiz.shatyrkul:crusher-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:conveyor-01",
+            "value": "org.openegiz.shatyrkul:conveyor-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:mill-01",
+            "value": "org.openegiz.shatyrkul:mill-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:mill-drive-01",
+            "value": "org.openegiz.shatyrkul:mill-drive-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:sump-01",
+            "value": "org.openegiz.shatyrkul:sump-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:pump-01",
+            "value": "org.openegiz.shatyrkul:pump-01",
+            "selected": true
+          },
+          {
+            "text": "org.openegiz.shatyrkul:cyclone-01",
+            "value": "org.openegiz.shatyrkul:cyclone-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:doser-01",
+            "value": "org.openegiz.shatyrkul:doser-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:flotation-01",
+            "value": "org.openegiz.shatyrkul:flotation-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:thickener-01",
+            "value": "org.openegiz.shatyrkul:thickener-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:aspiration-01",
+            "value": "org.openegiz.shatyrkul:aspiration-01",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:ore-blend-current",
+            "value": "org.openegiz.shatyrkul:ore-blend-current",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:concentrate-lot-active",
+            "value": "org.openegiz.shatyrkul:concentrate-lot-active",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:tailings-stream",
+            "value": "org.openegiz.shatyrkul:tailings-stream",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:dtp-flowsheet-v1",
+            "value": "org.openegiz.shatyrkul:dtp-flowsheet-v1",
+            "selected": false
+          },
+          {
+            "text": "org.openegiz.shatyrkul:mpc-controller-01",
+            "value": "org.openegiz.shatyrkul:mpc-controller-01",
+            "selected": false
+          }
+        ],
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "openegiz-gltf-panel",
+      "title": "Шатыркульская фабрика — 3D-сцена · СИМ",
+      "description": "Макет фабрики (.glb, 23 узла). Цвет узла — по последнему значению телеметрии двойника; щелчок по узлу выбирает двойник для графиков ниже. Данные симулятора.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 18
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT thing_id AS \"thingId\", max(time) AS time,\n  max(value_num) FILTER (WHERE feature = 'air_flow_m3h') AS air_flow_m3h,\n  max(value_num) FILTER (WHERE feature = 'bearing_temp_c') AS bearing_temp_c,\n  max(value_num) FILTER (WHERE feature = 'cell_level_pct') AS cell_level_pct,\n  max(value_num) FILTER (WHERE feature = 'circulating_load_pct') AS circulating_load_pct,\n  max(value_num) FILTER (WHERE feature = 'conc_tph') AS conc_tph,\n  max(value_num) FILTER (WHERE feature = 'est_p80_um') AS est_p80_um,\n  max(value_num) FILTER (WHERE feature = 'est_recovery_pct') AS est_recovery_pct,\n  max(value_num) FILTER (WHERE feature = 'liner_wear_pct') AS liner_wear_pct,\n  max(value_num) FILTER (WHERE feature = 'makeup_water_m3h') AS makeup_water_m3h,\n  max(value_num) FILTER (WHERE feature = 'mill_load_pct') AS mill_load_pct,\n  max(value_num) FILTER (WHERE feature = 'power_kw') AS power_kw,\n  max(value_num) FILTER (WHERE feature = 'pump_vib_mm_s') AS pump_vib_mm_s,\n  max(value_num) FILTER (WHERE feature = 'rake_torque_pct') AS rake_torque_pct,\n  max(value_num) FILTER (WHERE feature = 'reagent_gpt') AS reagent_gpt,\n  max(value_num) FILTER (WHERE feature = 'return_water_m3h') AS return_water_m3h,\n  max(value_num) FILTER (WHERE feature = 'sump_level_pct') AS sump_level_pct,\n  max(value_num) FILTER (WHERE feature = 'throughput_tph') AS throughput_tph,\n  max(value_num) FILTER (WHERE feature = 'underflow_density_pct') AS underflow_density_pct,\n  max(CASE value_str WHEN 'running' THEN 0 WHEN 'derated' THEN 1 WHEN 'alarm' THEN 2 WHEN 'stopped' THEN 3 END) FILTER (WHERE feature = 'state') AS state_code,\n  max(CASE value_str WHEN 'MONITOR' THEN 0 WHEN 'ADVISORY' THEN 1 WHEN 'AUTO' THEN 2 END) FILTER (WHERE feature = 'control_mode') AS control_mode_code,\n  100.0 * max(value_num) FILTER (WHERE feature = 'power_kw')\n    / NULLIF(max(value_num) FILTER (WHERE feature = 'power_cap_kw'), 0) AS power_cap_load_pct\nFROM telemetry_latest\nWHERE thing_id LIKE 'org.openegiz.shatyrkul:%'\nGROUP BY thing_id"
+        }
+      ],
+      "options": {
+        "sceneUrl": "public/openegiz/kazakhmys/shatyrkul-plant.glb",
+        "background": "color",
+        "backgroundColor": "#e3ded3",
+        "camera": {
+          "position": [
+            44.0,
+            34.0,
+            62.0
+          ],
+          "target": [
+            0.0,
+            5.0,
+            0.0
+          ]
+        },
+        "selectionVariable": "thing",
+        "bindings": [
+          {
+            "node": "Crusher_01",
+            "thingId": "org.openegiz.shatyrkul:crusher-01",
+            "field": "state_code",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 1,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 2,
+                  "color": "#c84b31"
+                },
+                {
+                  "value": 3,
+                  "color": "#55606a"
+                }
+              ]
+            }
+          },
+          {
+            "node": "FeedConveyor_01",
+            "thingId": "org.openegiz.shatyrkul:conveyor-01",
+            "field": "throughput_tph",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 90.0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 170.0,
+                  "color": "#9a6b2f"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Mill_01",
+            "thingId": "org.openegiz.shatyrkul:mill-01",
+            "field": "mill_load_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 88.0,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 92.0,
+                  "color": "#c84b31"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Mill_01_Drum",
+            "thingId": "org.openegiz.shatyrkul:mill-01",
+            "field": "liner_wear_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 70,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 85,
+                  "color": "#c84b31"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Mill_01_Drive",
+            "thingId": "org.openegiz.shatyrkul:mill-drive-01",
+            "field": "bearing_temp_c",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#b5683f"
+                },
+                {
+                  "value": 70,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 80,
+                  "color": "#c84b31"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Sump_01",
+            "thingId": "org.openegiz.shatyrkul:sump-01",
+            "field": "sump_level_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#c84b31"
+                },
+                {
+                  "value": 15,
+                  "color": "#c9c2b4"
+                },
+                {
+                  "value": 85,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 95,
+                  "color": "#c84b31"
+                }
+              ]
+            }
+          },
+          {
+            "node": "SlurryPump_01",
+            "thingId": "org.openegiz.shatyrkul:pump-01",
+            "field": "pump_vib_mm_s",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 4.5,
+                  "color": "#c84b31"
+                },
+                {
+                  "value": 7.1,
+                  "color": "#a63a22"
+                }
+              ]
+            }
+          },
+          {
+            "node": "CyclonePack_01",
+            "thingId": "org.openegiz.shatyrkul:cyclone-01",
+            "field": "est_p80_um",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 130.0,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 160.0,
+                  "color": "#c84b31"
+                }
+              ]
+            }
+          },
+          {
+            "node": "ReagentDoser_01",
+            "thingId": "org.openegiz.shatyrkul:doser-01",
+            "field": "reagent_gpt",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 15.0,
+                  "color": "#b08d57"
+                },
+                {
+                  "value": 60.0,
+                  "color": "#9a6b2f"
+                }
+              ]
+            }
+          },
+          {
+            "node": "FlotationBank_01",
+            "thingId": "org.openegiz.shatyrkul:flotation-01",
+            "field": "cell_level_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 20,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 90,
+                  "color": "#9a6b2f"
+                }
+              ]
+            }
+          },
+          {
+            "node": "FlotationFroth_01",
+            "thingId": "org.openegiz.shatyrkul:flotation-01",
+            "field": "est_recovery_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#6f6a5f"
+                },
+                {
+                  "value": 82,
+                  "color": "#d9cfa8"
+                },
+                {
+                  "value": 88,
+                  "color": "#b77a3c"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Thickener_01",
+            "thingId": "org.openegiz.shatyrkul:thickener-01",
+            "field": "underflow_density_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#a59d8e"
+                },
+                {
+                  "value": 70,
+                  "color": "#9a6b2f"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Thickener_01_Rake",
+            "thingId": "org.openegiz.shatyrkul:thickener-01",
+            "field": "rake_torque_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 70,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 85,
+                  "color": "#c84b31"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Aspiration_01",
+            "thingId": "org.openegiz.shatyrkul:aspiration-01",
+            "field": "power_kw",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 1,
+                  "color": "#8e959b"
+                }
+              ]
+            }
+          },
+          {
+            "node": "PowerBus_01",
+            "thingId": "org.openegiz.shatyrkul:power-bus",
+            "field": "power_cap_load_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#4a5259"
+                },
+                {
+                  "value": 95,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 100,
+                  "color": "#c84b31"
+                }
+              ]
+            }
+          },
+          {
+            "node": "SlurryPipe_Feed",
+            "thingId": "org.openegiz.shatyrkul:circuit-comminution",
+            "field": "throughput_tph",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 1,
+                  "color": "#8e959b"
+                }
+              ]
+            }
+          },
+          {
+            "node": "SlurryPipe_Underflow",
+            "thingId": "org.openegiz.shatyrkul:circuit-comminution",
+            "field": "circulating_load_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 300,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 400,
+                  "color": "#c84b31"
+                }
+              ]
+            }
+          },
+          {
+            "node": "SlurryPipe_Overflow",
+            "thingId": "org.openegiz.shatyrkul:circuit-flotation",
+            "field": "est_recovery_pct",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#6f6a5f"
+                },
+                {
+                  "value": 82,
+                  "color": "#8e959b"
+                }
+              ]
+            }
+          },
+          {
+            "node": "SlurryPipe_Concentrate",
+            "thingId": "org.openegiz.shatyrkul:concentrate-lot-active",
+            "field": "conc_tph",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 1,
+                  "color": "#b5683f"
+                }
+              ]
+            }
+          },
+          {
+            "node": "SlurryPipe_Tailings",
+            "thingId": "org.openegiz.shatyrkul:tailings-stream",
+            "field": "return_water_m3h",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 1,
+                  "color": "#8e959b"
+                }
+              ]
+            }
+          },
+          {
+            "node": "WaterPipe_Makeup",
+            "thingId": "org.openegiz.shatyrkul:mill-01",
+            "field": "makeup_water_m3h",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 35.0,
+                  "color": "#dfe7e6"
+                },
+                {
+                  "value": 90.0,
+                  "color": "#9a6b2f"
+                }
+              ]
+            }
+          },
+          {
+            "node": "AirHeader_Flotation",
+            "thingId": "org.openegiz.shatyrkul:flotation-01",
+            "field": "air_flow_m3h",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 180.0,
+                  "color": "#8e959b"
+                },
+                {
+                  "value": 500.0,
+                  "color": "#9a6b2f"
+                }
+              ]
+            }
+          },
+          {
+            "node": "FeedbackConduit_01",
+            "thingId": "org.openegiz.shatyrkul:mpc-controller-01",
+            "field": "control_mode_code",
+            "color": {
+              "thresholds": [
+                {
+                  "value": 0,
+                  "color": "#55606a"
+                },
+                {
+                  "value": 1,
+                  "color": "#9a6b2f"
+                },
+                {
+                  "value": 2,
+                  "color": "#1f7a6e"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Режим управления",
+      "description": "Режим супервизорного контроллера MPC: MONITOR, ADVISORY или AUTO.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT value_str AS \"Режим\"\nFROM telemetry_latest\nWHERE thing_id = 'org.openegiz.shatyrkul:mpc-controller-01' AND feature = 'control_mode'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "MONITOR": {
+                  "text": "MONITOR",
+                  "color": "#55606a",
+                  "index": 0
+                },
+                "ADVISORY": {
+                  "text": "ADVISORY",
+                  "color": "#9a6b2f",
+                  "index": 1
+                },
+                "AUTO": {
+                  "text": "AUTO",
+                  "color": "#1f7a6e",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#18222b",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Аварийный стоп",
+      "description": "При включённом аварийном стопе Safety Gate отклоняет все команды.",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT CASE WHEN COALESCE(value_bool, value_num > 0.5, lower(value_str) IN ('true', '1')) THEN 1 ELSE 0 END AS \"Аварийный стоп\"\nFROM telemetry_latest\nWHERE thing_id = 'org.openegiz.shatyrkul:mpc-controller-01' AND feature = 'kill_switch_engaged'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Отключён",
+                  "color": "#1f7a6e",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Включён — команды заблокированы",
+                  "color": "#c84b31",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#18222b",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Ключевые показатели · СИМ",
+      "description": "Оценки модели в реальном времени (симулятор). Оси графиков ниже фиксированы.",
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT\n  max(value_num) FILTER (WHERE thing_id = 'org.openegiz.shatyrkul:plant-01' AND feature = 'est_recovery_pct') AS \"recovery_pct\",\n  max(value_num) FILTER (WHERE thing_id = 'org.openegiz.shatyrkul:circuit-comminution' AND feature = 'est_p80_um') AS \"p80_um\",\n  max(value_num) FILTER (WHERE thing_id = 'org.openegiz.shatyrkul:power-bus' AND feature = 'specific_energy_kwh_t') AS \"specific_energy_kwh_t\"\nFROM telemetry_latest\nWHERE thing_id LIKE 'org.openegiz.shatyrkul:%'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#18222b",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "recovery_pct"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Извлечение"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p80_um"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Крупность P80"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: мкм"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "specific_energy_kwh_t"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Удельная энергия"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: кВт·ч/т"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Мощность фабрики · СИМ",
+      "description": "Потребление шины электропитания и действующий лимит мощности (сценарий −12 %).",
+      "gridPos": {
+        "x": 16,
+        "y": 13,
+        "w": 8,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT\n  max(value_num) FILTER (WHERE feature = 'power_kw') AS \"power_kw\",\n  max(value_num) FILTER (WHERE feature = 'power_cap_kw') AS \"power_cap_kw\"\nFROM telemetry_latest\nWHERE thing_id = 'org.openegiz.shatyrkul:power-bus'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: кВт",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#18222b",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "power_kw"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Потребление"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "power_cap_kw"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Лимит"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a6b2f"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Извлечение, % · СИМ",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Оценка модели\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:plant-01' AND feature = 'est_recovery_pct' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1f7a6e"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 78.0,
+          "max": 94.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Крупность P80, мкм · СИМ",
+      "description": "",
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Оценка модели\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:circuit-comminution' AND feature = 'est_p80_um' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Цель\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:circuit-comminution' AND feature = 'target_p80_um' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Лаборатория\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:cyclone-01' AND feature = 'lab_p80_um' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: мкм",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1f7a6e"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 80.0,
+          "max": 200.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Цель"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#55606a"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    3
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Лаборатория"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a6b2f"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 7
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Удельная энергия, кВт·ч/т · СИМ",
+      "description": "",
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Оценка модели\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:power-bus' AND feature = 'specific_energy_kwh_t' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: кВт·ч/т",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1f7a6e"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 8.0,
+          "max": 24.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Мощность и лимит, кВт · СИМ",
+      "description": "В сценарии «Мощность −12%» контроллер в AUTO удерживает потребление под лимитом.",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Потребление\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:power-bus' AND feature = 'power_kw' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Лимит\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:power-bus' AND feature = 'power_cap_kw' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: кВт",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Лимит"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a6b2f"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    3
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Шламовый насос: вибрация и температура подшипника · СИМ",
+      "description": "Пороги ограничения скорости насоса в Safety Gate: 4.5 и 7.1 мм/с (пунктир), 80 °C по температуре.",
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Вибрация\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:pump-01' AND feature = 'pump_vib_mm_s' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Температура подшипника\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:pump-01' AND feature = 'bearing_temp_c' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: мм/с",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "max": 10,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#9a6b2f",
+                "value": 4.5
+              },
+              {
+                "color": "#c84b31",
+                "value": 7.1
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Температура подшипника"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "min",
+                "value": 20
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#b5683f"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "Питание мельницы, т/ч · СИМ",
+      "description": "Ось = допустимый диапазон Safety Gate 90–175; шаг одной команды не больше 5.",
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Факт\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:conveyor-01' AND feature = 'throughput_tph' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Уставка\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:conveyor-01' AND feature = 'feed_rate_sp_tph' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: т/ч",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 90.0,
+          "max": 175.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Уставка"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1f7a6e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    3
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Вода в мельницу, м³/ч · СИМ",
+      "description": "Ось = допустимый диапазон Safety Gate 35–95; шаг одной команды не больше 4.",
+      "gridPos": {
+        "x": 8,
+        "y": 34,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Факт\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:mill-01' AND feature = 'makeup_water_m3h' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Уставка\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:mill-01' AND feature = 'water_sp_m3h' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: м³/ч",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 35.0,
+          "max": 95.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Уставка"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1f7a6e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    3
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "type": "timeseries",
+      "title": "Скорость насоса, об/мин · СИМ",
+      "description": "Ось = допустимый диапазон Safety Gate 550–980; шаг одной команды не больше 25.",
+      "gridPos": {
+        "x": 16,
+        "y": 34,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Факт\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:pump-01' AND feature = 'pump_speed_rpm' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Уставка\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:pump-01' AND feature = 'speed_sp_rpm' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: об/мин",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 550.0,
+          "max": 980.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Уставка"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1f7a6e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    3
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "type": "timeseries",
+      "title": "Расход собирателя, г/т · СИМ",
+      "description": "Ось = допустимый диапазон Safety Gate 15–65; шаг одной команды не больше 4.",
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Факт\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:doser-01' AND feature = 'reagent_gpt' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Уставка\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:doser-01' AND feature = 'collector_sp_gpt' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: г/т",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 15.0,
+          "max": 65.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Уставка"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1f7a6e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    3
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "type": "timeseries",
+      "title": "Воздух во флотацию, м³/ч · СИМ",
+      "description": "Ось = допустимый диапазон Safety Gate 180–520; шаг одной команды не больше 25.",
+      "gridPos": {
+        "x": 12,
+        "y": 42,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Факт\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:flotation-01' AND feature = 'air_flow_m3h' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Уставка\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:flotation-01' AND feature = 'air_sp_m3h' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: м³/ч",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 180.0,
+          "max": 520.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Уставка"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1f7a6e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    3
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 40,
+      "type": "state-timeline",
+      "title": "Режим управления и аварийный стоп",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT time, value_str AS \"Режим\" FROM (\n  SELECT time, value_str, lag(value_str) OVER (ORDER BY time) AS prev FROM telemetry\n  WHERE thing_id = 'org.openegiz.shatyrkul:mpc-controller-01' AND feature = 'control_mode' AND $__timeFilter(time)\n) s WHERE prev IS DISTINCT FROM value_str ORDER BY time"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT time, CASE WHEN v THEN 'Включён' ELSE 'Отключён' END AS \"Аварийный стоп\" FROM (\n  SELECT time, COALESCE(value_bool, value_num > 0.5, lower(value_str) IN ('true', '1')) AS v,\n    lag(COALESCE(value_bool, value_num > 0.5, lower(value_str) IN ('true', '1'))) OVER (ORDER BY time) AS prev FROM telemetry\n  WHERE thing_id = 'org.openegiz.shatyrkul:mpc-controller-01' AND feature = 'kill_switch_engaged' AND $__timeFilter(time)\n) s WHERE prev IS DISTINCT FROM v ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "MONITOR": {
+                  "text": "MONITOR",
+                  "color": "#55606a",
+                  "index": 0
+                },
+                "ADVISORY": {
+                  "text": "ADVISORY",
+                  "color": "#9a6b2f",
+                  "index": 1
+                },
+                "AUTO": {
+                  "text": "AUTO",
+                  "color": "#1f7a6e",
+                  "index": 2
+                },
+                "Отключён": {
+                  "text": "Отключён",
+                  "color": "#d8d2c5",
+                  "index": 3
+                },
+                "Включён": {
+                  "text": "Включён",
+                  "color": "#c84b31",
+                  "index": 4
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "auto",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "Твёрдость руды: модель и лаборатория, кВт·ч/т · СИМ",
+      "description": "Лабораторные пробы приходят с задержкой; сценарий «Руда +25%» поднимает Bond Wi.",
+      "gridPos": {
+        "x": 12,
+        "y": 50,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Модель (Bond Wi)\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:ore-blend-current' AND feature = 'bond_wi_kwh_t' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), avg(value_num) AS \"Лаборатория\"\nFROM telemetry\nWHERE thing_id = 'org.openegiz.shatyrkul:ore-blend-current' AND feature = 'lab_bond_wi_kwh_t' AND $__timeFilter(time)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: кВт·ч/т",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18222b"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 12.0,
+          "max": 18.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Лаборатория"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9a6b2f"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 7
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "type": "timeseries",
+      "title": "Выбранный двойник: телеметрия · СИМ",
+      "description": "Все числовые признаки двойника, выбранного щелчком в 3D-сцене или в списке «Двойник».",
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 16,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), feature AS metric, avg(value_num) AS value\nFROM telemetry\nWHERE thing_id = ${thing:sqlstring} AND value_num IS NOT NULL AND $__timeFilter(time)\nGROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#55606a",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "type": "table",
+      "title": "Выбранный двойник: последние значения",
+      "gridPos": {
+        "x": 16,
+        "y": 56,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "openegiz-telemetry"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "openegiz-telemetry"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT feature AS \"Признак\",\n  COALESCE(round(value_num::numeric, 2)::text, value_str, value_bool::text) AS \"Значение\",\n  unit AS \"Ед.\", time AS \"Время\"\nFROM telemetry_latest\nWHERE thing_id = ${thing:sqlstring}\nORDER BY feature"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    }
+  ]
+}

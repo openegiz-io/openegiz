@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ru" data-basemap="relief">
+<head>
+  <!-- impeccable-disable cream-palette -- the warm survey-sheet paper is the pinned portal surface token (brief §3) -->
+  <!-- impeccable-disable pulsing-dot -- vendored maplibre-gl.css user-location pulse; geolocation is never enabled and styles.css sets animation:none -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f4ee" />
+  <meta name="color-scheme" content="light" />
+  <meta name="km-build" content="20261210-v2a" />
+  <meta name="km-i18n-overlays" content="map,tour" />
+  <title data-i18n="core.doc.title">Шатыркульская ОФ — цифровой двойник OpenEgiz</title>
+  <meta name="description" data-i18n-attr="content:core.doc.description" content="Цифровой двойник Шатыркульской обогатительной фабрики с замкнутым контуром управления на открытой платформе OpenEgiz, архитектура по ISO 23247. Работает на физическом симуляторе." />
+  <link rel="icon" href="/img/openegiz-icon-animated-dark.svg?v=20261210-v2a" type="image/svg+xml" />
+  <link rel="preload" href="/img/openegiz-logo-animated-light.svg?v=20261210-v2a" as="image" type="image/svg+xml" fetchpriority="high" />
+  <link rel="preload" href="/fonts/plex-sans-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <!-- @inline preloader-critical.css (V2_EXPERIENCE_CONTRACT.md §3): the first paint is final, CLS = 0 -->
+  <style id="km-preloader-critical">
+    /*
+     * Survey-sheet curtain: critical CSS (V2_EXPERIENCE_CONTRACT.md §3).
+     * Inlined verbatim into <style id="km-preloader-critical"> in index.html, before styles.css loads,
+     * so the first paint is final (CLS = 0). Self-contained literals only: no var() tokens here.
+     * Mirrors the hydro.egiz.net curtain (hydro index.html 37-248) in the Shatyrkul palette:
+     * paper #f6f4ee, neatline #b9b09f / #d8d2c5, copper #c84b31 while loading, teal #1f7a6e when done.
+     */
+
+    /* The shell keeps its layout behind the curtain, so MapLibre and WebGL measure real sizes. */
+    body:not([data-curtain-lifted="true"]) #km-shell {
+      visibility: hidden;
+    }
+    /* Only the active layer is ever visible: the inactive one keeps its layout (WebGL and MapLibre measure real sizes). */
+    #km-workbench > [data-active="false"] {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cinema-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #f6f4ee;
+      color: #18222b;
+      font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      clip-path: inset(0 0 0 0);
+      transition: clip-path 760ms cubic-bezier(0.76, 0, 0.24, 1);
+      pointer-events: auto;
+    }
+    .cinema-preloader.is-lifting {
+      clip-path: inset(0 0 100% 0);
+      pointer-events: none;
+    }
+    .cinema-preloader.is-gone {
+      display: none;
+    }
+
+    /* Double neatline of a survey sheet: strong outer rule, faint inner rule, sheet extent at the corners. */
+    .preloader-sheet {
+      position: absolute;
+      inset: 20px;
+      border: 1px solid #b9b09f;
+      pointer-events: none;
+    }
+    .preloader-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid #d8d2c5;
+    }
+    .preloader-extent {
+      position: absolute;
+      margin: 0;
+      padding: 0 6px;
+      background: #f6f4ee;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 14px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0;
+      color: #55606a;
+      white-space: nowrap;
+    }
+    .preloader-extent.is-nw {
+      top: -7px;
+      left: 18px;
+    }
+    .preloader-extent.is-se {
+      bottom: -7px;
+      right: 18px;
+    }
+
+    /* Emblem and tagline, optically centred a little above the middle of the sheet. */
+    .preloader-brand-wrap {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(560px, calc(100vw - 64px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .preloader-logo {
+      width: 220px;
+      height: 192px;
+      max-width: 52vw;
+      display: block;
+      object-fit: contain;
+    }
+    /* The tagline keeps its box from the first paint and fades in only once translated and Plex Sans is
+       ready (app.js adds .is-set), so neither the i18n swap nor the font swap moves anything. */
+    .preloader-tagline {
+      margin: 0;
+      width: 100%;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.005em;
+      color: #3a4650;
+      text-align: center;
+      height: 22px;
+      line-height: 22px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .preloader-tagline.is-set {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    /* Ruler footer: a 1 px rail, a 3 px progress bar on it, four stage segments with ticks. */
+    .preloader-progress {
+      position: absolute;
+      left: 50%;
+      bottom: max(64px, calc(env(safe-area-inset-bottom, 0px) + 56px));
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 80px));
+    }
+    .preloader-rail {
+      position: relative;
+      height: 1px;
+      background: #b9b09f;
+    }
+    .preloader-bar-fill {
+      position: absolute;
+      left: 0;
+      top: -1px;
+      height: 3px;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0.1);
+      background: #c84b31;
+      transition:
+        transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 240ms ease;
+    }
+    /* Every stage done: the bar settles from copper to teal just before the curtain lifts. */
+    .preloader-progress:not(:has(.preloader-stage:not(.is-done))) .preloader-bar-fill,
+    .cinema-preloader.is-lifting .preloader-bar-fill {
+      background: #1f7a6e;
+    }
+    .preloader-stages {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    /* Closing tick at the end of the ruler */
+    .preloader-stages::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 1px;
+      height: 7px;
+      background: #b9b09f;
+    }
+    /* Stage words in Plex Sans; only the stage number (.pl-idx) is set in Plex Mono. */
+    .preloader-stage {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      padding: 13px 10px 0 0;
+      font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 16px;
+      color: #55606a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 240ms ease;
+    }
+    /* Ruler tick at the start of each stage segment */
+    .preloader-stage::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1px;
+      height: 7px;
+      background: #b9b09f;
+      transition: background-color 240ms ease;
+    }
+    .preloader-stage > span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pl-idx {
+      flex: none;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: #55606a;
+    }
+    .preloader-stage.is-active {
+      color: #18222b;
+    }
+    .preloader-stage.is-active::before {
+      background: #c84b31;
+    }
+    .preloader-stage.is-active .pl-idx {
+      color: #a63a22;
+    }
+    .preloader-stage.is-done {
+      color: #17665c;
+    }
+    .preloader-stage.is-done::before {
+      background: #1f7a6e;
+    }
+    .preloader-stage.is-done .pl-idx {
+      color: #17665c;
+    }
+
+    @media (max-width: 600px) {
+      .preloader-sheet {
+        inset: 12px;
+      }
+      .preloader-extent.is-nw {
+        left: 12px;
+      }
+      .preloader-extent.is-se {
+        right: 12px;
+      }
+      .preloader-progress {
+        width: calc(100vw - 56px);
+      }
+      .preloader-tagline {
+        height: 44px;
+        white-space: normal;
+        text-wrap: balance;
+      }
+      .preloader-stages {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .preloader-stage:nth-child(n + 3) {
+        padding-top: 8px;
+      }
+      .preloader-stage:nth-child(n + 3)::before {
+        display: none;
+      }
+    }
+
+    /* Short landscape screens: the emblem steps down so it never meets the ruler. */
+    @media (max-height: 520px) {
+      .preloader-brand-wrap {
+        top: 40%;
+        gap: 12px;
+      }
+      .preloader-logo {
+        width: 140px;
+        height: 122px;
+      }
+      .preloader-progress {
+        bottom: max(36px, calc(env(safe-area-inset-bottom, 0px) + 28px));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cinema-preloader {
+        transition: opacity 160ms linear;
+      }
+      .cinema-preloader.is-lifting {
+        clip-path: inset(0 0 0 0);
+        opacity: 0;
+      }
+      .preloader-bar-fill {
+        transition-duration: 120ms;
+      }
+      .preloader-tagline {
+        transition-duration: 120ms;
+      }
+    }
+  </style>
+  <noscript><style>#cinema-preloader { display: none; } #km-shell { visibility: visible !important; }</style></noscript>
+  <link rel="stylesheet" href="/vendor/maplibre-gl.css?v=20261210-v2a" />
+  <link rel="stylesheet" href="/styles.css?v=20261210-v2a" />
+  <script src="/vendor/three.min.js?v=20261210-v2a" defer></script>
+  <script src="/vendor/maplibre-gl.js?v=20261210-v2a" defer></script>
+  <!-- Contract module names (§1, §5): drawer.js -> drawers.js (createDrawer), dock.js and chart.js -> charts.js
+       (createDock, renderTrajectoryChart). Drop an alias line if a real module with that name is added. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "/js/app.js": "/js/app.js?v=20261210-v2a",
+        "/js/api.js": "/js/api.js?v=20261210-v2a",
+        "/js/store.js": "/js/store.js?v=20261210-v2a",
+        "/js/i18n.js": "/js/i18n.js?v=20261210-v2a",
+        "/js/motion.js": "/js/motion.js?v=20261210-v2a",
+        "/js/drawers.js": "/js/drawers.js?v=20261210-v2a",
+        "/js/drawer.js": "/js/drawers.js?v=20261210-v2a",
+        "/js/charts.js": "/js/charts.js?v=20261210-v2a",
+        "/js/chart.js": "/js/charts.js?v=20261210-v2a",
+        "/js/dock.js": "/js/charts.js?v=20261210-v2a",
+        "/js/map.js": "/js/map.js?v=20261210-v2a",
+        "/js/tour.js": "/js/tour.js?v=20261210-v2a",
+        "/js/cutaway3d.js": "/js/cutaway3d.js?v=20261210-v2a",
+        "/js/cutaway2d.js": "/js/cutaway2d.js?v=20261210-v2a",
+        "/js/glb_loader.js": "/js/glb_loader.js?v=20261210-v2a"
+      }
+    }
+  </script>
+  <script type="module" src="/js/app.js?v=20261210-v2a"></script>
+</head>
+<body data-view="map" data-mode="MONITOR" data-scenario="normal" data-drawer="none" data-tour="off" data-transition="idle" data-lang="ru">
+  <!-- Survey-sheet curtain: held until the atlas, the five plants, the 3D scene and the live stream are ready -->
+  <div class="cinema-preloader" id="cinema-preloader" role="status" aria-live="polite" aria-label="OpenEgiz">
+    <div class="preloader-sheet" aria-hidden="true">
+      <p class="preloader-extent is-nw" translate="no">56° N · 46° E</p>
+      <p class="preloader-extent is-se" translate="no">40° N · 88° E</p>
+    </div>
+    <div class="preloader-brand-wrap">
+      <img class="preloader-logo" src="/img/openegiz-logo-animated-light.svg?v=20261210-v2a" alt="OpenEgiz" width="220" height="192" fetchpriority="high" loading="eager" />
+      <p class="preloader-tagline" id="preloader-tagline" data-i18n="core.preloader.tagline">Шатыркульская ОФ · цифровой двойник</p>
+    </div>
+    <div class="preloader-progress">
+      <div class="preloader-rail" aria-hidden="true"><div class="preloader-bar-fill" id="preloader-bar-fill"></div></div>
+      <ol class="preloader-stages" id="preloader-stages">
+        <li class="preloader-stage is-active" data-stage="atlas"><span class="pl-idx" aria-hidden="true">1</span><span data-i18n="core.preloader.stage_atlas">Карта Казахстана</span></li>
+        <li class="preloader-stage" data-stage="sites"><span class="pl-idx" aria-hidden="true">2</span><span data-i18n="core.preloader.stage_sites">Пять фабрик</span></li>
+        <li class="preloader-stage" data-stage="scene"><span class="pl-idx" aria-hidden="true">3</span><span data-i18n="core.preloader.stage_scene">3D-макет</span></li>
+        <li class="preloader-stage" data-stage="stream"><span class="pl-idx" aria-hidden="true">4</span><span data-i18n="core.preloader.stage_stream">Симулятор</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Authored icon sprite (1.5 px stroke on a 16 px grid) -->
+  <svg class="km-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="km-i-plant" viewBox="0 0 16 16"><path d="M2 13.5h12M3 13.5V8.5l3-2v7M6 13.5V6l4 2.5v5M10 13.5V5l3.5 2v6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="km-i-map" viewBox="0 0 16 16"><path d="M2 4l4-1.5 4 1.5 4-1.5v9.5L10 13.5 6 12 2 13.5zM6 2.5V12M10 4v9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="km-i-gate" viewBox="0 0 16 16"><path d="M8 2l5 2v3.6c0 3-2 5.3-5 6.4-3-1.1-5-3.4-5-6.4V4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5.8 8l1.6 1.6L10.4 6.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="km-i-thread" viewBox="0 0 16 16"><circle cx="3.5" cy="4" r="1.75" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12.5" cy="8" r="1.75" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="3.5" cy="12" r="1.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 4.6c3 .6 4.4 1.6 5.6 2.6M5.2 11.4c3-.6 4.4-1.6 5.6-2.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="km-i-about" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.25v4M8 4.6v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="km-i-tour" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.6 5.4v5.2L10.6 8z" fill="currentColor"/></symbol>
+    <symbol id="km-i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="km-i-chev" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="km-i-arrow" viewBox="0 0 16 16"><path d="M2.5 8h10M8.8 4.2L12.6 8l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="km-i-arrow-left" viewBox="0 0 16 16"><path d="M13.5 8h-10M7.2 4.2L3.4 8l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="km-i-chart" viewBox="0 0 16 16"><path d="M2.5 2.5v11h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.8 10.2l2.6-3 2.2 1.8 3-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <div id="km-shell">
+    <a class="km-skip" href="#km-dock" data-i18n="core.skip">Перейти к управлению</a>
+
+    <header id="km-header" data-occluder>
+      <div class="km-header-start">
+        <a id="km-brand" href="https://openegiz.kz" target="_blank" rel="noopener noreferrer" translate="no" data-i18n-attr="aria-label:core.brand.aria;title:core.brand.aria" aria-label="OpenEgiz — открытая платформа цифровых двойников">
+          <img class="km-brand-mark" src="/img/openegiz-icon-animated-light.svg?v=20261210-v2a" alt="" width="28" height="28" aria-hidden="true" />
+          <span class="km-brand-word">OpenEgiz</span>
+        </a>
+        <span class="km-header-rule" aria-hidden="true"></span>
+        <h1 id="km-site-title" data-i18n="core.site.title">Шатыркульская ОФ</h1>
+      </div>
+
+      <nav id="km-view-switch" data-i18n-attr="aria-label:core.view.aria" aria-label="Вид">
+        <button type="button" class="km-view-btn" data-view-target="map" aria-current="true" data-i18n-attr="title:core.view.map_hint" title="Фабрики «Казахмыса» на карте Казахстана">
+          <svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-map" /></svg>
+          <span class="km-btn-label" data-i18n="core.view.map">Карта</span>
+        </button>
+        <button type="button" class="km-view-btn" data-view-target="plant" data-i18n-attr="title:core.view.plant_hint" title="Трёхмерный разрез фабрики">
+          <svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-plant" /></svg>
+          <span class="km-btn-label" data-i18n="core.view.plant">Макет</span>
+        </button>
+      </nav>
+
+      <div class="km-header-end">
+        <nav id="km-drawer-buttons" data-i18n-attr="aria-label:core.drawer.aria" aria-label="Панели">
+          <button type="button" class="km-head-btn" data-drawer-open="gate" aria-expanded="false" aria-controls="km-drawer" data-i18n-attr="title:core.drawer.gate_hint" title="Защитный шлюз и контур управления">
+            <svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-gate" /></svg>
+            <span class="km-btn-label" data-i18n="core.drawer.gate">Шлюз</span>
+          </button>
+          <button type="button" class="km-head-btn" data-drawer-open="thread" aria-expanded="false" aria-controls="km-drawer" data-i18n-attr="title:core.drawer.thread_hint" title="Цифровая нить ISO 23247">
+            <svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-thread" /></svg>
+            <span class="km-btn-label" data-i18n="core.drawer.thread">Нить</span>
+          </button>
+          <button type="button" class="km-head-btn" data-drawer-open="about" aria-expanded="false" aria-controls="km-drawer" data-i18n-attr="title:core.drawer.about_hint" title="DigitalEgiz Lab, пилот и обучение">
+            <svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-about" /></svg>
+            <span class="km-btn-label" data-i18n="core.drawer.about">О проекте</span>
+          </button>
+        </nav>
+        <nav id="km-lang" data-i18n-attr="aria-label:core.lang.aria" aria-label="Язык интерфейса">
+          <button type="button" data-lang-set="ru" aria-pressed="true" data-i18n-attr="title:core.lang.ru" title="Русский">RU</button>
+          <button type="button" data-lang-set="kk" aria-pressed="false" data-i18n-attr="title:core.lang.kk" title="Казахский">ҚАЗ</button>
+          <button type="button" data-lang-set="en" aria-pressed="false" data-i18n-attr="title:core.lang.en" title="Английский">EN</button>
+        </nav>
+        <button type="button" id="km-tour-replay" class="km-head-btn" aria-controls="km-showcase-dock" data-i18n-attr="aria-label:core.tour.replay_aria;title:core.tour.replay_aria" aria-label="Повторить обзорный тур" title="Повторить обзорный тур">
+          <svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-tour" /></svg>
+          <span class="km-btn-label" data-i18n="core.tour.replay">Тур</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="km-workbench">
+      <section id="km-map" data-active="true" data-i18n-attr="aria-label:map.aria" aria-label="Карта обогатительных фабрик «Казахмыса»">
+        <div id="km-map-canvas"></div>
+        <div id="km-map-basemap" data-occluder role="group" data-i18n-attr="aria-label:map.basemap.aria" aria-label="Подложка карты">
+          <button type="button" data-basemap-set="relief" aria-pressed="true" data-i18n="map.basemap.relief">Рельеф</button>
+          <button type="button" data-basemap-set="satellite" aria-pressed="false" data-i18n="map.basemap.satellite">Спутник</button>
+        </div>
+      </section>
+      <section id="km-stage" data-active="false" aria-hidden="true" inert data-renderer="" data-model="" data-camera="" data-reveal="idle" data-i18n-attr="aria-label:stage.aria" aria-label="Трёхмерный разрез Шатыркульской ОФ">
+        <div id="km-stage-canvas"></div>
+        <div id="km-pins"></div>
+        <div id="km-stage-status" role="status"></div>
+      </section>
+    </main>
+
+    <!-- Warm-paper optical zoom-dissolve between the map and the maquette -->
+    <div id="km-transition-veil" aria-hidden="true" data-state="idle"></div>
+
+    <nav id="km-cam-bar" data-occluder data-i18n-attr="aria-label:core.cam.aria" aria-label="Ракурсы камеры">
+      <button type="button" data-cam-preset="overview" aria-pressed="true"><span data-i18n="core.cam.overview">Вся фабрика</span></button>
+      <button type="button" data-cam-preset="mill" aria-pressed="false"><span data-i18n="core.cam.mill">Мельница</span></button>
+      <button type="button" data-cam-preset="safetyGate" aria-pressed="false"><span data-i18n="core.cam.safetyGate">Шлюз</span></button>
+      <button type="button" data-cam-preset="flotation" aria-pressed="false"><span data-i18n="core.cam.flotation">Флотация</span></button>
+      <button type="button" data-cam-preset="pump" aria-pressed="false"><span data-i18n="core.cam.pump">Насос</span></button>
+    </nav>
+
+    <nav id="km-dock" data-occluder tabindex="-1" data-i18n-attr="aria-label:core.dock.aria" aria-label="Режим, сценарий и показатели">
+      <div class="km-dock-group" data-group="control">
+        <span class="km-dock-caption" id="km-dock-cap-control" data-i18n="core.dock.group.control">Управление</span>
+        <div id="km-mode-switch" role="radiogroup" aria-labelledby="km-dock-cap-control">
+          <button type="button" role="radio" data-mode-set="MONITOR" aria-checked="true" aria-pressed="true" data-i18n-attr="title:core.mode.MONITOR.hint" title="Наблюдение: шлюз только записывает рекомендации MPC"><span class="km-mode-dot" aria-hidden="true"></span><span class="km-mode-name" data-i18n="core.mode.MONITOR.label">Наблюдение</span></button>
+          <button type="button" role="radio" data-mode-set="ADVISORY" aria-checked="false" aria-pressed="false" data-i18n-attr="title:core.mode.ADVISORY.hint" title="Совет: каждую уставку MPC утверждает оператор"><span class="km-mode-dot" aria-hidden="true"></span><span class="km-mode-name" data-i18n="core.mode.ADVISORY.label">Советник</span><span id="km-pending-count" hidden></span></button>
+          <button type="button" role="radio" data-mode-set="AUTO" aria-checked="false" aria-pressed="false" data-i18n-attr="title:core.mode.AUTO.hint" title="Автомат: MPC управляет сам в пределах шлюза"><span class="km-mode-dot" aria-hidden="true"></span><span class="km-mode-name" data-i18n="core.mode.AUTO.label">Авто</span></button>
+        </div>
+      </div>
+      <div class="km-dock-group" data-group="scenario">
+        <span class="km-dock-caption" id="km-dock-cap-scenario" data-i18n="core.dock.group.scenario">Сценарий</span>
+        <div id="km-scenarios" role="group" aria-labelledby="km-dock-cap-scenario">
+          <button type="button" data-scenario-set="normal" aria-pressed="true" data-i18n-attr="title:core.scenario.normal.hint" title="Номинальный режим фабрики"><span data-i18n="core.scenario.normal">Норма</span></button>
+          <button type="button" data-scenario-set="hard_ore_25" aria-pressed="false" data-i18n-attr="title:core.scenario.hard_ore_25.hint" title="Руда твёрже на четверть: индекс Бонда 13,5 → 16,9 кВт·ч/т"><span data-i18n="core.scenario.hard_ore_25">Руда +25%</span></button>
+          <button type="button" data-scenario-set="power_cap_12" aria-pressed="false" data-i18n-attr="title:core.scenario.power_cap_12.hint" title="Лимит мощности фабрики снижен на 12 %"><span data-i18n="core.scenario.power_cap_12">Мощность −12%</span></button>
+          <button type="button" data-scenario-set="pump_bearing_wear" aria-pressed="false" data-i18n-attr="title:core.scenario.pump_bearing_wear.hint" title="Износ подшипника шламового насоса"><span data-i18n="core.scenario.pump_bearing_wear">Насос</span></button>
+        </div>
+      </div>
+      <div class="km-dock-group" data-group="result">
+        <span class="km-dock-caption" id="km-dock-cap-result" data-i18n="core.dock.group.result">Результат</span>
+        <div class="km-dock-kpis">
+          <abbr class="km-badge km-badge--sim" data-i18n="core.badge.sim" data-i18n-attr="title:core.badge.sim_hint" title="Данные физического симулятора фабрики в реальном времени, а не АСУ ТП">СИМ</abbr>
+          <div id="km-kpis" role="group" aria-labelledby="km-dock-cap-result">
+            <button type="button" class="km-kpi" data-kpi="recovery_pct" data-kpi-jump data-i18n-attr="title:core.kpi.recovery_pct.long" title="Извлечение меди в концентрат"><span class="km-kpi-label" data-i18n="core.kpi.recovery_pct">Извлечение Cu</span><span class="km-kpi-value" data-kpi-value>—</span><span class="km-kpi-delta" data-kpi-delta hidden></span><svg class="km-kpi-cue" aria-hidden="true" focusable="false"><use href="#km-i-chart" /></svg></button>
+            <button type="button" class="km-kpi" data-kpi="p80_um" data-kpi-jump data-i18n-attr="title:core.kpi.p80_um.long" title="Крупность помола P80"><span class="km-kpi-label" data-i18n="core.kpi.p80_um">Помол P80</span><span class="km-kpi-value" data-kpi-value>—</span><span class="km-kpi-delta" data-kpi-delta hidden></span><svg class="km-kpi-cue" aria-hidden="true" focusable="false"><use href="#km-i-chart" /></svg></button>
+            <button type="button" class="km-kpi" data-kpi="specific_energy_kwh_t" data-kpi-jump data-i18n-attr="title:core.kpi.specific_energy_kwh_t.long" title="Удельный расход энергии"><span class="km-kpi-label" data-i18n="core.kpi.specific_energy_kwh_t">Энергия</span><span class="km-kpi-value" data-kpi-value>—</span><span class="km-kpi-delta" data-kpi-delta hidden></span><svg class="km-kpi-cue" aria-hidden="true" focusable="false"><use href="#km-i-chart" /></svg></button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div id="km-hover-tip" role="tooltip" aria-hidden="true" data-visible="false">
+      <span class="km-hover-tip-title"></span>
+      <span class="km-hover-tip-value"></span>
+      <span class="km-hover-tip-hint"><span data-i18n="core.hover.hint">Открыть паспорт</span><svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-arrow" /></svg></span>
+    </div>
+
+    <p id="km-explore-hint" role="status" data-visible="false"><span data-i18n="core.explore.hint">Нажмите на любой узел · Потяните, чтобы повернуть</span></p>
+
+    <aside id="km-drawer" data-occluder data-drawer-kind="" hidden aria-labelledby="km-drawer-title">
+      <header>
+        <span class="km-drawer-handle" aria-hidden="true"></span>
+        <h2 id="km-drawer-title" tabindex="-1"></h2>
+        <button type="button" id="km-drawer-close" data-i18n-attr="aria-label:core.drawer.close;title:core.drawer.close" aria-label="Закрыть панель" title="Закрыть панель">
+          <svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-close" /></svg>
+        </button>
+      </header>
+      <div id="km-drawer-body"></div>
+    </aside>
+
+    <!-- Executive tour: one calm bottom plate (scenes 1-6) and a centred closing plate (scene 7) -->
+    <section id="km-showcase-dock" data-occluder hidden aria-labelledby="km-sd-title" data-i18n-attr="aria-label:core.tour.aria">
+      <div class="km-sd-main">
+        <div class="km-sd-copy">
+          <h2 class="km-sd-title" id="km-sd-title"></h2>
+          <p class="km-sd-body" id="km-sd-body"></p>
+        </div>
+        <div class="km-sd-side" id="km-sd-side"></div>
+      </div>
+      <div class="km-sd-foot">
+        <div class="km-sd-progress">
+          <span class="km-sd-count" id="km-sd-count" aria-hidden="true"></span>
+          <ol class="km-sd-dots" id="km-sd-dots" data-i18n-attr="aria-label:core.tour.steps_aria" aria-label="Шаги тура"></ol>
+        </div>
+        <div class="km-sd-actions">
+          <button type="button" class="km-sd-btn km-sd-btn--ghost" data-tour-action="skip"><span data-i18n="tour.skip">Пропустить</span></button>
+          <button type="button" class="km-sd-btn km-sd-btn--ghost" data-tour-action="prev"><span data-i18n="tour.prev">Назад</span></button>
+          <button type="button" class="km-sd-btn km-sd-btn--primary" data-tour-action="next"><span class="km-sd-next-label" data-i18n="tour.next">Далее</span><svg class="km-sd-arrow" aria-hidden="true" focusable="false"><use href="#km-i-arrow" /></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="km-closing" hidden role="dialog" aria-modal="false" aria-labelledby="km-closing-title" data-state="hidden">
+      <div class="km-closing-card">
+        <img class="km-closing-logo" src="/img/openegiz-logo-animated-light.svg?v=20261210-v2a" alt="OpenEgiz" width="140" height="122" />
+        <h2 class="km-closing-title" id="km-closing-title" data-i18n="tour.closing.title"></h2>
+        <p class="km-closing-body" data-i18n="tour.closing.body"></p>
+        <ol class="km-closing-chain" data-i18n-attr="aria-label:tour.thread.aria"></ol>
+        <div class="km-closing-pillars">
+          <div class="km-closing-pillar"><h3 data-i18n="tour.closing.p1.title"></h3><p data-i18n="tour.closing.p1.body"></p></div>
+          <div class="km-closing-pillar"><h3 data-i18n="tour.closing.p2.title"></h3><p data-i18n="tour.closing.p2.body"></p></div>
+          <div class="km-closing-pillar"><h3 data-i18n="tour.closing.p3.title"></h3><p data-i18n="tour.closing.p3.body"></p></div>
+        </div>
+        <p class="km-closing-lab"></p>
+        <div class="km-closing-actions">
+          <button type="button" class="km-closing-btn km-closing-btn--quiet" data-closing-cta="back"><svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-arrow-left" /></svg><span data-i18n="tour.prev">Назад</span></button>
+          <button type="button" class="km-closing-btn km-closing-btn--ghost" data-closing-cta="replay"><span data-i18n="tour.closing.replay">Повторить тур</span></button>
+          <button type="button" class="km-closing-btn km-closing-btn--primary" data-closing-cta="explore"><span data-i18n="tour.closing.explore">Попробовать самому</span><svg class="km-icon" aria-hidden="true" focusable="false"><use href="#km-i-arrow" /></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <div id="km-live" class="visually-hidden" aria-live="polite"></div>
+  </div>
+
+  <noscript><p class="km-noscript">Для работы макета нужен JavaScript. · Макет JavaScript қажет етеді. · This showcase needs JavaScript.</p></noscript>
+</body>
+</html>

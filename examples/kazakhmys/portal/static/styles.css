@@ -1,0 +1,4754 @@
+/* OpenEgiz × Shatyrkul showcase portal — warm architectural survey sheet, daylight.
+ *
+ * Stage-first workbench: the map or the 3D maquette is full-bleed under a single 48 px
+ * hairline header; one quiet floating dock carries mode, scenario and three KPIs in three
+ * captioned groups; one drawer (≤ 400 px, bottom sheet on narrow screens) opens on demand.
+ * The executive tour lives in one bottom plate and a centred closing plate.
+ *
+ * Rules (V2_EXPERIENCE_CONTRACT.md §1, §2): tokens below are the only colour source;
+ * accents mark state, never decoration; IBM Plex Mono only for figures and units;
+ * HTML text ≥ 12 px, SVG text ≥ 10 px; ink on every paper surface meets WCAG AA.
+ */
+
+/* ------------------------------------------------------------------------- */
+/* Fonts (IBM Plex, SIL OFL 1.1 — /fonts/OFL.txt). Kazakh letters live in    */
+/* the cyrillic + cyrillic-ext subsets, so every family declares all three.  */
+/* ------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url("/fonts/plex-sans-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url("/fonts/plex-sans-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url("/fonts/plex-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/plex-mono-400-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/plex-mono-400-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/plex-mono-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("/fonts/plex-mono-500-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("/fonts/plex-mono-500-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("/fonts/plex-mono-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Tokens (contract §7 — every module uses these names, never raw hex)       */
+/* ------------------------------------------------------------------------- */
+
+:root {
+  /* surfaces */
+  --paper: #f6f4ee;
+  --paper-raised: #fbfaf6;
+  --paper-sunk: #ece8df;
+  --stage-bg: #e3ded3;
+  --hud-bg: rgba(246, 244, 238, 0.92);
+  --hud-blur: 12px;
+
+  /* rules */
+  --rule: #d8d2c5;
+  --rule-strong: #b9b09f;
+  --rule-faint: #e6e1d6;
+
+  /* ink (AA on all paper surfaces) */
+  --ink: #18222b;
+  --ink-2: #3a4650;
+  --ink-3: #55606a;
+  --on-accent: #ffffff;
+
+  /* semantic accents: state only, never decoration */
+  --copper: #c84b31;
+  --copper-ink: #a63a22;
+  --copper-soft: rgba(200, 75, 49, 0.12); /* disturbance, attention, hero selection */
+  --copper-on-ink: #f0b9a6; /* copper cue on the dark tooltip (9:1 on --ink) */
+  --teal: #1f7a6e;
+  --teal-ink: #17665c;
+  --teal-soft: rgba(31, 122, 110, 0.1); /* AUTO, nominal flow, applied */
+  --ochre: #9a6b2f;
+  --ochre-ink: #7d5420;
+  --ochre-soft: rgba(154, 107, 47, 0.12); /* ADVISORY pending, power cap caution */
+  --mode-monitor: var(--ink-3);
+  --mode-advisory: var(--ochre);
+  --mode-auto: var(--teal);
+  --ghost: var(--ink-3); /* MONITOR baseline curve, dashed 4 3 */
+
+  /* type */
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --fs-xs: 12px;
+  --fs-s: 13px;
+  --fs-m: 14px;
+  --fs-l: 16px;
+  --fs-xl: 18px;
+  --fs-xxl: 20px;
+  --fs-display: 26px;
+  --fs-svg-min: 10px;
+  --lh-tight: 1.2;
+  --lh-body: 1.45;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --tracking-tight: -0.01em;
+
+  /* space */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* shape */
+  --radius-1: 2px;
+  --radius-2: 3px;
+  --radius-3: 4px;
+  --radius-pill: 999px;
+
+  /* elevation (border OR shadow per element, not both wide) */
+  --shadow-hud: 0 1px 2px rgba(24, 34, 43, 0.08), 0 8px 24px rgba(24, 34, 43, 0.1);
+  --shadow-edge: 0 1px 2px rgba(24, 34, 43, 0.1);
+  --shadow-drawer: -10px 0 24px -16px rgba(24, 34, 43, 0.28);
+  --shadow-lift: 0 2px 3px rgba(24, 34, 43, 0.08), 0 8px 18px -6px rgba(24, 34, 43, 0.24);
+  --shadow-card: 0 1px 2px rgba(24, 34, 43, 0.06), 0 28px 64px -24px rgba(24, 34, 43, 0.4);
+  --radius-card: 14px;
+
+  /* geometry */
+  --header-h: 48px;
+  --dock-h: 48px;
+  --dock-inset: 12px;
+  --drawer-w: 400px;
+  --pin-dot: 10px;
+  --pin-gap: 8px;
+  --occluder-margin: 8px;
+
+  /* z-layers */
+  --z-stage: 0;
+  --z-pins: 10;
+  --z-map-ui: 15;
+  --z-veil: 16;
+  --z-dock: 20;
+  --z-header: 30;
+  --z-tour: 40;
+  --z-closing: 45;
+  --z-drawer: 50;
+  --z-tip: 60;
+  --z-live: 70;
+
+  /* motion (contract §2; js/motion.js EASE / DUR are the JS twins) */
+  --ease-cinematic: cubic-bezier(0.76, 0, 0.24, 1); /* camera, veil, curtain, view swap */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* entrances, pins, panels, counters */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1); /* settling, hover lift, chart strokes */
+  --dur-fast: 160ms;
+  --dur: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 320ms;
+  --dur-panel: 420ms;
+  --dur-veil: 520ms;
+  --dur-curtain: 760ms;
+  --dur-pin-stagger: 70ms;
+
+  /* 3D material hints (read once by cutaway via getComputedStyle; hex only) */
+  --mat-concrete: #c9c2b4;
+  --mat-concrete-dark: #a59d8e;
+  --mat-steel: #8e959b;
+  --mat-steel-dark: #4a5259;
+  --mat-brass: #b08d57;
+  --mat-copper-metal: #b5683f;
+  --mat-glass: #dfe7e6;
+  --mat-bedrock-ochre: #a8743a;
+  --mat-bedrock-basalt: #3f4144;
+  --mat-chalcopyrite: #c9a43a;
+  --mat-malachite: #2f7f62;
+  --mat-pulp: #6f6a5f;
+  --mat-pulp-hard: #4f4a42;
+  --mat-froth: #d9cfa8;
+  --mat-froth-copper: #b77a3c;
+  --mat-gate-monitor: #55606a;
+  --mat-gate-advisory: #9a6b2f;
+  --mat-gate-auto: #1f7a6e;
+}
+
+/* Over aerial imagery the HUD stays light paper: more opaque, darker rules. */
+:root[data-basemap="satellite"] {
+  --hud-bg: rgba(246, 244, 238, 0.96);
+  --rule: #b9b09f;
+  --rule-strong: #8f8676;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Base & browser surfaces                                                   */
+/* ------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-m);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-regular);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+  caret-color: var(--ink);
+  /* Kazakh and Russian wrap at spaces only — never mid-word. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background-clip: padding-box;
+}
+
+::selection {
+  background: rgba(200, 75, 49, 0.2);
+  color: var(--ink);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-3);
+  background-clip: padding-box;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+p,
+dl,
+dd,
+ol,
+ul,
+figure {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--ink);
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: var(--ink);
+}
+
+abbr[title] {
+  text-decoration: none;
+  cursor: help;
+}
+
+svg {
+  overflow: visible;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+#km-live {
+  z-index: var(--z-live);
+}
+
+.km-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.km-icon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.km-skip {
+  position: fixed;
+  left: var(--sp-3);
+  top: var(--sp-2);
+  z-index: 95;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: var(--paper-raised);
+  border-radius: var(--radius-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.km-skip:focus-visible {
+  transform: none;
+  outline-color: var(--ink);
+}
+
+/* Figures: IBM Plex Mono only for numbers and their units (never for words) */
+.km-fig,
+.km-fig-num,
+.km-dd-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.km-fig-num {
+  font-weight: var(--fw-medium);
+  color: inherit;
+}
+
+.km-fig-unit {
+  color: var(--ink-3);
+  font-weight: var(--fw-regular);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Header: one 48 px hairline bar                                            */
+/* ------------------------------------------------------------------------- */
+
+#km-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-header);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4);
+  height: var(--header-h);
+  padding: 0 max(var(--sp-4), env(safe-area-inset-right, 0px)) 0 max(var(--sp-4), env(safe-area-inset-left, 0px));
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+.km-header-start {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  justify-self: start;
+}
+
+#km-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+  color: var(--ink-2);
+  text-decoration: none;
+  border-radius: var(--radius-2);
+}
+
+.km-brand-mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+.km-brand-word {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+#km-brand:hover .km-brand-word {
+  color: var(--ink);
+}
+
+.km-header-rule {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--rule);
+}
+
+#km-site-title {
+  min-width: 0;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+#km-view-switch {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-1);
+  height: var(--header-h);
+}
+
+.km-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 2px var(--sp-3) 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-m);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+
+.km-view-btn:hover {
+  color: var(--ink);
+  border-bottom-color: var(--rule-strong);
+}
+
+.km-view-btn[aria-current="true"],
+body[data-view="plant"] .km-view-btn[data-view-target="plant"],
+body[data-view="map"] .km-view-btn[data-view-target="map"] {
+  color: var(--ink);
+  font-weight: var(--fw-semibold);
+  border-bottom-color: var(--ink);
+}
+
+body[data-view="map"] .km-view-btn[data-view-target="plant"]:not([aria-current="true"]),
+body[data-view="plant"] .km-view-btn[data-view-target="map"]:not([aria-current="true"]) {
+  font-weight: var(--fw-medium);
+  border-bottom-color: transparent;
+  color: var(--ink-2);
+}
+
+.km-view-btn:focus-visible {
+  outline-offset: -4px;
+}
+
+.km-header-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  min-width: 0;
+  justify-self: end;
+}
+
+#km-drawer-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.km-head-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+
+.km-head-btn:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.km-head-btn[aria-expanded="true"],
+body[data-drawer="gate"] [data-drawer-open="gate"],
+body[data-drawer="thread"] [data-drawer-open="thread"],
+body[data-drawer="about"] [data-drawer-open="about"],
+body:has(#km-drawer[data-drawer-kind="gate"]:not([hidden])) [data-drawer-open="gate"],
+body:has(#km-drawer[data-drawer-kind="thread"]:not([hidden])) [data-drawer-open="thread"],
+body:has(#km-drawer[data-drawer-kind="about"]:not([hidden])) [data-drawer-open="about"] {
+  background: var(--paper-raised);
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+#km-tour-replay {
+  border-color: var(--rule);
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out), opacity var(--dur-slow) var(--ease-out), visibility 0s linear 0s;
+}
+
+#km-lang {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  background: var(--paper-raised);
+}
+
+#km-lang button {
+  min-width: 34px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--radius-1);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+#km-lang button:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+#km-lang button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Workbench: full-bleed stage / map                                         */
+/* ------------------------------------------------------------------------- */
+
+#km-workbench {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-stage);
+  overflow: hidden;
+}
+
+#km-stage,
+#km-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+#km-stage {
+  background:
+    radial-gradient(120% 90% at 50% 38%, rgba(251, 250, 246, 0.55) 0%, rgba(251, 250, 246, 0) 62%),
+    var(--stage-bg);
+}
+
+#km-stage-canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+#km-stage-canvas > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#km-stage[data-ready="true"] #km-stage-canvas {
+  cursor: grab;
+}
+
+#km-stage[data-ready="true"] #km-stage-canvas:active {
+  cursor: grabbing;
+}
+
+#km-pins {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-pins);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#km-stage-status {
+  position: absolute;
+  top: var(--sp-3);
+  left: var(--sp-3);
+  z-index: var(--z-map-ui);
+  max-width: min(420px, calc(100% - 24px));
+  padding: 5px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  background: var(--hud-bg);
+  -webkit-backdrop-filter: blur(var(--hud-blur));
+  backdrop-filter: blur(var(--hud-blur));
+  box-shadow: var(--shadow-edge);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+#km-stage-status:empty {
+  display: none;
+}
+
+#km-map {
+  background: var(--stage-bg);
+}
+
+#km-map-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+#km-map-basemap {
+  position: absolute;
+  top: var(--sp-3);
+  left: var(--sp-3);
+  z-index: var(--z-map-ui);
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  background: var(--hud-bg);
+  -webkit-backdrop-filter: blur(var(--hud-blur));
+  backdrop-filter: blur(var(--hud-blur));
+  box-shadow: var(--shadow-edge);
+}
+
+#km-map-basemap button {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-1);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+#km-map-basemap button:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+#km-map-basemap button[aria-pressed="true"],
+:root[data-basemap="relief"] #km-map-basemap [data-basemap-set="relief"],
+:root[data-basemap="satellite"] #km-map-basemap [data-basemap-set="satellite"] {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+/* MapLibre controls in the survey-sheet voice */
+#km-map .maplibregl-ctrl-group {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  background: var(--hud-bg);
+  box-shadow: var(--shadow-edge);
+}
+
+#km-map .maplibregl-ctrl-group button + button {
+  border-top-color: var(--rule);
+}
+
+#km-map .maplibregl-ctrl-attrib {
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  background: var(--hud-bg);
+}
+
+#km-map .maplibregl-ctrl-attrib a {
+  color: var(--ink-2);
+}
+
+/* The portal never shows the user location; silence the vendored pulse */
+.maplibregl-user-location-dot::before {
+  animation: none;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Layers and the warm-paper veil (contract §5)                              */
+/* Both layers stay laid out full-bleed; only the active one is visible.     */
+/* ------------------------------------------------------------------------- */
+
+#km-workbench > [data-active] {
+  transition: opacity var(--dur-slow) var(--ease-out), visibility 0s linear 0s;
+}
+
+#km-workbench > [data-active="false"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* While the veil blooms, the layer below softens and leans in a little (optical zoom). */
+#km-workbench {
+  transform-origin: var(--veil-x, 50%) var(--veil-y, 50%);
+  transition: transform var(--dur-veil) var(--ease-out), filter var(--dur-veil) var(--ease-out);
+}
+
+body:has(#km-transition-veil[data-state="in"]) #km-workbench {
+  transform: scale(1.025);
+  filter: blur(2px) saturate(0.9);
+  transition: transform var(--dur-veil) var(--ease-cinematic), filter var(--dur-veil) var(--ease-cinematic);
+}
+
+@property --veil-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -30vmax;
+}
+
+#km-transition-veil {
+  --veil-r: -30vmax;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-veil);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  background: radial-gradient(circle at var(--veil-x, 50%) var(--veil-y, 50%),
+    var(--paper) var(--veil-r), rgba(246, 244, 238, 0) calc(var(--veil-r) + 28vmax));
+}
+
+#km-transition-veil[data-state="in"] {
+  --veil-r: 160vmax;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: --veil-r var(--dur-veil) var(--ease-cinematic), opacity calc(var(--dur-veil) * 0.4) var(--ease-out);
+}
+
+#km-transition-veil[data-state="hold"] {
+  --veil-r: 160vmax;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  background: var(--paper);
+}
+
+#km-transition-veil[data-state="out"] {
+  --veil-r: 160vmax;
+  visibility: visible;
+  opacity: 0;
+  background: var(--paper);
+  transition: opacity var(--dur-veil) var(--ease-out), visibility 0s linear var(--dur-veil);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Projected callout pins (contract §7). The stage places each tag with an   */
+/* inline transform and draws the anchor dot and leader in svg.km-pin-leaders;*/
+/* the lift uses the independent `translate` property so it never fights it. */
+/* ------------------------------------------------------------------------- */
+
+#km-stage[data-hovering="true"] #km-stage-canvas {
+  cursor: pointer;
+}
+
+.km-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 5px 3px 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-3);
+  background: var(--paper-raised);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: var(--shadow-edge);
+  translate: 0 0;
+  transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear 0s,
+    translate var(--dur-fast) var(--ease-soft), box-shadow var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft), background-color var(--dur-fast) var(--ease-soft);
+  will-change: transform;
+}
+
+.km-pin-label {
+  color: var(--ink);
+  font-weight: var(--fw-semibold);
+}
+
+/* Words in Plex Sans; figures and units in Plex Mono (contract §1, §7) */
+.km-pin-value {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-regular);
+  color: var(--ink-2);
+}
+
+.km-pin-w {
+  color: var(--ink-2);
+}
+
+.km-pin-n {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+}
+
+.km-pin-u {
+  font-family: var(--font-mono);
+  color: var(--ink-3);
+}
+
+.km-pin-sep {
+  color: var(--ink-3);
+}
+
+.km-pin-chev {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: -1px;
+  color: var(--ink-3);
+  translate: 0 0;
+  transition: translate var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft);
+}
+
+/* Hover, keyboard focus and the linked 3D hover all read as one lift */
+.km-pin:hover,
+.km-pin:focus-visible,
+.km-pin[data-hovered="true"] {
+  translate: 0 -2px;
+  border-color: var(--ink-2);
+  box-shadow: var(--shadow-lift);
+}
+
+.km-pin:hover .km-pin-chev,
+.km-pin:focus-visible .km-pin-chev,
+.km-pin[data-hovered="true"] .km-pin-chev {
+  translate: 2px 0;
+  color: var(--copper-ink);
+}
+
+.km-pin:active {
+  translate: 0 0;
+  box-shadow: var(--shadow-edge);
+}
+
+/* Selected (its passport is open): a calm double ink outline, never the alarm copper */
+.km-pin[aria-pressed="true"],
+.km-pin[data-selected="true"] {
+  border-color: var(--ink);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--ink), var(--shadow-lift);
+}
+
+.km-pin[aria-pressed="true"] .km-pin-chev,
+.km-pin[data-selected="true"] .km-pin-chev {
+  color: var(--ink);
+}
+
+/* Layout culling (pin would collide or sit under a panel) */
+.km-pin[data-hidden="true"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
+}
+
+/* Reveal: pins stay out until the maquette has assembled, then stagger in by process order */
+.km-pin[data-visible="false"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
+}
+
+.km-pin[data-visible="true"] {
+  animation: km-pin-in var(--dur-panel) var(--ease-out) backwards;
+  animation-delay: calc(var(--pin-i, 0) * var(--dur-pin-stagger));
+}
+
+@keyframes km-pin-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* Tour focus: the other pins leave entirely */
+.km-pin[data-dimmed="true"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+}
+
+/* Live state of the reading */
+.km-pin[data-state="attention"],
+.km-pin:is([data-state="alarm"], [data-state="derated"], [data-tone="alarm"]) {
+  border-color: var(--copper);
+}
+
+.km-pin:is([data-state="attention"], [data-state="alarm"], [data-state="derated"], [data-tone="alarm"]) :is(.km-pin-n, .km-pin-w) {
+  color: var(--copper-ink);
+}
+
+.km-pin:is([data-state="pending"], [data-state="warn"], [data-tone="warn"]) :is(.km-pin-n, .km-pin-w) {
+  color: var(--ochre-ink);
+}
+
+.km-pin[data-state="auto"] :is(.km-pin-n, .km-pin-w) {
+  color: var(--teal-ink);
+}
+
+body[data-view="map"] #km-pins {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Camera presets: a compact strip top-centre under the header (§9.3)        */
+/* ------------------------------------------------------------------------- */
+
+#km-cam-bar {
+  position: fixed;
+  top: calc(var(--header-h) + 10px);
+  left: 0;
+  right: 0;
+  z-index: var(--z-dock);
+  display: flex;
+  width: fit-content;
+  max-width: calc(100vw - 2 * var(--dock-inset));
+  margin-inline: auto;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-3);
+  background: var(--hud-bg);
+  -webkit-backdrop-filter: blur(var(--hud-blur));
+  backdrop-filter: blur(var(--hud-blur));
+  box-shadow: var(--shadow-edge);
+  overflow-x: auto;
+  scrollbar-width: none;
+  transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+#km-cam-bar button {
+  flex: none;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-1);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft);
+}
+
+#km-cam-bar button:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+#km-cam-bar button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+#km-cam-bar button:focus-visible {
+  outline-offset: -2px;
+}
+
+body[data-view="map"] #km-cam-bar,
+body:not([data-transition="idle"]) #km-cam-bar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: 0 -6px;
+  transition: opacity var(--dur-base) var(--ease-out), translate var(--dur-base) var(--ease-out),
+    visibility 0s linear var(--dur-base);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Dock: three quietly captioned groups on one hairline strip (§9.2).        */
+/* Captions sit on the strip's top neatline, like the extents on the sheet.  */
+/* ------------------------------------------------------------------------- */
+
+#km-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--dock-inset) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-dock);
+  display: flex;
+  align-items: stretch;
+  width: fit-content;
+  max-width: calc(100vw - 2 * var(--dock-inset));
+  margin-inline: auto;
+  padding: 7px 6px 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-3);
+  background: var(--hud-bg);
+  -webkit-backdrop-filter: blur(var(--hud-blur));
+  backdrop-filter: blur(var(--hud-blur));
+  box-shadow: var(--shadow-edge);
+  transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out),
+    visibility 0s linear 0s, right var(--dur-panel) var(--ease-out);
+}
+
+#km-dock:focus-visible {
+  outline-offset: 3px;
+}
+
+.km-dock-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.km-dock-group:first-child {
+  padding-left: 2px;
+}
+
+.km-dock-group:last-child {
+  padding-right: 2px;
+}
+
+.km-dock-group + .km-dock-group {
+  border-inline-start: 1px solid var(--rule);
+}
+
+.km-dock-caption {
+  position: absolute;
+  top: -15px;
+  left: 8px;
+  padding: 0 5px;
+  border-radius: var(--radius-1);
+  background: var(--paper);
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.km-dock-group:first-child .km-dock-caption {
+  left: 0;
+}
+
+/* Mode: 3-segment control with localized labels */
+#km-mode-switch {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  background: var(--paper-raised);
+}
+
+#km-mode-switch button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px 0 10px;
+  border-radius: var(--radius-1);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft);
+}
+
+#km-mode-switch button:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.km-mode-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--mode-monitor);
+}
+
+[data-mode-set="ADVISORY"] .km-mode-dot {
+  background: var(--mode-advisory);
+}
+
+[data-mode-set="AUTO"] .km-mode-dot {
+  background: var(--mode-auto);
+}
+
+#km-mode-switch button[aria-pressed="true"] {
+  color: var(--on-accent);
+  font-weight: var(--fw-semibold);
+}
+
+#km-mode-switch button[data-mode-set="MONITOR"][aria-pressed="true"] {
+  background: var(--mode-monitor);
+}
+
+#km-mode-switch button[data-mode-set="ADVISORY"][aria-pressed="true"] {
+  background: var(--mode-advisory);
+}
+
+#km-mode-switch button[data-mode-set="AUTO"][aria-pressed="true"] {
+  background: var(--mode-auto);
+}
+
+#km-mode-switch button[aria-pressed="true"] .km-mode-dot {
+  background: var(--on-accent);
+}
+
+#km-mode-switch button:focus-visible {
+  outline-offset: -2px;
+}
+
+#km-pending-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--ochre-ink);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+}
+
+#km-mode-switch button[aria-pressed="true"] #km-pending-count {
+  background: var(--paper-raised);
+  color: var(--ochre-ink);
+}
+
+#km-mode-switch:has(#km-pending-count:not([hidden]):not(:empty)) [data-mode-set="ADVISORY"]:not([aria-pressed="true"]) .km-mode-dot {
+  animation: km-pending-pulse 1.8s var(--ease-out) infinite;
+}
+
+@keyframes km-pending-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(154, 107, 47, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(154, 107, 47, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(154, 107, 47, 0);
+  }
+}
+
+/* Scenarios: four quiet buttons */
+#km-scenarios {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+#km-scenarios button {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+
+#km-scenarios button:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+#km-scenarios button[aria-pressed="true"] {
+  background: var(--paper-raised);
+  border-color: var(--ink-2);
+  color: var(--ink);
+  font-weight: var(--fw-semibold);
+}
+
+#km-scenarios button:not([data-scenario-set="normal"])[aria-pressed="true"] {
+  background: var(--copper-soft);
+  border-color: var(--copper);
+  color: var(--copper-ink);
+}
+
+/* Result: the СИМ badge rides the neatline at the group's right end */
+.km-dock-kpis {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.km-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-1);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.km-badge--published {
+  letter-spacing: 0.01em;
+  font-weight: var(--fw-medium);
+  color: var(--ink-3);
+}
+
+.km-dock-group[data-group="result"] .km-badge--sim {
+  position: absolute;
+  top: -16px;
+  right: 8px;
+  height: 16px;
+  padding: 0 4px;
+  background: var(--paper);
+}
+
+#km-kpis {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+/* Each KPI is a button: label over the figure and its delta, a trailing chart cue */
+.km-kpi {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: 14px 18px;
+  column-gap: 6px;
+  align-items: center;
+  justify-content: start;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  color: var(--ink);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-soft), border-color var(--dur-fast) var(--ease-soft);
+}
+
+.km-kpi:hover {
+  background: var(--paper-sunk);
+  border-color: var(--rule);
+}
+
+.km-kpi:active {
+  background: var(--rule-faint);
+}
+
+.km-kpi:focus-visible {
+  outline-offset: -1px;
+}
+
+.km-kpi-label {
+  grid-row: 1;
+  grid-column: 1 / 3;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.km-kpi-cue {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  align-self: center;
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+  color: var(--ink-3);
+  transition: color var(--dur-fast) var(--ease-soft), translate var(--dur-fast) var(--ease-soft);
+}
+
+.km-kpi:hover .km-kpi-cue,
+.km-kpi:focus-visible .km-kpi-cue {
+  color: var(--copper-ink);
+  translate: 1px -1px;
+}
+
+.km-kpi-value {
+  grid-row: 2;
+  grid-column: 1;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: var(--fw-medium);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.km-kpi-value .km-fig-num {
+  display: inline-block;
+  text-align: right;
+}
+
+.km-kpi-value .km-fig-unit {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  font-weight: var(--fw-regular);
+}
+
+[data-kpi-delta] {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-1);
+  background: var(--paper-sunk);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.km-kpi .km-kpi-delta {
+  grid-row: 2;
+  grid-column: 2;
+  justify-self: start;
+  justify-content: center;
+  min-width: calc(5ch + 10px);
+}
+
+/* No delta yet: the slot stays reserved so the dock never changes width */
+.km-kpi .km-kpi-delta[hidden] {
+  display: inline-flex !important;
+  visibility: hidden;
+}
+
+[data-kpi-delta]:is([data-tone="good"], [data-tone="better"], [data-good="true"], [data-better="true"], .is-better, .is-good) {
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+
+[data-kpi-delta]:is([data-tone="bad"], [data-tone="worse"], [data-good="false"], [data-better="false"], .is-worse, .is-bad) {
+  background: var(--copper-soft);
+  color: var(--copper-ink);
+}
+
+/* Desktop: the dock and the camera strip re-centre in the stage area left of an open drawer.
+   The dock keeps one row there: scenarios step out while a drawer is read (and, on narrow
+   desktops, the mode switch too: the Gate drawer carries its own). */
+@media (min-width: 601px) {
+  body:has(#km-drawer:is([data-state="open"], [data-state="opening"]):not([hidden])) #km-dock {
+    right: var(--drawer-w);
+    max-width: calc(100vw - var(--drawer-w) - 2 * var(--dock-inset));
+  }
+
+  body:has(#km-drawer:is([data-state="open"], [data-state="opening"]):not([hidden])) #km-cam-bar {
+    right: var(--drawer-w);
+  }
+
+  body:has(#km-drawer:is([data-state="open"], [data-state="opening"]):not([hidden])) .km-dock-group[data-group="scenario"] {
+    display: none;
+  }
+
+  body:has(#km-drawer:is([data-state="open"], [data-state="opening"]):not([hidden])) #km-mode-switch .km-mode-dot {
+    display: none;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1100px) {
+  body:has(#km-drawer:is([data-state="open"], [data-state="opening"]):not([hidden])) .km-dock-group[data-group="control"] {
+    display: none;
+  }
+
+  body:has(#km-drawer:is([data-state="open"], [data-state="opening"]):not([hidden])) .km-dock-group[data-group="result"] {
+    padding-left: 2px;
+    border-inline-start: 0;
+  }
+
+  body:has(#km-drawer:is([data-state="open"], [data-state="opening"]):not([hidden])) #km-cam-bar {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Tour on: the workbench controls step aside; brand, title, language stay   */
+/* ------------------------------------------------------------------------- */
+
+#km-view-switch,
+#km-drawer-buttons {
+  transition: opacity var(--dur-slow) var(--ease-out), visibility 0s linear 0s;
+}
+
+body[data-tour="on"] :is(#km-dock, #km-cam-bar, #km-drawer-buttons, #km-view-switch, #km-tour-replay) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out),
+    visibility 0s linear var(--dur-slow);
+}
+
+body[data-tour="on"] #km-dock {
+  translate: 0 12px;
+}
+
+/* The header end collapses to the language switch (no reserved hole) */
+body[data-tour="on"] :is(#km-drawer-buttons, #km-tour-replay) {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Cursor tooltip over a 3D machine (§9.3; app.js positions it)              */
+/* ------------------------------------------------------------------------- */
+
+#km-hover-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-tip);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 168px;
+  max-width: 280px;
+  padding: 9px 12px 10px;
+  border-radius: var(--radius-3);
+  background: var(--ink);
+  color: var(--paper-raised);
+  box-shadow: 0 2px 4px rgba(24, 34, 43, 0.12), 0 14px 30px -10px rgba(24, 34, 43, 0.45);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 4px;
+  transition: opacity var(--dur-base) var(--ease-out), translate var(--dur-base) var(--ease-out),
+    visibility 0s linear var(--dur-base);
+}
+
+#km-hover-tip[data-visible="true"] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-base) var(--ease-soft),
+    visibility 0s linear 0s;
+}
+
+.km-hover-tip-title {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+}
+
+.km-hover-tip-value {
+  color: rgba(251, 250, 246, 0.82);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.km-hover-tip-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(251, 250, 246, 0.16);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 1.3;
+}
+
+.km-hover-tip-hint .km-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--copper-on-ink);
+}
+
+/* ------------------------------------------------------------------------- */
+/* One-time free-exploration whisper above the dock (§9.3)                   */
+/* ------------------------------------------------------------------------- */
+
+#km-explore-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--dock-inset) + env(safe-area-inset-bottom, 0px) + var(--dock-h) + 26px);
+  z-index: var(--z-dock);
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  margin-inline: auto;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper-raised);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(24, 34, 43, 0.12), 0 10px 24px -10px rgba(24, 34, 43, 0.45);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out),
+    visibility 0s linear var(--dur-slow);
+}
+
+#km-explore-hint[data-visible="true"] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity var(--dur-panel) var(--ease-out), translate var(--dur-panel) var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+body[data-tour="on"] #km-explore-hint,
+body[data-view="map"] #km-explore-hint {
+  visibility: hidden;
+  opacity: 0;
+}
+
+
+/* ------------------------------------------------------------------------- */
+/* Drawer: one right slide-in panel (bottom sheet on narrow screens)         */
+/* ------------------------------------------------------------------------- */
+
+#km-drawer {
+  position: fixed;
+  top: var(--header-h);
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  width: min(var(--drawer-w), 100vw);
+  background: var(--paper);
+  box-shadow: var(--shadow-drawer);
+  transform: none;
+  transition: transform var(--dur-panel) var(--ease-out), opacity var(--dur-panel) var(--ease-out);
+}
+
+#km-drawer[data-state="opening"],
+#km-drawer[data-state="closing"] {
+  transform: translateX(calc(100% + 24px));
+  opacity: 0.6;
+}
+
+#km-drawer[data-state="closing"] {
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-cinematic);
+}
+
+#km-drawer[data-dragging="true"] {
+  transition: none;
+}
+
+#km-drawer > header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: none;
+  min-height: 52px;
+  padding: 12px 12px 10px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.km-drawer-handle {
+  display: none;
+}
+
+#km-drawer-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+#km-drawer-title:focus,
+#km-drawer-title:focus-visible {
+  outline: none;
+}
+
+#km-drawer-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-2);
+  color: var(--ink-2);
+}
+
+#km-drawer-close:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+#km-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 0 14px 28px 20px;
+}
+
+/* New drawer content (another panel, another node) cross-fades in */
+#km-drawer-body > * {
+  animation: km-fade-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+/* ---- shared drawer content ---- */
+
+.km-section {
+  padding: 18px 0 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.km-section:first-child,
+.km-passport-head + .km-section,
+.km-rel + .km-section {
+  border-top: 0;
+}
+
+.km-passport-head + .km-rel + .km-section {
+  border-top: 1px solid var(--rule);
+}
+
+.km-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: 10px;
+}
+
+.km-section-title {
+  font-size: var(--fs-m);
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.km-section-head .km-count {
+  margin-left: auto;
+}
+
+.km-subtitle {
+  margin: 14px 0 8px;
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-2);
+}
+
+.km-section-note,
+.km-footnote {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.km-section-note {
+  margin-bottom: 10px;
+}
+
+.km-footnote {
+  margin-top: 12px;
+}
+
+.km-prose {
+  font-size: var(--fs-s);
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+.km-prose + .km-prose {
+  margin-top: 8px;
+}
+
+.km-muted {
+  font-size: var(--fs-s);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.km-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
+  font-size: var(--fs-s);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.km-meta-sep {
+  color: var(--ink-3);
+}
+
+.km-meta-id,
+.km-ref {
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.km-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--ochre-soft);
+  color: var(--ochre-ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+
+.km-drawer-state {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 24px 0;
+  font-size: var(--fs-s);
+  color: var(--ink-3);
+}
+
+.km-drawer-state--error {
+  flex-direction: column;
+  align-items: flex-start;
+  color: var(--copper-ink);
+}
+
+.km-spinner {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--rule-strong);
+  border-top-color: var(--ink);
+  border-radius: var(--radius-pill);
+  animation: km-spin 0.9s linear infinite;
+}
+
+@keyframes km-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.km-inline-msg {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.km-inline-msg:empty {
+  display: none;
+}
+
+/* Buttons inside drawers */
+.km-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-2);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.km-btn:hover:not(:disabled) {
+  background: var(--paper-sunk);
+  border-color: var(--ink-3);
+}
+
+.km-btn--primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+.km-btn--primary:hover:not(:disabled) {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+}
+
+.km-btn--quiet {
+  background: transparent;
+}
+
+.km-btn--sm {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+}
+
+.km-btn[aria-busy="true"] {
+  cursor: progress;
+}
+
+.km-btn:disabled,
+.km-btn--primary:disabled {
+  opacity: 1;
+  border-color: var(--rule);
+  background: var(--paper-sunk);
+  color: var(--ink-3);
+}
+
+.km-linkbtn {
+  display: inline;
+  padding: 0;
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: var(--fw-medium);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.km-linkbtn:hover {
+  text-decoration-color: var(--ink);
+}
+
+.km-link-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+}
+
+.km-link-ext .km-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-3);
+}
+
+/* Segmented controls inside drawers */
+.km-seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  background: var(--paper-raised);
+}
+
+.km-seg--wide {
+  display: flex;
+}
+
+.km-seg--wide .km-seg-btn {
+  flex: 1 1 0;
+}
+
+.km-seg-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-1);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.km-seg-btn:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.km-seg-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+/* Gate mode: localized label over the canonical code as quiet engineering metadata */
+.km-seg-btn[data-gate-mode] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 46px;
+  padding: 5px 8px;
+  font-size: var(--fs-s);
+}
+
+.km-mode-label {
+  line-height: 1.2;
+}
+
+.km-mode-code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: var(--ink-3);
+}
+
+.km-seg-btn[aria-pressed="true"] .km-mode-code {
+  color: var(--on-accent);
+}
+
+.km-log-meta .km-mode-code,
+.km-log-target .km-mode-code {
+  margin-left: 6px;
+}
+
+.km-seg-btn[data-gate-mode="MONITOR"][aria-pressed="true"] {
+  background: var(--mode-monitor);
+  color: var(--on-accent);
+}
+
+.km-seg-btn[data-gate-mode="ADVISORY"][aria-pressed="true"] {
+  background: var(--mode-advisory);
+  color: var(--on-accent);
+}
+
+.km-seg-btn[data-gate-mode="AUTO"][aria-pressed="true"] {
+  background: var(--mode-auto);
+  color: var(--on-accent);
+}
+
+/* Label/value datasheet on a hairline grid */
+.km-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.km-sheet-row {
+  display: contents;
+}
+
+.km-sheet-row > dt,
+.km-sheet-row > dd {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule-faint);
+}
+
+.km-sheet-row > dt {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  padding-right: var(--sp-3);
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+
+.km-sheet-row > dd {
+  font-size: var(--fs-s);
+  color: var(--ink);
+  text-align: right;
+}
+
+.km-sheet-tag {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.km-sheet-text {
+  color: var(--ink);
+}
+
+.km-sheet--compact .km-sheet-row > dt,
+.km-sheet--compact .km-sheet-row > dd {
+  padding: 5px 0;
+}
+
+.km-sheet--compact .km-sheet-row > dd {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.km-sheet--compact {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--sp-3);
+}
+
+.km-dd-mono {
+  white-space: nowrap;
+}
+
+/* Tables */
+.km-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-s);
+}
+
+.km-table th,
+.km-table td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule-faint);
+  text-align: left;
+  font-weight: var(--fw-regular);
+}
+
+.km-table thead th {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+
+.km-table tbody th {
+  color: var(--ink-2);
+  padding-right: var(--sp-2);
+}
+
+.km-table .km-num-col {
+  text-align: right;
+  padding-left: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chips, states, statuses */
+.km-chip,
+.km-state,
+.km-status {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-1);
+  background: var(--paper-sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.km-chip[data-tone="good"],
+.km-state:is([data-state="steady"], [data-state="solving"]),
+.km-status[data-decision="applied"] {
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+
+.km-chip[data-tone="bad"],
+.km-state:is([data-state="alarm"], [data-state="disturbed"], [data-state="halted"]),
+.km-status:is([data-decision="rejected"], [data-decision="failed"]) {
+  background: var(--copper-soft);
+  color: var(--copper-ink);
+}
+
+.km-state:is([data-state="derated"], [data-state="recovering"], [data-state="holding"]),
+.km-status[data-decision="pending"] {
+  background: var(--ochre-soft);
+  color: var(--ochre-ink);
+}
+
+.km-status {
+  height: auto;
+  min-height: 20px;
+  padding: 3px 7px;
+  line-height: 1.2;
+  white-space: normal;
+  text-align: right;
+}
+
+/* ---- passport ---- */
+
+.km-passport-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 14px 0 10px;
+}
+
+.km-passport-head .km-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.km-rel {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 14px;
+}
+
+.km-rel-row {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  font-size: var(--fs-s);
+}
+
+.km-rel-row dt {
+  color: var(--ink-3);
+}
+
+.km-rel-row dt::after {
+  content: ":";
+}
+
+.km-sp {
+  padding: 12px 0 14px;
+}
+
+.km-sp + .km-sp {
+  border-top: 1px dashed var(--rule);
+}
+
+.km-sp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: 10px;
+}
+
+.km-sp-name {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
+
+.km-sp-value {
+  font-size: var(--fs-l);
+}
+
+/* Safe-range track: envelope min..max, interlock-capped zone, nominal tick, PV dot, setpoint mark */
+.km-range {
+  position: relative;
+}
+
+.km-range-track {
+  position: relative;
+  height: 14px;
+  margin: 0 6px;
+  border-radius: var(--radius-1);
+  background: var(--paper-sunk);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.km-range-capped {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--copper-soft);
+  box-shadow: inset 1px 0 0 var(--copper);
+}
+
+.km-range-nominal {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--ink-3);
+}
+
+.km-range-pv {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: var(--radius-pill);
+  background: var(--paper-raised);
+  box-shadow: 0 0 0 1.5px var(--ink-2);
+}
+
+.km-range-sp {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: var(--radius-1);
+  background: var(--ink);
+  transition: left var(--dur-slow) var(--ease-out);
+}
+
+.km-range[data-derated="true"] .km-range-sp {
+  background: var(--copper-ink);
+}
+
+.km-range-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.km-sp-notes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  row-gap: 2px;
+  margin-top: 8px;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.km-sp-notes .km-fig {
+  color: var(--ink);
+}
+
+.km-sp-cap {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-2);
+  background: var(--copper-soft);
+  color: var(--copper-ink);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+
+.km-sp-cmd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: 10px;
+}
+
+.km-sp-cmd-label {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.km-sp-cmd-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.km-btn--step {
+  min-width: 52px;
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: var(--fs-xs);
+}
+
+.km-sp-result {
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.km-sp-result:empty {
+  display: none;
+}
+
+.km-sp-result[data-decision="applied"] {
+  color: var(--teal-ink);
+}
+
+.km-sp-result:is([data-decision="rejected"], [data-decision="failed"]) {
+  color: var(--copper-ink);
+}
+
+.km-sp-result[data-decision="pending"] {
+  color: var(--ochre-ink);
+}
+
+.km-sync-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-s);
+}
+
+.km-sync-label {
+  color: var(--ink-2);
+}
+
+.km-interlocks {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.km-interlock {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--copper);
+  border-radius: var(--radius-2);
+  background: var(--copper-soft);
+}
+
+.km-interlock-name {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  color: var(--copper-ink);
+}
+
+.km-interlock-detail,
+.km-interlock-cap {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.km-interlock .km-fig {
+  color: var(--ink);
+}
+
+.km-passport-foot {
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ---- safety gate ---- */
+
+.km-gate-mode {
+  display: grid;
+  gap: 10px;
+  border-top: 0;
+}
+
+.km-gate-explain {
+  font-size: var(--fs-s);
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.km-kill {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.km-kill-text {
+  min-width: 0;
+}
+
+.km-kill-state {
+  margin-top: 2px;
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+
+.km-kill[data-engaged="true"] .km-kill-state {
+  color: var(--copper-ink);
+  font-weight: var(--fw-semibold);
+}
+
+.km-kill-hint {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+#km-kill-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 38px;
+  padding: 6px 14px 6px 8px;
+  border: 1.5px solid var(--copper);
+  border-radius: var(--radius-3);
+  background: var(--paper-raised);
+  color: var(--copper-ink);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+  text-align: left;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+#km-kill-switch:hover {
+  background: var(--copper-soft);
+}
+
+#km-kill-switch[aria-pressed="true"] {
+  background: var(--copper-ink);
+  border-color: var(--copper-ink);
+  color: var(--on-accent);
+}
+
+.km-kill-guard {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-2);
+  background: var(--copper-soft);
+}
+
+#km-kill-switch[aria-pressed="true"] .km-kill-guard {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.km-section--proposals[data-empty="true"] .km-proposals {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.km-proposals-kill-notice {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--copper);
+  border-radius: var(--radius-2);
+  background: var(--paper-raised);
+  color: var(--copper-ink);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.km-proposals-status {
+  margin-bottom: 10px;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.km-section--proposals[data-kill="true"] .km-cycle {
+  border-color: var(--rule);
+  background: var(--paper);
+}
+
+.km-section--proposals[data-kill="true"] .km-cycle-expiry {
+  color: var(--ink-3);
+}
+
+.km-section--proposals[data-kill="true"] .km-btn--primary:disabled {
+  background: var(--paper-sunk);
+  border-color: var(--rule-strong);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+.km-proposals {
+  display: grid;
+  gap: 12px;
+}
+
+.km-cycle {
+  padding: 12px;
+  border: 1px solid var(--ochre);
+  border-radius: var(--radius-3);
+  background: var(--paper-raised);
+}
+
+.km-cycle-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.km-cycle-title {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
+
+.km-cycle-expiry {
+  font-size: var(--fs-xs);
+  color: var(--ochre-ink);
+  white-space: nowrap;
+}
+
+.km-cycle-pred {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 2px;
+  margin-top: 8px;
+  font-size: var(--fs-xs);
+}
+
+.km-cycle-pred > div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.km-cycle-pred dt {
+  color: var(--ink-3);
+}
+
+.km-cycle-pred dd {
+  color: var(--ink);
+}
+
+.km-cycle-pred dd[data-tone="good"] {
+  color: var(--teal-ink);
+}
+
+.km-cycle-pred dd[data-tone="bad"] {
+  color: var(--copper-ink);
+}
+
+.km-cycle-pred dd .km-fig-unit {
+  color: inherit;
+}
+
+.km-cycle-horizon dt {
+  color: var(--ink-3);
+}
+
+.km-cycle-rows {
+  display: grid;
+  margin-top: 8px;
+}
+
+.km-proposal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule-faint);
+}
+
+/* A decided / in-flight row reads quieter by colour, never by opacity (stays >= 4.5:1) */
+.km-proposal[data-busy="true"] :is(.km-proposal-name, .km-fig, .km-fig-num, .km-fig-unit, .km-arrow) {
+  color: var(--ink-3);
+}
+
+.km-proposal-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.km-proposal-name {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+}
+
+.km-proposal-values {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-s);
+}
+
+.km-fig--from {
+  color: var(--ink-3);
+}
+
+.km-fig--to {
+  color: var(--ink);
+}
+
+.km-arrow {
+  display: inline-flex;
+  color: var(--ink-3);
+}
+
+.km-arrow .km-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.km-proposal-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.km-proposal .km-inline-msg {
+  flex-basis: 100%;
+  color: var(--copper-ink);
+}
+
+.km-cycle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule-faint);
+}
+
+.km-cycle .km-inline-msg {
+  margin-top: 8px;
+}
+
+/* chart block */
+.km-section--chart .km-seg {
+  margin-bottom: 10px;
+}
+
+.km-chart-slot {
+  width: 100%;
+  min-height: 196px;
+}
+
+.km-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.km-chart-gridline {
+  stroke: var(--rule-faint);
+  stroke-width: 1;
+}
+
+.km-chart-frame {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.km-chart-xtick {
+  stroke: var(--rule-strong);
+}
+
+.km-chart-tick {
+  fill: var(--ink-3);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.km-chart-tick--word {
+  font-family: var(--font-sans);
+}
+
+.km-chart-mark {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.km-chart-mark--mode {
+  stroke: var(--ink-3);
+  stroke-dasharray: 2 2;
+}
+
+.km-chart-mark--kill_switch {
+  stroke: var(--copper);
+}
+
+.km-chart-mark-label {
+  fill: var(--ink-2);
+  font-weight: var(--fw-medium);
+}
+
+.km-chart-ghost {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+}
+
+.km-chart-live {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.km-gate[data-mode="AUTO"] .km-chart-live {
+  stroke: var(--teal-ink);
+}
+
+.km-chart-end {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-medium);
+}
+
+.km-chart-end--live {
+  fill: var(--ink);
+}
+
+.km-gate[data-mode="AUTO"] .km-chart-end--live {
+  fill: var(--teal-ink);
+}
+
+.km-chart-end--ghost {
+  fill: var(--ink-3);
+  font-weight: var(--fw-regular);
+}
+
+.km-chart-clip {
+  fill: var(--copper);
+}
+
+.km-chart-empty {
+  fill: var(--ink-3);
+}
+
+.km-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 4px;
+  margin-top: 8px;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.km-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.km-legend-axis {
+  color: var(--ink-3);
+}
+
+.km-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.km-gate[data-mode="AUTO"] .km-swatch--live {
+  border-top-color: var(--teal-ink);
+}
+
+.km-swatch--ghost {
+  border-top: 1.5px dashed var(--ghost);
+}
+
+/* five checks: a physical gate read left to right */
+.km-checks-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 10px;
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+
+.km-checks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.km-check {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 2px 7px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  background: var(--paper-raised);
+  text-align: center;
+}
+
+.km-check + .km-check::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 19px;
+  width: 6px;
+  height: 1px;
+  background: var(--rule-strong);
+}
+
+.km-check-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--paper-sunk);
+  color: var(--ink-3);
+}
+
+.km-check-label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.km-check-result {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.km-check[data-result="pass"] .km-check-icon {
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+
+.km-check:is([data-result="adjusted"], [data-result="held"]) {
+  border-color: var(--ochre);
+}
+
+.km-check:is([data-result="adjusted"], [data-result="held"]) .km-check-icon {
+  background: var(--ochre-soft);
+  color: var(--ochre-ink);
+}
+
+.km-check[data-result="fail"] {
+  border-color: var(--copper);
+  background: var(--copper-soft);
+}
+
+.km-check[data-result="fail"] .km-check-icon {
+  background: var(--paper-raised);
+  color: var(--copper-ink);
+}
+
+.km-check[data-result="skipped"] .km-check-label,
+.km-check[data-result="idle"] .km-check-label {
+  color: var(--ink-3);
+}
+
+/* command log */
+.km-log {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.km-log-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule-faint);
+}
+
+.km-log-row:first-child {
+  border-top: 0;
+}
+
+.km-log-time {
+  padding-top: 1px;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.km-log-time .km-fig-num {
+  font-weight: var(--fw-regular);
+}
+
+.km-log-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.km-log-target {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+}
+
+.km-log-values {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  color: var(--ink);
+}
+
+.km-fig--struck {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+
+.km-log-meta {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.km-log-row .km-status {
+  max-width: 132px;
+}
+
+.km-log-empty {
+  padding: 8px 0;
+}
+
+/* ---- digital thread ---- */
+
+.km-thread > .km-meta {
+  padding: 14px 0 12px;
+}
+
+.km-thread-graph {
+  width: 100%;
+  min-height: 120px;
+}
+
+.km-thread-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.km-thread-spine-line {
+  stroke: var(--rule);
+  stroke-dasharray: 2 3;
+}
+
+.km-thread-edge {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 1.25;
+  transition: stroke var(--dur) var(--ease-out);
+}
+
+.km-thread-edge.is-active {
+  stroke: var(--ink);
+  stroke-width: 1.75;
+}
+
+.km-thread-arrowhead {
+  fill: var(--rule-strong);
+}
+
+.km-thread-node,
+.km-thread-chip {
+  cursor: pointer;
+  outline: none;
+}
+
+.km-thread-node rect {
+  fill: var(--paper-raised);
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+  transition: stroke var(--dur) var(--ease-out), fill var(--dur) var(--ease-out);
+}
+
+.km-thread-node[data-stage="design"] rect {
+  stroke: var(--ink-2);
+}
+
+.km-thread-node[data-stage="validation"] rect {
+  stroke: var(--teal);
+}
+
+.km-thread-node[data-stage="maintenance"] rect {
+  stroke: var(--ochre);
+}
+
+.km-thread-node:hover rect {
+  fill: var(--paper);
+  stroke-width: 1.5;
+}
+
+.km-thread-node:focus-visible rect,
+.km-thread-chip:focus-visible rect {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.km-thread-node.is-selected rect {
+  fill: var(--copper-soft);
+  stroke: var(--copper);
+  stroke-width: 2;
+}
+
+.km-thread-node-kind {
+  fill: var(--ink);
+  font-weight: var(--fw-semibold);
+}
+
+.km-thread-node-sub {
+  fill: var(--ink-3);
+}
+
+.km-thread-ghost rect {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-dasharray: 3 3;
+}
+
+.km-thread-ghost text {
+  fill: var(--ink-3);
+}
+
+.km-thread-chip rect {
+  fill: var(--paper-sunk);
+  stroke: var(--rule);
+}
+
+.km-thread-chip text {
+  fill: var(--ink-2);
+  font-weight: var(--fw-medium);
+}
+
+.km-thread-chip:hover rect {
+  stroke: var(--ink-3);
+}
+
+.km-thread-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  margin-top: 10px;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.km-legend-title {
+  color: var(--ink-3);
+}
+
+.km-stage-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 9px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-1);
+  background: var(--paper-raised);
+}
+
+.km-stage-swatch[data-stage="design"] {
+  border-color: var(--ink-2);
+}
+
+.km-stage-swatch[data-stage="validation"] {
+  border-color: var(--teal);
+}
+
+.km-stage-swatch[data-stage="maintenance"] {
+  border-color: var(--ochre);
+}
+
+.km-thread-empty {
+  margin-top: 12px;
+}
+
+.km-thread-details {
+  margin-top: 14px;
+  padding-top: 4px;
+  border-top: 1px solid var(--rule);
+}
+
+.km-thread-details > .km-muted {
+  padding-top: 10px;
+}
+
+.km-thread-rel h5 {
+  margin: 12px 0 4px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--ink-3);
+}
+
+.km-thread-rel ul {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-s);
+}
+
+.km-rel-type {
+  color: var(--ink-3);
+}
+
+.km-thread-validate {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.km-validate {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.km-validate:empty {
+  display: none;
+}
+
+.km-validate-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-s);
+}
+
+.km-validate[data-state="ok"] .km-validate-title {
+  color: var(--teal-ink);
+}
+
+.km-validate:is([data-state="broken"], [data-state="error"]) {
+  color: var(--copper-ink);
+}
+
+.km-validate-time {
+  color: var(--ink-3);
+}
+
+/* ---- about ---- */
+
+.km-about .km-section > .km-meta {
+  margin-bottom: 8px;
+}
+
+.km-about .km-sheet {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-top: 10px;
+}
+
+.km-about .km-sheet-row > dd {
+  white-space: normal;
+  text-wrap: pretty;
+}
+
+.km-offers {
+  display: grid;
+  gap: 10px;
+}
+
+.km-offer {
+  padding: 14px 14px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-3);
+  background: var(--paper-raised);
+}
+
+.km-offer-title {
+  margin-bottom: 6px;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.km-offer-points {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-s);
+  color: var(--ink);
+}
+
+.km-offer-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.km-offer-points .km-icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  color: var(--ink-2);
+}
+
+.km-links {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.km-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.km-link-note {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Tour: one calm bottom-centred plate (scenes 1-6, contract §10.1)          */
+/* Centred by margins, slid by transform only, so app.js can read its        */
+/* resting rect for the stage occluders while it is still moving.           */
+/* ------------------------------------------------------------------------- */
+
+#km-showcase-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-tour);
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--header-h) - 32px);
+  margin-inline: auto;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-3);
+  background: rgba(251, 250, 246, 0.96);
+  -webkit-backdrop-filter: blur(var(--hud-blur));
+  backdrop-filter: blur(var(--hud-blur));
+  box-shadow: var(--shadow-edge);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity var(--dur-panel) var(--ease-out), transform var(--dur-panel) var(--ease-out);
+}
+
+#km-showcase-dock[data-state="shown"] {
+  opacity: 1;
+  transform: none;
+}
+
+.km-sd-main {
+  display: flex;
+  align-items: stretch;
+  gap: 28px;
+  min-height: 0;
+  padding: 18px 22px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.km-sd-copy {
+  flex: 1 1 360px;
+  min-width: 0;
+  align-self: center;
+}
+
+.km-sd-title {
+  margin: 0 0 6px;
+  font-size: var(--fs-xxl);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.km-sd-body {
+  max-width: 64ch;
+  font-size: var(--fs-m);
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.km-sd-side {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  padding-left: 24px;
+  border-inline-start: 1px solid var(--rule);
+}
+
+/* Figures: a hairline datum row; figures in mono, labels in sans */
+.km-sd-figures {
+  display: flex;
+  align-items: flex-start;
+}
+
+.km-sd-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 18px;
+}
+
+.km-sd-figure:first-child {
+  padding-left: 0;
+}
+
+.km-sd-figure:last-child {
+  padding-right: 0;
+}
+
+.km-sd-figure + .km-sd-figure {
+  border-inline-start: 1px solid var(--rule);
+}
+
+.km-sd-figure dt {
+  max-width: 26ch;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+/* The СИМ badge rides at the end of the label's last line */
+.km-sd-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  vertical-align: 1px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-1);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.km-sd-figure dd {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  font-weight: var(--fw-medium);
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.km-sd-figure dd .km-num {
+  display: inline-block;
+  text-align: right;
+}
+
+/* Live chapters carry several readings: a calmer figure size */
+#km-showcase-dock:is([data-scene="hard_ore"], [data-scene="auto_gate"], [data-scene="energy"]) .km-sd-figure dd {
+  font-size: 22px;
+}
+
+.km-sd-figure dd .km-unit {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-regular);
+  color: var(--ink-3);
+}
+
+.km-sd-approx {
+  margin-right: 1px;
+  font-family: var(--font-mono);
+  color: var(--ink-3);
+}
+
+.km-sd-figure dd[data-tone="good"] .km-num {
+  color: var(--teal-ink);
+}
+
+.km-sd-figure dd[data-tone="bad"] .km-num {
+  color: var(--copper-ink);
+}
+
+.km-sd-figure dd[data-tone="caution"] .km-num {
+  color: var(--ochre-ink);
+}
+
+/* Scene 2 facts: a three-line datasheet */
+.km-sd-facts {
+  display: grid;
+  min-width: 248px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.km-sd-facts li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule-faint);
+}
+
+.km-sd-facts li:first-child {
+  padding-top: 0;
+}
+
+.km-sd-fact-label {
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+}
+
+.km-sd-fact-value {
+  white-space: nowrap;
+}
+
+.km-sd-fact-value .km-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+}
+
+.km-sd-fact-value .km-unit {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.km-sd-note {
+  max-width: 46ch;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* Scene 5 chart beside its deltas and the inline mode toggle */
+#km-showcase-dock[data-scene="auto_gate"] .km-sd-side {
+  display: grid;
+  flex: 0 1 640px;
+  grid-template-columns: minmax(260px, 1fr) auto;
+  grid-template-areas:
+    "chart figs"
+    "chart toggle";
+  align-items: start;
+  column-gap: 20px;
+  row-gap: 12px;
+}
+
+#km-showcase-dock[data-scene="auto_gate"] .km-sd-chart-wrap {
+  grid-area: chart;
+}
+
+#km-showcase-dock[data-scene="auto_gate"] .km-sd-figures {
+  grid-area: figs;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#km-showcase-dock[data-scene="auto_gate"] .km-sd-figure {
+  padding: 0;
+  border: 0;
+}
+
+#km-showcase-dock[data-scene="auto_gate"] .km-sd-figure + .km-sd-figure {
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+
+#km-showcase-dock[data-scene="auto_gate"] .km-sd-toggle {
+  grid-area: toggle;
+  align-self: end;
+}
+
+.km-sd-chart-wrap {
+  min-width: 0;
+}
+
+.km-sd-chart-title {
+  margin: 0 0 2px;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  line-height: 1.4;
+}
+
+.km-sd-chart {
+  width: 100%;
+  min-height: 132px;
+}
+
+.km-sd-legend {
+  margin-top: 4px;
+}
+
+#km-showcase-dock .km-chart-live {
+  stroke: var(--teal-ink);
+  stroke-width: 2.2;
+}
+
+#km-showcase-dock .km-chart-end--live,
+#km-showcase-dock .km-chart-mark-label {
+  fill: var(--teal-ink);
+}
+
+#km-showcase-dock .km-swatch--live {
+  border-top-color: var(--teal-ink);
+}
+
+/* Inline toggle (scene 5 mode, scene 6 scenario): a quiet segmented control */
+.km-sd-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  background: var(--paper-raised);
+}
+
+.km-sd-toggle button {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-1);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft);
+}
+
+.km-sd-toggle button:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.km-sd-toggle button[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--paper-raised);
+  font-weight: var(--fw-semibold);
+}
+
+.km-sd-toggle button[data-tour-mode="MONITOR"][aria-checked="true"] {
+  background: var(--mode-monitor);
+  color: var(--on-accent);
+}
+
+.km-sd-toggle button[data-tour-mode="ADVISORY"][aria-checked="true"] {
+  background: var(--mode-advisory);
+  color: var(--on-accent);
+}
+
+.km-sd-toggle button[data-tour-mode="AUTO"][aria-checked="true"] {
+  background: var(--mode-auto);
+  color: var(--on-accent);
+}
+
+.km-sd-toggle button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Foot: step count and ruler on the left, actions on the right */
+.km-sd-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px 10px 22px;
+  border-top: 1px solid var(--rule);
+}
+
+.km-sd-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.km-sd-count {
+  min-width: 5ch;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.km-sd-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.km-sd-dots li {
+  display: block;
+}
+
+.km-sd-dots button {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 24px;
+  padding: 0;
+}
+
+.km-sd-dots button::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 11px;
+  height: 2px;
+  background: var(--rule-strong);
+  transition: background-color var(--dur-base) var(--ease-out), height var(--dur-base) var(--ease-out),
+    top var(--dur-base) var(--ease-out);
+}
+
+.km-sd-dots button:hover::before {
+  background: var(--ink-3);
+}
+
+.km-sd-dots li:has(~ li button[aria-current="step"]) button::before {
+  background: var(--ink-3);
+}
+
+.km-sd-dots button[aria-current="step"]::before {
+  top: 10px;
+  height: 4px;
+  background: var(--ink);
+}
+
+.km-sd-dots button:focus-visible {
+  outline-offset: 0;
+}
+
+.km-sd-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.km-sd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  font-size: var(--fs-m);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-soft), border-color var(--dur-fast) var(--ease-soft),
+    color var(--dur-fast) var(--ease-soft);
+}
+
+.km-sd-btn--ghost {
+  border-color: var(--rule-strong);
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+
+.km-sd-btn--ghost:hover:not(:disabled) {
+  border-color: var(--ink-3);
+  background: var(--paper-sunk);
+}
+
+/* Skip is the quietest way out: words only */
+.km-sd-btn[data-tour-action="skip"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: var(--fw-medium);
+}
+
+.km-sd-btn[data-tour-action="skip"]:hover {
+  border-color: transparent;
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.km-sd-btn:disabled {
+  opacity: 1;
+  border-color: var(--rule);
+  background: transparent;
+  color: var(--ink-3);
+}
+
+.km-sd-btn--primary {
+  min-width: 112px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+.km-sd-btn--primary:hover {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+}
+
+.km-sd-arrow {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transition: translate var(--dur-fast) var(--ease-soft);
+}
+
+.km-sd-btn--primary:hover .km-sd-arrow {
+  translate: 2px 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Closing plate (scene 7, contract §10.2): centred over the softly blurred  */
+/* maquette; the Digital Thread sweep keeps glowing through the backdrop.    */
+/* ------------------------------------------------------------------------- */
+
+#km-closing {
+  position: fixed;
+  inset: var(--header-h) 0 0 0;
+  z-index: var(--z-closing);
+  display: flex;
+  flex-direction: column;
+  padding: 28px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(236, 232, 223, 0.4);
+  -webkit-backdrop-filter: blur(5px) saturate(0.9);
+  backdrop-filter: blur(5px) saturate(0.9);
+  opacity: 0;
+  transition: opacity var(--dur-panel) var(--ease-out);
+}
+
+#km-closing[data-state="shown"] {
+  opacity: 1;
+}
+
+.km-closing-card {
+  width: min(880px, 100%);
+  margin: auto;
+  padding: 36px 48px 30px;
+  border-radius: var(--radius-card);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-align: center;
+  transform: translateY(14px);
+  transition: transform var(--dur-panel) var(--ease-out);
+}
+
+#km-closing[data-state="shown"] .km-closing-card {
+  transform: none;
+}
+
+.km-closing-logo {
+  display: block;
+  width: 140px;
+  height: auto;
+  aspect-ratio: 140 / 122;
+  margin: 0 auto 18px;
+}
+
+.km-closing-title {
+  max-width: 34em;
+  margin: 0 auto 10px;
+  font-size: 28px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.km-closing-body {
+  max-width: 62ch;
+  margin: 0 auto 22px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* Seven-link Digital Thread chain; links present in the live thread read teal */
+.km-closing-chain {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  row-gap: 8px;
+  margin: 0 auto 26px;
+  padding: 0;
+  list-style: none;
+}
+
+.km-closing-chain li {
+  display: inline-flex;
+  align-items: center;
+}
+
+.km-closing-chain li > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.km-closing-chain li[data-present="true"] > span {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+
+.km-closing-chain-arrow {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 5px;
+  color: var(--ink-3);
+}
+
+/* Three pillars on a hairline datum strip: no boxes */
+.km-closing-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 20px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+.km-closing-pillar {
+  min-width: 0;
+  padding: 14px 18px 16px;
+}
+
+.km-closing-pillar + .km-closing-pillar {
+  border-inline-start: 1px solid var(--rule);
+}
+
+.km-closing-pillar h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.km-closing-pillar p {
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.km-closing-lab {
+  max-width: 72ch;
+  margin: 0 auto 24px;
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.km-closing-lab .km-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+}
+
+.km-closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.km-closing-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  font-size: var(--fs-m);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-soft), border-color var(--dur-fast) var(--ease-soft),
+    color var(--dur-fast) var(--ease-soft);
+}
+
+.km-closing-btn .km-icon {
+  transition: translate var(--dur-fast) var(--ease-soft);
+}
+
+.km-closing-btn--quiet {
+  padding: 0 14px;
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: var(--fw-medium);
+}
+
+.km-closing-btn--quiet:hover {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.km-closing-btn--quiet:hover .km-icon {
+  translate: -2px 0;
+}
+
+.km-closing-btn--ghost {
+  border-color: var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+
+.km-closing-btn--ghost:hover {
+  background: var(--paper-sunk);
+}
+
+.km-closing-btn--primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+.km-closing-btn--primary:hover {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+}
+
+.km-closing-btn--primary:hover .km-icon {
+  translate: 2px 0;
+}
+
+@keyframes km-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Chapter text cross-fades as the tour moves: alternate keyframe names restart the fade */
+#km-showcase-dock:is([data-scene="sites"], [data-scene="assembly"], [data-scene="auto_gate"]) .km-sd-copy {
+  animation: km-fade-a var(--dur-slow) var(--ease-out) backwards;
+}
+
+#km-showcase-dock:is([data-scene="cluster"], [data-scene="hard_ore"], [data-scene="energy"]) .km-sd-copy {
+  animation: km-fade-b var(--dur-slow) var(--ease-out) backwards;
+}
+
+.km-sd-side > * {
+  animation: km-fade-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+@keyframes km-fade-a {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes km-fade-b {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Responsive                                                                */
+/* ------------------------------------------------------------------------- */
+
+@media (max-width: 1240px) {
+  #km-header {
+    gap: var(--sp-3);
+  }
+
+  .km-header-end {
+    gap: 6px;
+  }
+
+  .km-head-btn {
+    padding: 0 8px;
+  }
+
+  /* Drawer buttons keep their words, the tour keeps its icon */
+  #km-drawer-buttons .km-icon,
+  #km-tour-replay .km-btn-label {
+    display: none;
+  }
+
+  #km-tour-replay {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .km-view-btn {
+    padding: 2px 10px 0;
+  }
+}
+
+@media (max-width: 1180px) {
+  :root {
+    --drawer-w: 368px;
+  }
+
+  #km-dock {
+    padding-inline: 4px;
+  }
+
+  .km-dock-group {
+    gap: 4px;
+    padding: 0 6px;
+  }
+
+  /* Mode identity stays in the active fill; the dots step back to save width */
+  #km-mode-switch .km-mode-dot {
+    display: none;
+  }
+
+  #km-mode-switch button {
+    padding: 0 8px;
+  }
+
+  #km-scenarios button {
+    padding: 0 8px;
+  }
+
+  .km-kpi {
+    column-gap: 4px;
+    padding: 0 4px;
+  }
+
+  .km-kpi-value {
+    font-size: 14px;
+  }
+
+  .km-kpi .km-kpi-delta {
+    min-width: calc(4ch + 8px);
+    padding: 0 4px;
+  }
+
+  #km-kpis {
+    gap: 0;
+  }
+
+  .km-kpi-cue {
+    margin-left: 0;
+  }
+
+  .km-dock-group[data-group="scenario"] #km-scenarios button {
+    padding: 0 7px;
+  }
+}
+
+/* Tablet: header controls go icon-first; the tour plate stacks its side slot */
+@media (max-width: 900px) {
+  .km-brand-word,
+  .km-header-rule {
+    display: none;
+  }
+
+  #km-drawer-buttons .km-icon {
+    display: block;
+  }
+
+  #km-drawer-buttons .km-btn-label,
+  #km-tour-replay .km-btn-label {
+    display: none;
+  }
+
+  .km-head-btn {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .km-sd-main {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .km-sd-copy {
+    flex: none;
+  }
+
+  .km-sd-side {
+    flex: none;
+    padding: 14px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  #km-showcase-dock[data-scene="auto_gate"] .km-sd-side {
+    flex: none;
+  }
+}
+
+/* Phone: icon-only header, stacked dock, drawer and tour become bottom sheets */
+@media (max-width: 600px) {
+  :root {
+    --dock-inset: 8px;
+  }
+
+  /* The phone dock grows with its delta row; the whisper sits under the header instead */
+  #km-explore-hint {
+    top: calc(var(--header-h) + 12px);
+    bottom: auto;
+    max-width: calc(100vw - 24px);
+    translate: 0 -8px;
+  }
+
+  #km-header {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  #km-site-title {
+    display: none;
+  }
+
+  #km-view-switch .km-btn-label {
+    display: none;
+  }
+
+  .km-view-btn {
+    width: 38px;
+    padding: 2px 0 0;
+    justify-content: center;
+  }
+
+  .km-header-end {
+    gap: 4px;
+  }
+
+  #km-drawer-buttons {
+    gap: 0;
+  }
+
+  .km-head-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  #km-lang button {
+    min-width: 30px;
+    padding: 0 4px;
+    letter-spacing: 0.02em;
+  }
+
+  /* The camera strip leaves the phone screen to the maquette (drag to orbit) */
+  #km-cam-bar {
+    display: none;
+  }
+
+  #km-dock {
+    left: var(--dock-inset);
+    right: var(--dock-inset);
+    flex-direction: column;
+    align-items: stretch;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 12px 8px 8px;
+  }
+
+  .km-dock-group {
+    flex-wrap: wrap;
+    padding: 0;
+  }
+
+  .km-dock-group:first-child {
+    padding-left: 0;
+  }
+
+  .km-dock-group[data-group="result"] {
+    order: -1;
+  }
+
+  .km-dock-group + .km-dock-group {
+    border-inline-start: 0;
+  }
+
+  .km-dock-group:not([data-group="result"]) {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .km-dock-caption,
+  .km-dock-group:first-child .km-dock-caption {
+    top: -8px;
+    left: 4px;
+  }
+
+  .km-dock-group[data-group="result"] .km-dock-caption {
+    top: -20px;
+  }
+
+  .km-dock-group[data-group="result"] .km-badge--sim {
+    top: -21px;
+    right: 4px;
+  }
+
+  .km-dock-kpis {
+    flex: 1 1 100%;
+  }
+
+  #km-kpis {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 2px;
+  }
+
+  .km-kpi {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 14px 18px auto;
+    height: auto;
+    min-height: 40px;
+    padding: 2px 6px 3px;
+    align-content: start;
+  }
+
+  .km-kpi-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .km-kpi-label {
+    grid-column: 1 / -1;
+  }
+
+  .km-kpi-cue {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: center;
+    width: 12px;
+    height: 12px;
+  }
+
+  .km-kpi .km-kpi-delta {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    margin-top: 2px;
+  }
+
+  #km-mode-switch {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #km-mode-switch button {
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  #km-scenarios {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  #km-scenarios button {
+    flex: 1 1 auto;
+    height: 32px;
+    padding: 0 6px;
+    border-color: var(--rule);
+    background: var(--paper-raised);
+    font-size: var(--fs-xs);
+  }
+
+  #km-drawer {
+    top: auto;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: calc(100dvh - var(--header-h) - 16px);
+    height: min(56dvh, calc(100dvh - var(--header-h) - 16px));
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -10px 28px -16px rgba(24, 34, 43, 0.4);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  #km-drawer[data-state="opening"],
+  #km-drawer[data-state="closing"] {
+    transform: translateY(calc(100% + 24px));
+  }
+
+  #km-drawer > header {
+    padding: 18px 10px 10px 16px;
+    touch-action: none;
+  }
+
+  .km-drawer-handle {
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: var(--radius-pill);
+    background: var(--rule-strong);
+  }
+
+  #km-drawer-body {
+    padding: 0 16px 24px;
+  }
+
+  .km-checks {
+    gap: 4px;
+  }
+
+  .km-check + .km-check::before {
+    left: -5px;
+    width: 4px;
+  }
+
+  /* Tour plate: a full-width bottom sheet; the maquette reframes into the strip above */
+  #km-showcase-dock {
+    bottom: 0;
+    width: 100%;
+    max-height: min(64dvh, calc(100dvh - var(--header-h) - 12px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-width: 1px 0 0;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -10px 28px -18px rgba(24, 34, 43, 0.4);
+  }
+
+  .km-sd-main {
+    gap: 12px;
+    padding: 16px 16px 28px;
+    scroll-padding-bottom: 28px;
+    /* More below: the sheet's copy fades into its foot instead of being cut */
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  }
+
+  .km-sd-title {
+    font-size: var(--fs-xl);
+  }
+
+  .km-sd-side {
+    padding-top: 12px;
+  }
+
+  .km-sd-figure {
+    padding: 0 12px;
+  }
+
+  .km-sd-figure dd {
+    font-size: var(--fs-xl);
+  }
+
+  #km-showcase-dock[data-scene="auto_gate"] .km-sd-side {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "chart"
+      "toggle"
+      "figs";
+    row-gap: 10px;
+  }
+
+  #km-showcase-dock[data-scene="auto_gate"] .km-sd-toggle {
+    align-self: stretch;
+  }
+
+  #km-showcase-dock[data-scene="auto_gate"] .km-sd-legend {
+    margin-top: 0;
+  }
+
+  #km-showcase-dock[data-scene="auto_gate"] .km-sd-figures {
+    flex-direction: row;
+    gap: 0;
+  }
+
+  #km-showcase-dock[data-scene="auto_gate"] .km-sd-figure + .km-sd-figure {
+    padding: 0 0 0 12px;
+    border-top: 0;
+    border-inline-start: 1px solid var(--rule);
+  }
+
+  #km-showcase-dock[data-scene="auto_gate"] .km-sd-figure:first-child {
+    padding-right: 12px;
+  }
+
+  .km-sd-chart {
+    min-height: 120px;
+  }
+
+  .km-sd-toggle {
+    display: flex;
+    align-self: stretch;
+  }
+
+  .km-sd-toggle button {
+    flex: 1 1 0;
+    padding: 0 6px;
+  }
+
+  .km-sd-foot {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 6px 12px 10px;
+  }
+
+  .km-sd-progress {
+    flex: 1 1 100%;
+    gap: 10px;
+  }
+
+  .km-sd-dots {
+    flex: 1 1 auto;
+  }
+
+  .km-sd-dots li {
+    flex: 1 1 0;
+  }
+
+  .km-sd-dots button {
+    width: 100%;
+  }
+
+  .km-sd-actions {
+    flex: 1 1 100%;
+  }
+
+  .km-sd-actions .km-sd-btn {
+    flex: 1 1 0;
+    padding: 0 10px;
+  }
+
+  .km-sd-actions .km-sd-btn[data-tour-action="skip"] {
+    flex: 0 0 auto;
+  }
+
+  #km-closing {
+    padding: 12px 8px 0;
+  }
+
+  .km-closing-card {
+    padding: 24px 18px 20px;
+  }
+
+  .km-closing-logo {
+    width: 104px;
+    margin-bottom: 12px;
+  }
+
+  .km-closing-title {
+    font-size: 22px;
+  }
+
+  .km-closing-body {
+    margin-bottom: 18px;
+    font-size: var(--fs-m);
+  }
+
+  .km-closing-chain {
+    margin-bottom: 20px;
+  }
+
+  .km-closing-chain-arrow {
+    margin: 0 3px;
+  }
+
+  .km-closing-pillars {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 18px;
+  }
+
+  .km-closing-pillar {
+    padding: 10px 4px;
+  }
+
+  .km-closing-pillar + .km-closing-pillar {
+    border-inline-start: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .km-closing-card {
+    padding-bottom: 0;
+  }
+
+  /* The three actions stay in reach while the plate scrolls */
+  .km-closing-actions {
+    position: sticky;
+    bottom: 0;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 -18px;
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--rule);
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    background: var(--paper-raised);
+  }
+}
+
+@media (max-width: 360px) {
+  #km-lang button {
+    min-width: 28px;
+  }
+
+  .km-view-btn {
+    width: 34px;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Reduced motion: every timeline resolves at once; no pulses, no stagger    */
+/* ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .km-pin[data-visible="true"],
+  .km-sd-side > *,
+  #km-showcase-dock .km-sd-copy {
+    animation: none !important;
+  }
+
+  body:has(#km-transition-veil[data-state="in"]) #km-workbench {
+    transform: none;
+    filter: none;
+  }
+
+  .km-spinner {
+    animation: none !important;
+  }
+}
+
+
+.km-noscript {
+  position: fixed;
+  inset: auto 16px 16px 16px;
+  z-index: 99;
+  padding: 12px 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-3);
+  background: var(--paper-raised);
+  font-size: var(--fs-s);
+}
+
+/* Phones, tour scene 5: the chart's end labels already carry both numbers (with контур / без контура),
+   so the two delta figures step out and the sheet fits without a half-hidden row above the foot. */
+@media (max-width: 600px) {
+  #km-showcase-dock[data-scene="auto_gate"] .km-sd-figures {
+    display: none;
+  }
+}
+
+/* The control dock belongs to the Shatyrkul maquette: on the national map it steps away, so its
+   simulator figures are never read as another plant's data. */
+body[data-view="map"] #km-dock {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity var(--dur-panel) var(--ease-out), transform var(--dur-panel) var(--ease-out), visibility 0s linear var(--dur-panel);
+}
+
+/* KPI readouts are buttons that open their Safety Gate chart: a quiet hairline frame says so at rest. */
+.km-kpi {
+  border-color: var(--rule);
+  background: var(--paper-raised);
+}
+
+.km-kpi:hover {
+  border-color: var(--rule-strong);
+}

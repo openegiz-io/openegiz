@@ -46,3 +46,7 @@ build/WebGL Build.loader.js
 build/WebGL Build.framework.js
 build/WebGL Build.data
 build/WebGL Build.wasm
+
+# Kazakhmys showcase impeccable review screenshots (local-only render evidence)
+.impeccable/review-kazakhmys/
+.impeccable/review-kazakhmys-v2/

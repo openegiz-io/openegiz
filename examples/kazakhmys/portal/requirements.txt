@@ -1,0 +1,8 @@
+# Kazakhmys (Shatyrkul) showcase portal, standalone + live backends.
+# aiohttp matches services/control-gateway (the Safety Gate is imported, not re-implemented);
+# numpy/scipy/casadi power the shared physics simulator and MPC (kazakhmys.sim): CasADi+IPOPT is the
+# primary solver (~5 ms per solve); without it the MPC falls back to SciPy SLSQP (~80-160 ms).
+aiohttp==3.11.16
+numpy==2.5.5
+scipy==1.18.1
+casadi==3.8.2

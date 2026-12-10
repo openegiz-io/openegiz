@@ -1,0 +1,163 @@
+# OpenEgiz x Kazakhmys: Shatyrkul closed-loop showcase (kazakhmys.egiz.net).
+#
+# Isolated Compose project `openegiz-km` (set below, so layering this file can never
+# reuse another stack's project). Every published port binds loopback only.
+#
+# Standalone (default): the portal alone runs the physics simulator, the MPC, the imported
+# Stage 2a Safety Gate and an in-memory command_log + Digital Thread ledger per visitor.
+#   docker compose -p openegiz-km -f deploy/compose/docker-compose.example-kazakhmys.yml \
+#     up -d --build kazakhmys-portal
+#   curl -fsS http://127.0.0.1:8092/health
+#
+# Live (profile `live`): the same portal in front of the real Stage 2a services. Layer it on
+# the core stack and the control-gateway overlay, point the gateway at the Shatyrkul policy
+# and OPC UA simulator, and select the live backend:
+#   CONTROL_GATEWAY_POLICY_FILE=../../examples/kazakhmys/policy.shatyrkul.json \
+#   OPCUA_ENDPOINT=opc.tcp://shatyrkul-sim:4840/openegiz/shatyrkul/ \
+#   KAZAKHMYS_BACKEND=live \
+#   docker compose -p openegiz-km \
+#     -f deploy/compose/docker-compose.yml \
+#     -f deploy/compose/docker-compose.control-gateway.yml \
+#     -f deploy/compose/docker-compose.example-kazakhmys.yml --profile live up -d --build
+# On a host that already runs another OpenEgiz stack, add the Production Profile overlays
+# (docker-compose.prod.yml, docker-compose.control-gateway.prod.yml and
+# docker-compose.example-kazakhmys.prod.yml) or remap the core *_PORT variables first.
+
+name: openegiz-km
+
+services:
+  kazakhmys-portal:
+    image: ${KAZAKHMYS_PORTAL_IMAGE:-ghcr.io/openegiz-io/kazakhmys-portal:dev}
+    build:
+      context: ../..
+      dockerfile: examples/kazakhmys/portal/Dockerfile
+    restart: unless-stopped
+    mem_limit: 768m
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      KM_BACKEND: ${KAZAKHMYS_BACKEND:-standalone}
+      KM_HOST: 0.0.0.0
+      KM_PORT: "8088"
+      KM_MAX_SESSIONS: ${KAZAKHMYS_MAX_SESSIONS:-24}
+      KM_GRAFANA_URL: ${KAZAKHMYS_GRAFANA_URL:-}
+      KM_CONTROL_GATEWAY_URL: http://control-gateway:8091
+      KM_EXTENDED_API_URL: http://extended-api:8080
+      KM_DITTO_URL: http://ditto-nginx:80
+      KM_DITTO_USER: ${KAZAKHMYS_DITTO_USER:-ditto}
+      KM_DITTO_PASSWORD: ${DITTO_PASSWORD:-}
+      KM_SIM_URL: http://shatyrkul-sim:18093
+      KM_LOG_LEVEL: ${KAZAKHMYS_LOG_LEVEL:-INFO}
+    ports:
+      - "${OPENEGIZ_BIND:-127.0.0.1}:${KAZAKHMYS_PORT:-8092}:8088"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # ---- live profile: Shatyrkul OPC UA simulator + MPC / diagnostics workers (internal-only) ----
+
+  shatyrkul-sim:
+    profiles: [live]
+    image: ${KAZAKHMYS_SIM_IMAGE:-ghcr.io/openegiz-io/kazakhmys-sim:dev}
+    build:
+      context: ../..
+      dockerfile: examples/kazakhmys/sim/Dockerfile
+    restart: unless-stopped
+    mem_limit: 512m
+    command: ["python", "-m", "kazakhmys.sim.opcua_sim"]
+    environment:
+      # Serves opc.tcp://shatyrkul-sim:4840/openegiz/shatyrkul/ (the gateway's OPCUA_ENDPOINT).
+      OPCUA_PORT: "4840"
+      KM_SIM_HTTP_PORT: "18093"
+      # The MPC and diagnostics workers run as the two services below, not in-process.
+      KM_SIM_WORKERS: ""
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+    expose:
+      - "4840"
+      - "18093"
+    depends_on:
+      # Twins must exist before the first telemetry merges land.
+      kazakhmys-twin-setup:
+        condition: service_completed_successfully
+      mosquitto:
+        condition: service_healthy
+        required: false
+
+  # Same image as shatyrkul-sim, which builds it (single-build rule).
+  kazakhmys-twin-setup:
+    profiles: [live]
+    image: ${KAZAKHMYS_SIM_IMAGE:-ghcr.io/openegiz-io/kazakhmys-sim:dev}
+    pull_policy: never
+    restart: "no"
+    command: ["python", "-m", "kazakhmys.twin.setup_twins"]
+    environment:
+      DITTO_URL: http://ditto-nginx:80
+      DITTO_USER: ditto
+      DITTO_PASSWORD: ${DITTO_PASSWORD:-}
+    depends_on:
+      init:
+        condition: service_completed_successfully
+        required: false
+
+  kazakhmys-mpc-worker:
+    profiles: [live]
+    image: ${KAZAKHMYS_SIM_IMAGE:-ghcr.io/openegiz-io/kazakhmys-sim:dev}
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 384m
+    command: ["python", "-m", "kazakhmys.sim.mpc_worker"]
+    environment:
+      KM_SIM_URL: http://shatyrkul-sim:18093
+      KM_CONTROL_GATEWAY_URL: http://control-gateway:8091
+      KM_EXTENDED_API_URL: http://extended-api:8080
+      KM_DITTO_URL: http://ditto-nginx:80
+      # Setpoint transport: Ditto Protocol live messages over MQTT (default) or Ditto HTTP.
+      KM_MPC_TRANSPORT: ${KAZAKHMYS_MPC_TRANSPORT:-mqtt}
+      DITTO_USER: ditto
+      DITTO_PASSWORD: ${DITTO_PASSWORD:-}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+    depends_on:
+      shatyrkul-sim:
+        condition: service_healthy
+      kazakhmys-twin-setup:
+        condition: service_completed_successfully
+      control-gateway:
+        condition: service_healthy
+        required: false
+
+  kazakhmys-diagnostics-worker:
+    profiles: [live]
+    image: ${KAZAKHMYS_SIM_IMAGE:-ghcr.io/openegiz-io/kazakhmys-sim:dev}
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 256m
+    command: ["python", "-m", "kazakhmys.sim.diagnostics_worker"]
+    environment:
+      KM_SIM_URL: http://shatyrkul-sim:18093
+      KM_CONTROL_GATEWAY_URL: http://control-gateway:8091
+      KM_EXTENDED_API_URL: http://extended-api:8080
+    depends_on:
+      shatyrkul-sim:
+        condition: service_healthy
+      kazakhmys-twin-setup:
+        condition: service_completed_successfully

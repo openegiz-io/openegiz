@@ -109,6 +109,34 @@ example-opcua-stop:
 verify-opcua-gateway:
 	@bash scripts/verify-opcua-gateway.sh
 
+# ---------------------------------------------------------------------------
+# OpenEgiz x Kazakhmys showcase (kazakhmys.egiz.net): examples/kazakhmys/
+# Runs in its own Compose project `openegiz-km` (portal on 127.0.0.1:8092), so
+# it never shares containers, networks or volumes with the core platform stack
+# managed by the targets above.
+# ---------------------------------------------------------------------------
+KM_COMPOSE  := docker compose -p openegiz-km -f deploy/compose/docker-compose.example-kazakhmys.yml
+KM_BASE_URL ?= http://127.0.0.1:8092
+KM_E2E      := tests/e2e/kazakhmys-e2e.mjs
+
+.PHONY: example-kazakhmys example-kazakhmys-down e2e-kazakhmys
+
+## Build and start the Kazakhmys showcase portal (standalone backend, project openegiz-km, 127.0.0.1:8092)
+example-kazakhmys:
+	$(KM_COMPOSE) up -d --build --wait --wait-timeout 300 kazakhmys-portal
+	@curl -fsS $(KM_BASE_URL)/health >/dev/null && echo "Kazakhmys showcase running: $(KM_BASE_URL)/"
+
+## Stop and remove every container of project openegiz-km (incl. a layered live stack); images and volumes stay
+example-kazakhmys-down:
+	$(KM_COMPOSE) down --remove-orphans
+
+## Headless browser E2E of the Kazakhmys showcase against KM_BASE_URL (default: the openegiz-km portal)
+e2e-kazakhmys:
+	@test -f $(KM_E2E) || { echo "ERROR: $(KM_E2E) is missing"; exit 1; }
+	@curl -fsS $(KM_BASE_URL)/health >/dev/null || { echo "ERROR: no portal at $(KM_BASE_URL); run make example-kazakhmys first"; exit 1; }
+	@[ -d tests/e2e/node_modules/playwright-core ] || (cd tests/e2e && npm ci --no-audit --no-fund)
+	KM_BASE_URL=$(KM_BASE_URL) KM_E2E_NODE_MODULES=$(CURDIR)/tests/e2e/node_modules node $(KM_E2E)
+
 ## Stop the platform and DELETE all its data and credentials
 clean:
 	docker compose -p $${COMPOSE_PROJECT_NAME:-openegiz} down -v --remove-orphans

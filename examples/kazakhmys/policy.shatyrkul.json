@@ -1,0 +1,186 @@
+{
+  "_comment": "Safety Gate policy for the Shatyrkul showcase simulator (Stage 2a control-gateway schema). Bounds, rate limits and interlocks are simulator parameters (СИМ), not plant limits. Generated from examples/kazakhmys/common/schema.py; keep both in sync.",
+  "default_mode": "MONITOR",
+  "watchdog_sec": 15.0,
+  "default_ttl_sec": 120.0,
+  "twin_modes": {},
+  "allowlist": {
+    "org.openegiz.shatyrkul:conveyor-01": {
+      "watchdog_sec": 15.0,
+      "fields": {
+        "feed_rate_sp_tph": {
+          "opcua_node": "ns=2;s=shatyrkul.conveyor-01.feed_rate_sp_tph",
+          "min": 90.0,
+          "max": 175.0,
+          "max_step": 5.0,
+          "ttl_sec": 120.0,
+          "data_type": "Double",
+          "read_only": false,
+          "interlocks": [
+            {
+              "name": "mill_overload_feed_cap",
+              "source_thing_id": "org.openegiz.shatyrkul:mill-01",
+              "feature": "mill_load_pct",
+              "operator": "gte",
+              "threshold": 92.0,
+              "action": "cap_max",
+              "cap_value": 135.0,
+              "reason": "Mill load at or above 92 percent (СИМ): cap mill feed rate at 135 t/h"
+            }
+          ]
+        },
+        "throughput_tph": {
+          "opcua_node": "ns=2;s=shatyrkul.conveyor-01.throughput_tph",
+          "data_type": "Double",
+          "read_only": true
+        }
+      }
+    },
+    "org.openegiz.shatyrkul:mill-01": {
+      "watchdog_sec": 15.0,
+      "fields": {
+        "water_sp_m3h": {
+          "opcua_node": "ns=2;s=shatyrkul.mill-01.water_sp_m3h",
+          "min": 35.0,
+          "max": 95.0,
+          "max_step": 4.0,
+          "ttl_sec": 120.0,
+          "data_type": "Double",
+          "read_only": false,
+          "interlocks": []
+        },
+        "mill_load_pct": {
+          "opcua_node": "ns=2;s=shatyrkul.mill-01.mill_load_pct",
+          "data_type": "Double",
+          "read_only": true
+        },
+        "makeup_water_m3h": {
+          "opcua_node": "ns=2;s=shatyrkul.mill-01.makeup_water_m3h",
+          "data_type": "Double",
+          "read_only": true
+        },
+        "pulp_density_pct": {
+          "opcua_node": "ns=2;s=shatyrkul.mill-01.pulp_density_pct",
+          "data_type": "Double",
+          "read_only": true
+        }
+      }
+    },
+    "org.openegiz.shatyrkul:pump-01": {
+      "watchdog_sec": 15.0,
+      "fields": {
+        "speed_sp_rpm": {
+          "opcua_node": "ns=2;s=shatyrkul.pump-01.speed_sp_rpm",
+          "min": 550.0,
+          "max": 980.0,
+          "max_step": 25.0,
+          "ttl_sec": 120.0,
+          "data_type": "Double",
+          "read_only": false,
+          "interlocks": [
+            {
+              "name": "pump_bearing_vibration_derate",
+              "source_thing_id": "org.openegiz.shatyrkul:pump-01",
+              "feature": "pump_vib_mm_s",
+              "operator": "gte",
+              "threshold": 4.5,
+              "action": "cap_max",
+              "cap_value": 820.0,
+              "reason": "Bearing vibration at or above 4.5 mm/s (СИМ): derate slurry pump speed ceiling to 820 rpm"
+            },
+            {
+              "name": "pump_bearing_vibration_severe_derate",
+              "source_thing_id": "org.openegiz.shatyrkul:pump-01",
+              "feature": "pump_vib_mm_s",
+              "operator": "gte",
+              "threshold": 7.1,
+              "action": "cap_max",
+              "cap_value": 740.0,
+              "reason": "Bearing vibration at or above 7.1 mm/s (СИМ): derate slurry pump speed ceiling to 740 rpm"
+            },
+            {
+              "name": "pump_bearing_temperature_derate",
+              "source_thing_id": "org.openegiz.shatyrkul:pump-01",
+              "feature": "bearing_temp_c",
+              "operator": "gte",
+              "threshold": 80.0,
+              "action": "cap_max",
+              "cap_value": 700.0,
+              "reason": "Bearing temperature at or above 80 °C (СИМ): derate slurry pump speed ceiling to 700 rpm"
+            }
+          ]
+        },
+        "pump_speed_rpm": {
+          "opcua_node": "ns=2;s=shatyrkul.pump-01.pump_speed_rpm",
+          "data_type": "Double",
+          "read_only": true
+        },
+        "pump_pressure_kpa": {
+          "opcua_node": "ns=2;s=shatyrkul.pump-01.pump_pressure_kpa",
+          "data_type": "Double",
+          "read_only": true
+        },
+        "pump_vib_mm_s": {
+          "opcua_node": "ns=2;s=shatyrkul.pump-01.pump_vib_mm_s",
+          "data_type": "Double",
+          "read_only": true
+        },
+        "bearing_temp_c": {
+          "opcua_node": "ns=2;s=shatyrkul.pump-01.bearing_temp_c",
+          "data_type": "Double",
+          "read_only": true
+        },
+        "pump_rul_h": {
+          "opcua_node": "ns=2;s=shatyrkul.pump-01.pump_rul_h",
+          "data_type": "Double",
+          "read_only": true
+        }
+      }
+    },
+    "org.openegiz.shatyrkul:doser-01": {
+      "watchdog_sec": 15.0,
+      "fields": {
+        "collector_sp_gpt": {
+          "opcua_node": "ns=2;s=shatyrkul.doser-01.collector_sp_gpt",
+          "min": 15.0,
+          "max": 65.0,
+          "max_step": 4.0,
+          "ttl_sec": 120.0,
+          "data_type": "Double",
+          "read_only": false,
+          "interlocks": []
+        },
+        "reagent_gpt": {
+          "opcua_node": "ns=2;s=shatyrkul.doser-01.reagent_gpt",
+          "data_type": "Double",
+          "read_only": true
+        }
+      }
+    },
+    "org.openegiz.shatyrkul:flotation-01": {
+      "watchdog_sec": 15.0,
+      "fields": {
+        "air_sp_m3h": {
+          "opcua_node": "ns=2;s=shatyrkul.flotation-01.air_sp_m3h",
+          "min": 180.0,
+          "max": 520.0,
+          "max_step": 25.0,
+          "ttl_sec": 120.0,
+          "data_type": "Double",
+          "read_only": false,
+          "interlocks": []
+        },
+        "air_flow_m3h": {
+          "opcua_node": "ns=2;s=shatyrkul.flotation-01.air_flow_m3h",
+          "data_type": "Double",
+          "read_only": true
+        },
+        "cell_level_pct": {
+          "opcua_node": "ns=2;s=shatyrkul.flotation-01.cell_level_pct",
+          "data_type": "Double",
+          "read_only": true
+        }
+      }
+    }
+  }
+}

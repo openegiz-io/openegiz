@@ -1,0 +1,19 @@
+# Build context for examples/kazakhmys/portal/Dockerfile (BuildKit reads this file instead of
+# the repository-root .dockerignore when this Dockerfile is used). Keep it to what is copied.
+*
+!services/
+!services/control-gateway/
+!services/control-gateway/control_gateway/
+!services/control-gateway/control_gateway/**
+!examples/
+!examples/kazakhmys/
+!examples/kazakhmys/__init__.py
+!examples/kazakhmys/policy.shatyrkul.json
+!examples/kazakhmys/common/
+!examples/kazakhmys/common/**
+!examples/kazakhmys/sim/
+!examples/kazakhmys/sim/**
+!examples/kazakhmys/portal/
+!examples/kazakhmys/portal/**
+**/__pycache__
+**/*.pyc

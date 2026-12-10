@@ -1,0 +1,285 @@
+/*
+ * Survey-sheet curtain: critical CSS (V2_EXPERIENCE_CONTRACT.md §3).
+ * Inlined verbatim into <style id="km-preloader-critical"> in index.html, before styles.css loads,
+ * so the first paint is final (CLS = 0). Self-contained literals only: no var() tokens here.
+ * Mirrors the hydro.egiz.net curtain (hydro index.html 37-248) in the Shatyrkul palette:
+ * paper #f6f4ee, neatline #b9b09f / #d8d2c5, copper #c84b31 while loading, teal #1f7a6e when done.
+ */
+
+/* The shell keeps its layout behind the curtain, so MapLibre and WebGL measure real sizes. */
+body:not([data-curtain-lifted="true"]) #km-shell {
+  visibility: hidden;
+}
+/* Only the active layer is ever visible: the inactive one keeps its layout (WebGL and MapLibre measure real sizes). */
+#km-workbench > [data-active="false"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cinema-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #f6f4ee;
+  color: #18222b;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 760ms cubic-bezier(0.76, 0, 0.24, 1);
+  pointer-events: auto;
+}
+.cinema-preloader.is-lifting {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+.cinema-preloader.is-gone {
+  display: none;
+}
+
+/* Double neatline of a survey sheet: strong outer rule, faint inner rule, sheet extent at the corners. */
+.preloader-sheet {
+  position: absolute;
+  inset: 20px;
+  border: 1px solid #b9b09f;
+  pointer-events: none;
+}
+.preloader-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid #d8d2c5;
+}
+.preloader-extent {
+  position: absolute;
+  margin: 0;
+  padding: 0 6px;
+  background: #f6f4ee;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: #55606a;
+  white-space: nowrap;
+}
+.preloader-extent.is-nw {
+  top: -7px;
+  left: 18px;
+}
+.preloader-extent.is-se {
+  bottom: -7px;
+  right: 18px;
+}
+
+/* Emblem and tagline, optically centred a little above the middle of the sheet. */
+.preloader-brand-wrap {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 64px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.preloader-logo {
+  width: 220px;
+  height: 192px;
+  max-width: 52vw;
+  display: block;
+  object-fit: contain;
+}
+/* The tagline keeps its box from the first paint and fades in only once translated and Plex Sans is
+   ready (app.js adds .is-set), so neither the i18n swap nor the font swap moves anything. */
+.preloader-tagline {
+  margin: 0;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: #3a4650;
+  text-align: center;
+  height: 22px;
+  line-height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.preloader-tagline.is-set {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Ruler footer: a 1 px rail, a 3 px progress bar on it, four stage segments with ticks. */
+.preloader-progress {
+  position: absolute;
+  left: 50%;
+  bottom: max(64px, calc(env(safe-area-inset-bottom, 0px) + 56px));
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 80px));
+}
+.preloader-rail {
+  position: relative;
+  height: 1px;
+  background: #b9b09f;
+}
+.preloader-bar-fill {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 3px;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0.1);
+  background: #c84b31;
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 240ms ease;
+}
+/* Every stage done: the bar settles from copper to teal just before the curtain lifts. */
+.preloader-progress:not(:has(.preloader-stage:not(.is-done))) .preloader-bar-fill,
+.cinema-preloader.is-lifting .preloader-bar-fill {
+  background: #1f7a6e;
+}
+.preloader-stages {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Closing tick at the end of the ruler */
+.preloader-stages::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 1px;
+  height: 7px;
+  background: #b9b09f;
+}
+/* Stage words in Plex Sans; only the stage number (.pl-idx) is set in Plex Mono. */
+.preloader-stage {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 13px 10px 0 0;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #55606a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 240ms ease;
+}
+/* Ruler tick at the start of each stage segment */
+.preloader-stage::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 7px;
+  background: #b9b09f;
+  transition: background-color 240ms ease;
+}
+.preloader-stage > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pl-idx {
+  flex: none;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #55606a;
+}
+.preloader-stage.is-active {
+  color: #18222b;
+}
+.preloader-stage.is-active::before {
+  background: #c84b31;
+}
+.preloader-stage.is-active .pl-idx {
+  color: #a63a22;
+}
+.preloader-stage.is-done {
+  color: #17665c;
+}
+.preloader-stage.is-done::before {
+  background: #1f7a6e;
+}
+.preloader-stage.is-done .pl-idx {
+  color: #17665c;
+}
+
+@media (max-width: 600px) {
+  .preloader-sheet {
+    inset: 12px;
+  }
+  .preloader-extent.is-nw {
+    left: 12px;
+  }
+  .preloader-extent.is-se {
+    right: 12px;
+  }
+  .preloader-progress {
+    width: calc(100vw - 56px);
+  }
+  .preloader-tagline {
+    height: 44px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .preloader-stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .preloader-stage:nth-child(n + 3) {
+    padding-top: 8px;
+  }
+  .preloader-stage:nth-child(n + 3)::before {
+    display: none;
+  }
+}
+
+/* Short landscape screens: the emblem steps down so it never meets the ruler. */
+@media (max-height: 520px) {
+  .preloader-brand-wrap {
+    top: 40%;
+    gap: 12px;
+  }
+  .preloader-logo {
+    width: 140px;
+    height: 122px;
+  }
+  .preloader-progress {
+    bottom: max(36px, calc(env(safe-area-inset-bottom, 0px) + 28px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-preloader {
+    transition: opacity 160ms linear;
+  }
+  .cinema-preloader.is-lifting {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+  .preloader-bar-fill {
+    transition-duration: 120ms;
+  }
+  .preloader-tagline {
+    transition-duration: 120ms;
+  }
+}
