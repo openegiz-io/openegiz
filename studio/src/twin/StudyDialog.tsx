@@ -46,13 +46,25 @@ export function StudyDialog({ doc, selected, apply, close }: Props) {
       { key: 'wait', title: t('Mean queue', 'Среднее ожидание', 'Орташа күту'), unit: min },
       { key: 'span', title: t('Total time', 'Общее время', 'Жалпы уақыт'), unit: min },
     );
-  for (const node of doc.blocks.filter((b) => b.kind === 'formula'))
-    measures.push({ key: `formula:${node.id}`, title: node.name + ' · ' + node.symbol, unit: node.unit });
+  for (const node of doc.blocks.filter((b) => b.kind === 'formula' || b.kind === 'state')) {
+    const title = node.name + ' · ' + node.symbol;
+    const unit = node.unit;
+    measures.push({
+      key: `formula:${node.id}`,
+      title: title + (doc.clock ? ' · ' + t('Final', 'Итог', 'Соңғы мән') : ''),
+      unit,
+    });
+    if (doc.clock)
+      measures.push(
+        { key: `max:${node.id}`, title: title + ' · ' + t('Maximum', 'Максимум', 'Ең үлкен'), unit },
+        { key: `min:${node.id}`, title: title + ' · ' + t('Minimum', 'Минимум', 'Ең кіші'), unit },
+      );
+  }
   const [measure, choose] = useState<Measure>(measures[0].key);
   const unit = measures.find((m) => m.key === measure)!.unit;
   const fmt = new Intl.NumberFormat(language, { maximumSignificantDigits: 6 });
   const metric = (value: number) =>
-    measure.startsWith('formula:') || Math.abs(value) < 0.01
+    measure.includes(':') || Math.abs(value) < 0.01
       ? fmt.format(value)
       : value.toLocaleString(language, { maximumFractionDigits: 2 });
   const inputName = (i: number) => {
@@ -60,7 +72,9 @@ export function StudyDialog({ doc, selected, apply, close }: Props) {
       block = doc.blocks.find((b) => b.id === factor.block);
     return (
       (block ? block.name + ' · ' : '') +
-      labels[factor.key] +
+      (block?.kind === 'state' || block?.profile
+        ? t('Initial value', 'Начальное значение', 'Бастапқы мән')
+        : labels[factor.key]) +
       (factor.key === 'value' && block?.unit ? ' (' + block.unit + ')' : '')
     );
   };
@@ -83,7 +97,7 @@ export function StudyDialog({ doc, selected, apply, close }: Props) {
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         if (!active.current) return;
         const item = sample(doc, f, input, measure);
-        if (item.result !== null && !measure.startsWith('formula:')) item.result /= MINUTE;
+        if (item.result !== null && !measure.includes(':')) item.result /= MINUTE;
         rows.push(item);
       }
       setData(rows);
@@ -115,11 +129,25 @@ export function StudyDialog({ doc, selected, apply, close }: Props) {
       row.issue?.code ?? '',
       row.input === f.nominal,
       doc.seed,
-      doc.count,
+      doc.blocks.some((b) => b.kind === 'station') ? doc.count : '',
+      doc.clock?.duration ?? '',
+      doc.clock?.unit ?? '',
     ]);
     const content = Papa.unparse(
       {
-        fields: ['parameter', 'input', 'metric', 'unit', 'result', 'issue', 'baseline', 'seed', 'cases'],
+        fields: [
+          'parameter',
+          'input',
+          'metric',
+          'unit',
+          'result',
+          'issue',
+          'baseline',
+          'seed',
+          'cases',
+          'duration',
+          'time_unit',
+        ],
         data: table,
       },
       { escapeFormulae: true },
@@ -200,7 +228,16 @@ export function StudyDialog({ doc, selected, apply, close }: Props) {
             </button>
           </div>
         </fieldset>
-        {measure.startsWith('formula:') && (
+        {doc.clock && measure.includes(':') && (
+          <small>
+            {t(
+              'Extrema use reported points. Increase output density to resolve short peaks.',
+              'Экстремумы определяются по точкам графика. Увеличь число точек для коротких пиков.',
+              'Экстремум график нүктелерінен алынады. Қысқа шыңдар үшін нүкте санын арттырыңыз.',
+            )}
+          </small>
+        )}
+        {!doc.clock && measure.startsWith('formula:') && (
           <small>
             {t(
               'Formula output at the final sample.',

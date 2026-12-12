@@ -88,7 +88,7 @@ export function Library({ doc, add, focus, selected, close, parts, manage, inser
   }
   const sections: [string, ReturnType<typeof tile>[]][] = [
     [t('Flow', 'Поток', 'Ағын'), [tile('source'), tile('sink')]],
-    [t('Model', 'Модель', 'Үлгі'), [tile('input'), tile('formula'), tile('group')]],
+    [t('Model', 'Модель', 'Үлгі'), [tile('input'), tile('formula'), tile('state'), tile('group')]],
     [
       t('Equipment', 'Оборудование', 'Жабдық'),
       ['machine', ...assets.filter((a) => a !== 'machine')].map((a) => tile('station', a as Asset)),

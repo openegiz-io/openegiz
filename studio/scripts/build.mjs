@@ -89,3 +89,7 @@ await writeFile(
   'dist/OpenEgiz-Twin-Builder.html',
   html.replace('<html lang="en">', '<html lang="en" data-view="twin">'),
 );
+await writeFile(
+  'dist/OpenEgiz-Physics.html',
+  html.replace('<html lang="en">', '<html lang="en" data-view="physics">'),
+);

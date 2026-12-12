@@ -28,7 +28,8 @@ import {
   Focus,
   FunctionSquare,
   Gauge,
-  Sigma,
+  Activity,
+  ChartSpline,
   Grid3X3,
   Hand,
   Layers3,
@@ -62,13 +63,13 @@ export const accents: Record<Relation, string> = { flow: '#068b83', signal: '#70
 export const symbols = {
   input: Gauge,
   formula: FunctionSquare,
-  state: Sigma,
+  state: Activity,
   group: Component,
   source: LogIn,
   sink: ArrowRightToLine,
 };
 export function Glyph({ kind, asset }: { kind: Kind; asset: Asset }) {
-  if (kind === 'station') return <Machine asset={asset} />;
+  if (kind === 'station' || (kind === 'state' && asset !== 'machine')) return <Machine asset={asset} />;
   const Icon = symbols[kind];
   return (
     <span className={'tb-symbol tb-' + kind}>
@@ -100,8 +101,14 @@ const ports: Record<Relation, [Position, Position]> = {
 function sockets(wire: Link, a: Block, b: Block, returnLane: boolean) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
-  if (wire.kind === 'signal' && dx > NODE_W && b.kind === 'formula' && Math.abs(dy) < NODE_H)
-    return ['signal-out-right', 'signal-in-left'];
+  if (wire.kind === 'signal' && (b.kind === 'formula' || b.kind === 'state')) {
+    if (Math.abs(dy) < NODE_H) {
+      if (dx > NODE_W) return ['signal-out-right', 'signal-in-left'];
+      if (dx < -NODE_W)
+        return returnLane ? ['signal-out', 'signal-in-bottom'] : ['signal-out-left', 'signal-in-right'];
+    }
+    if (dy < -NODE_H) return ['signal-out-top', 'signal-in-bottom'];
+  }
   if (wire.kind !== 'flow') return [wire.kind + '-out', wire.kind + '-in'];
   if (a === b) return ['flow-out', 'flow-in'];
   if (Math.abs(dx) < NODE_W * 0.75 && Math.abs(dy) > NODE_H)
@@ -127,6 +134,10 @@ function ComponentNode({ data, selected }: NodeProps<Item>) {
   const extras = new Map<string, Position>([
     ['signal-out-right', Position.Right],
     ['signal-in-left', Position.Left],
+    ['signal-out-left', Position.Left],
+    ['signal-in-right', Position.Right],
+    ['signal-out-top', Position.Top],
+    ['signal-in-bottom', Position.Bottom],
     ['flow-out-bottom', Position.Bottom],
     ['flow-in-top', Position.Top],
     ['flow-out-top', Position.Top],
@@ -165,6 +176,8 @@ function ComponentNode({ data, selected }: NodeProps<Item>) {
         <span>{kinds[b.kind]}</span>
         {error ? (
           <AlertTriangle />
+        ) : b.profile ? (
+          <ChartSpline />
         ) : b.thingId ? (
           <Database />
         ) : count !== undefined ? (
@@ -176,7 +189,7 @@ function ComponentNode({ data, selected }: NodeProps<Item>) {
         <div>
           <b title={b.name}>{b.name || '—'}</b>
           {scalar ? (
-            <code>{b.symbol}</code>
+            <code>{b.kind === 'state' ? 'd' + b.symbol + '/dt' : b.symbol}</code>
           ) : b.kind === 'station' ? (
             <span>
               <Layers3 />
@@ -276,6 +289,11 @@ function ConnectionEdge(props: EdgeProps<Wire>) {
     y = top;
     path = `M ${sx} ${sy} h 12 q 18 0 18 -18 V ${top + 18} q 0 -18 -18 -18 H ${tx - 12} q -18 0 -18 18 V ${ty - 18} q 0 18 18 18 H ${tx}`;
   }
+  if (link.kind === 'signal' && sourcePosition === Position.Bottom && targetPosition === Position.Bottom) {
+    y = Math.max(sy, ty) + 34;
+    x = (sx + tx) / 2;
+    path = `M ${sx} ${sy} V ${y - 16} Q ${sx} ${y} ${sx - 16} ${y} H ${tx + 16} Q ${tx} ${y} ${tx} ${y - 16} V ${ty}`;
+  }
   if (
     link.kind === 'flow' &&
     sourcePosition === Position.Right &&
@@ -367,9 +385,19 @@ export function Canvas({
   const [pan, setPan] = useState(true);
   const [showMap, toggleMap] = useState(false);
   const [over, setOver] = useState(false);
+  const physical = !!doc.clock;
+  const hasReturn = doc.links.some(
+    (e) =>
+      e.kind === 'signal' &&
+      doc.links.some((other) => other.kind === 'signal' && other.from === e.to && other.to === e.from),
+  );
   const padding = useMemo(
-    () => ({ x: stretch > 1 ? 14 : 28, top: stretch > 1 ? 20 : 32, bottom: stretch > 1 ? 70 : 82 }),
-    [stretch],
+    () => ({
+      x: stretch > 1 ? 14 : 28,
+      top: stretch > 1 || physical ? 18 : 32,
+      bottom: hasReturn ? 113 : stretch > 1 || physical ? 68 : 82,
+    }),
+    [stretch, physical, hasReturn],
   );
   const fit = () => void api.fitView({ padding, maxZoom: 1.2, duration: 145 });
   useEffect(() => {
@@ -394,7 +422,7 @@ export function Canvas({
         l,
         byId.get(l.from)!,
         byId.get(l.to)!,
-        doc.links.some((e) => e.kind === 'flow' && e.from === l.to && e.to === l.from),
+        doc.links.some((e) => e.kind === l.kind && e.from === l.to && e.to === l.from),
       );
       used.get(l.from)!.add(pair[0]);
       used.get(l.to)!.add(pair[1]);

@@ -28,6 +28,7 @@ import { newProject, type Project } from '../domain/project';
 import type { Discovery } from '../domain/mining';
 import { MAX_FILE, StudioError } from '../domain/log';
 import { assetFor, useWords } from '../ui/language';
+import { physicsEntry } from '../session';
 import { IconButton } from '../ui/common';
 import { parseThings } from './ditto';
 import { DittoDialog } from './DittoDialog';
@@ -37,6 +38,7 @@ import { initialHistory, revise, travel, type EditHistory } from './history';
 import {
   addLink,
   blank,
+  continuous,
   linkIssue,
   newBlock,
   parseBlueprint,
@@ -47,7 +49,12 @@ import {
   type Kind,
   type Relation,
 } from './model';
-import { captions, message } from './terms';
+import { captions, message, timeUnit } from './terms';
+import { physicalExample } from './physics';
+import { intervals, type Threshold } from './intervals';
+import { ContinuousResults } from './ContinuousResults';
+import { nearestIndex } from './traces';
+import { timeScale } from './model';
 import { Canvas } from './Canvas';
 import { Parts } from './Parts';
 import { Library } from './Library';
@@ -58,6 +65,7 @@ import { StudyDialog } from './StudyDialog';
 import { Simulation, useActivity } from './Simulation';
 import '@xyflow/react/dist/style.css';
 import './twin.css';
+import './physics.css';
 
 type Props = {
   project: Project;
@@ -86,8 +94,11 @@ function Editor({ project, log, update, create }: Props) {
   // A taller projection on phones changes only the view, never the stored drawing.
   const [stretch, setStretch] = useState(() => (window.innerWidth <= 610 ? 1.8 : 1));
   const [requestFit, request] = useState(0);
-  const [evaluation, evaluate] = useState<Evaluation | null>(null);
-  const [sampleIndex, seek] = useState(0);
+  const [evaluation, evaluate] = useState<Evaluation | null>(() =>
+    project.origin === 'design' && project.drawing?.clock && physicsEntry() ? execute(project.drawing) : null,
+  );
+  const [sampleIndex, seek] = useState((evaluation?.trajectory?.times.length ?? 1) - 1);
+  const [cases, showCases] = useState(false);
   const [pending, working] = useState(false);
   const [state, status] = useState<'ready' | 'saving' | 'saved' | 'error'>('ready');
   const writes = useRef(0);
@@ -123,6 +134,7 @@ function Editor({ project, log, update, create }: Props) {
   const doc = history.now;
   const [ids, select] = useState<string[]>(() => {
     const first =
+      doc.blocks.find((b) => b.kind === 'state') ??
       doc.blocks.find((b) => b.asset === 'oven') ??
       doc.blocks.find((b) => b.kind === 'station') ??
       doc.blocks.findLast((b) => b.kind === 'formula') ??
@@ -132,14 +144,26 @@ function Editor({ project, log, update, create }: Props) {
   const report = useMemo(() => checkBlueprint(doc), [doc]);
   const issues = evaluation?.issues ?? report.issues;
   const canStudy =
-    doc.blocks.some((b) => b.kind === 'station') ||
+    doc.blocks.some((b) => b.kind === 'station' || b.kind === 'state') ||
     (doc.blocks.some((b) => b.kind === 'input') && doc.blocks.some((b) => b.kind === 'formula'));
-  const playback = useActivity(evaluation?.run?.log);
-  const numeric = evaluation?.series.size && !evaluation.run ? evaluation.series : null;
+  const physical = evaluation?.trajectory && evaluation.series.size ? evaluation : null;
+  const showFlow = !physical || cases;
+  const playback = useActivity(showFlow ? evaluation?.run?.log : undefined);
+  const numeric = evaluation?.series.size && !evaluation.run && !physical ? evaluation.series : null;
+  const index =
+    physical && doc.clock && cases
+      ? nearestIndex(
+          physical.trajectory!.times,
+          ((playback.clock.at ?? doc.start) - doc.start) / timeScale[doc.clock.unit],
+        )
+      : sampleIndex;
   const nodeReport = useMemo(() => {
-    if (!numeric) return evaluation ?? report;
-    return { issues, values: new Map([...numeric].map(([key, samples]) => [key, samples[sampleIndex]])) };
-  }, [numeric, evaluation, report, issues, sampleIndex]);
+    const data = physical?.series ?? numeric;
+    if (!data) return evaluation ?? report;
+    const values = new Map(report.values);
+    for (const [key, samples] of data) values.set(key, samples[index]);
+    return { issues, values };
+  }, [numeric, physical, evaluation, report, issues, index]);
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width:950px)');
@@ -257,7 +281,8 @@ function Editor({ project, log, update, create }: Props) {
       Math.round(y),
       asset,
     );
-    change({ ...doc, blocks: [...doc.blocks, b] }, [b.id]);
+    const base = kind === 'state' && !doc.clock ? continuous(doc) : doc;
+    change({ ...base, blocks: [...doc.blocks, b] }, [b.id]);
     if (!at) fit();
     reveal();
   }
@@ -315,7 +340,8 @@ function Editor({ project, log, update, create }: Props) {
       tell('');
       const check = execute(doc);
       evaluate(check);
-      seek(doc.count - 1);
+      showCases(false);
+      seek((check.trajectory?.times.length ?? doc.count) - 1);
       if (check.issues.length) {
         setIssues(true);
         return;
@@ -336,15 +362,15 @@ function Editor({ project, log, update, create }: Props) {
       tell(error(e));
     }
   }
-  async function toProcess() {
-    if (!evaluation?.run) return;
+  async function toProcess(threshold?: Threshold) {
+    if (!evaluation || (!evaluation.run && !threshold)) return;
     working(true);
     try {
       const output = newProject(
         doc.name.slice(0, 100) + ' · ' + t('Run', 'Расчёт', 'Есеп'),
         'twin',
-        evaluation.run.log.events,
-        { executed: { engine: 'graph-1', model: doc } },
+        threshold ? intervals(doc, evaluation, threshold) : evaluation.run!.log.events,
+        { executed: { engine: doc.clock ? 'continuous-1' : 'graph-1', model: doc, threshold } },
       );
       await create(output);
     } catch (e) {
@@ -358,7 +384,8 @@ function Editor({ project, log, update, create }: Props) {
     try {
       if (blob.size > MAX_FILE) throw new StudioError('size');
       const parsed = JSON.parse(await blob.text());
-      if (parsed?.format === 'openegiz.twin/1') replace(parseBlueprint(parsed));
+      if (parsed?.format === 'openegiz.twin/1' || parsed?.format === 'openegiz.twin/2')
+        replace(parseBlueprint(parsed));
       else replace(attachThings(doc, parseThings(parsed)));
     } catch {
       tell(
@@ -559,7 +586,9 @@ function Editor({ project, log, update, create }: Props) {
             </button>
             <button className="tb-schedule" onClick={() => open('settings')}>
               <Clock3 />
-              {doc.count} × {precise(doc.cadence)} {t('min', 'мин', 'мин')}
+              {doc.clock
+                ? '0–' + precise(doc.clock.duration) + ' ' + timeUnit(t, doc.clock.unit) + ' · RK4'
+                : doc.count + ' × ' + precise(doc.cadence) + ' ' + t('min', 'мин', 'мин')}
             </button>
             <button
               className={'tb-status ' + (issues.length ? 'warn' : '')}
@@ -592,11 +621,17 @@ function Editor({ project, log, update, create }: Props) {
                 />
               ) : (
                 <small>
-                  {t(
-                    'Connections and first-case expressions are consistent. Run to check every path taken.',
-                    'Порты и формулы первой партии проверены. Запуск проверит каждый фактически пройденный путь.',
-                    'Порттар мен алғашқы партия формулалары тексерілді. Барлық бағытты тексеру үшін іске қосыңыз.',
-                  )}
+                  {doc.clock
+                    ? t(
+                        'Equations and initial conditions are valid. Run the model to check the full interval.',
+                        'Уравнения и начальные условия проверены. Запусти модель для проверки всего интервала.',
+                        'Теңдеулер мен бастапқы шарттар тексерілді. Толық аралықты тексеру үшін іске қосыңыз.',
+                      )
+                    : t(
+                        'Connections and first-case expressions are consistent. Run to check every path taken.',
+                        'Порты и формулы первой партии проверены. Запуск проверит каждый фактически пройденный путь.',
+                        'Порттар мен алғашқы партия формулалары тексерілді. Барлық бағытты тексеру үшін іске қосыңыз.',
+                      )}
                 </small>
               )}
             </div>
@@ -625,12 +660,41 @@ function Editor({ project, log, update, create }: Props) {
               close={() => evaluate(null)}
             />
           )}
-          {evaluation?.run && (
+          {physical?.run && (
+            <div className="phys-tabs">
+              <button aria-pressed={!cases} onClick={() => showCases(false)}>
+                {t('Signals', 'Сигналы', 'Сигналдар')}
+              </button>
+              <button aria-pressed={cases} onClick={() => showCases(true)}>
+                {t('Cases', 'Партии', 'Партиялар')} · {doc.count}
+              </button>
+              {!cases && (
+                <button onClick={() => void toProcess()} disabled={pending} className="toolbar-end">
+                  Process Mining
+                </button>
+              )}
+            </div>
+          )}
+          {physical && !cases && (
+            <ContinuousResults
+              doc={doc}
+              result={physical}
+              project={project}
+              update={update}
+              index={index}
+              seek={seek}
+              selected={ids[0]}
+              process={toProcess}
+              busy={pending}
+              close={() => evaluate(null)}
+            />
+          )}
+          {evaluation?.run && showFlow && (
             <Simulation
               run={evaluation.run}
               clock={playback.clock}
               close={() => evaluate(null)}
-              open={toProcess}
+              open={() => void toProcess()}
               busy={pending}
             />
           )}
@@ -688,6 +752,7 @@ function Editor({ project, log, update, create }: Props) {
       {dialog === 'new' && (
         <NewModel
           close={close}
+          physical={(kind) => replace(physicalExample(t, kind))}
           blank={() => replace(blank(t('New twin', 'Новый двойник', 'Жаңа егіз')))}
           fromLog={log ? resetFromLog : undefined}
         />

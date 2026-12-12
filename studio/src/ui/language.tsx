@@ -62,6 +62,11 @@ const errors: Record<Issue, Label> = {
     'Выбери совместимый файл проекта Studio.',
     'Үйлесімді Studio жоба файлын таңдаңыз.',
   ],
+  traceFormat: [
+    'Use a time,value header and up to 2,000 increasing times with numeric values.',
+    'Нужен заголовок time,value и до 2 000 строк с возрастающим временем и числовыми значениями.',
+    'time,value тақырыбын және уақыт өсу ретімен 2 000 жолға дейін сандық мәндерді енгізіңіз.',
+  ],
   differentClock: [
     'The component and drawing use different time units. Check the equations before combining them.',
     'У компонента и схемы разные единицы времени. Согласуй их и проверь уравнения перед вставкой.',

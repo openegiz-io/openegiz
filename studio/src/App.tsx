@@ -28,6 +28,7 @@ import {
   parseProject,
   projectJson,
   projectFormat,
+  workspaceEntry,
   sameLog,
   type Project,
   type Scenario,
@@ -35,6 +36,7 @@ import {
 import { download, readProject, removeProject, saveProject } from './store';
 import { LanguageContext, languages, useWords, type Language } from './ui/language';
 import { energyModel } from './twin/energy';
+import { physicalExample } from './twin/physics';
 import { TwinBuilder } from './twin/TwinBuilder';
 import { Process } from './ui/Process';
 import { Journal } from './ui/Journal';
@@ -48,13 +50,14 @@ import type { Selection } from './ui/Flow';
 
 type View = 'twin' | 'process' | 'log' | 'builder' | 'experiments' | 'validation';
 type Modal = 'projects' | 'import' | 'export' | 'help' | 'verify' | null;
-import { remember, type State } from './session';
+import { remember, physicsEntry, type State } from './session';
 function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (language: Language) => void }) {
   const { t, language, exampleName, error, title } = useWords();
   const [project, setProject] = useState(setup.initial);
   const [catalog, setCatalog] = useState(setup.catalog);
   const [view, setView] = useState<View>(() =>
     setup.initial.origin === 'design' ||
+    physicsEntry() ||
     document.documentElement.dataset.view === 'twin' ||
     new URLSearchParams(location.search).get('view') === 'twin' ||
     location.hash === '#twin'
@@ -103,8 +106,8 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
   async function persist(next: Project, previous?: number) {
     if (temporary) projectJson(next);
     else await saveProject(next, previous);
-    const { id, name, origin, updatedAt } = next;
-    setCatalog((items) => [{ id, name, origin, updatedAt }, ...items.filter((item) => item.id !== id)]);
+    const { id } = next;
+    setCatalog((items) => [workspaceEntry(next), ...items.filter((item) => item.id !== id)]);
     if (temporary) setVolatile((items) => ({ ...items, [id]: next }));
   }
   const [volatile, setVolatile] = useState<Record<string, Project>>({ [setup.initial.id]: setup.initial });
@@ -404,6 +407,10 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
           build={() => go('builder')}
           energy={() => {
             const model = energyModel(t);
+            return create(designProject(model.name, model));
+          }}
+          physical={(kind) => {
+            const model = physicalExample(t, kind);
             return create(designProject(model.name, model));
           }}
           design={(name) => create(designProject(name))}

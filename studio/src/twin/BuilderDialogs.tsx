@@ -6,6 +6,8 @@ import { useWords } from '../ui/language';
 import { Dialog, IconButton } from '../ui/common';
 import { Settings } from './Fields';
 import { type Blueprint } from './model';
+import { PhysicalExamples } from './PhysicalExamples';
+import type { PhysicalExample } from './physics';
 
 export function ModelDialog({
   doc,
@@ -145,10 +147,12 @@ export function Versions({
 export function NewModel({
   close,
   blank,
+  physical,
   fromLog,
 }: {
   close: () => void;
   blank: () => void;
+  physical: (kind: PhysicalExample) => void;
   fromLog?: () => void;
 }) {
   const { t } = useWords();
@@ -190,6 +194,7 @@ export function NewModel({
             </span>
           </button>
         )}
+        <PhysicalExamples choose={physical} />
       </div>
     </Dialog>
   );

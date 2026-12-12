@@ -17,7 +17,7 @@ export function physicalExample(t: Translate, kind: PhysicalExample): Blueprint 
       : { unit: 'min', duration: 120, maxStep: 3, samples: 241 },
   );
   function block(kind: Block['kind'], name: string, x: number, y: number, fields: Partial<Block>) {
-    const node = { ...newBlock(doc, kind, name, x * 302, y * 208), ...fields };
+    const node = { ...newBlock(doc, kind, name, x * 302, y * 192), ...fields };
     doc.blocks.push(node);
     return node;
   }
@@ -113,7 +113,7 @@ export function physicalExample(t: Translate, kind: PhysicalExample): Blueprint 
       asset: 'oven',
     });
     const hold = block('station', t('Hold', 'Ожидание', 'Күту'), 0, 2, { minutes: 2, asset: 'machine' });
-    const threshold = block('input', t('Lower limit', 'Нижний порог', 'Төменгі шек'), 3, 1.5, {
+    const threshold = block('input', t('Lower limit', 'Нижний порог', 'Төменгі шек'), 3, 1, {
       symbol: 'limit',
       unit: '°C',
       value: 140,

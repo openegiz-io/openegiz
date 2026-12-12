@@ -274,7 +274,7 @@ export function checkBlueprint(doc: Blueprint): Review {
 }
 
 export type Trajectory = { times: number[]; knots: number[]; stats: Statistics };
-function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>) {
+function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>, probes?: number[]) {
   const clock = doc.clock!;
   const inputs = plan.order.filter((b) => b.kind === 'input');
   const states = plan.order.filter((b) => b.kind === 'state');
@@ -295,13 +295,14 @@ function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>) {
   const grid = Array.from({ length: clock.samples }, (_, i) =>
     i === clock.samples - 1 ? clock.duration : (clock.duration * i) / (clock.samples - 1),
   );
-  const times = sorted([...grid, ...knots]);
+  const times = probes ? sorted([0, ...probes, clock.duration]) : sorted([...grid, ...knots]);
   const releases = new Map<number, Env>();
-  const releaseTimes = plan.entry
-    ? Array.from({ length: doc.count }, (_, i) =>
-        Math.min(clock.duration, (i * doc.cadence * MINUTE) / timeScale[clock.unit]),
-      )
-    : [];
+  const releaseTimes =
+    plan.entry && !probes
+      ? Array.from({ length: doc.count }, (_, i) =>
+          Math.min(clock.duration, (i * doc.cadence * MINUTE) / timeScale[clock.unit]),
+        )
+      : [];
   const requested = new Set(releaseTimes);
   const output = new Set(times);
   let at = 0;
@@ -320,7 +321,7 @@ function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>) {
       observe(t, state) {
         at = t;
         frame(t, state);
-        if (output.has(t)) for (const b of plan.order) series.get(b.id)!.push(env.get(b.symbol)!);
+        if (output.has(t)) for (const b of plan.order) series.get(b.id)?.push(env.get(b.symbol)!);
         if (requested.has(t)) releases.set(t, new Map(plan.order.map((b) => [b.id, env.get(b.symbol)!])));
       },
     });
@@ -333,6 +334,30 @@ function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>) {
         time: e.time,
         id: e.index === undefined ? undefined : states[e.index]?.id,
       });
+    throw e;
+  }
+}
+
+// Request state estimates at instrument timestamps without changing chart
+// points, solver steps, the FIFO calendar or the recorded event stream.
+export function predictState(doc: Blueprint, id: string, times: number[]): number[] | null {
+  if (
+    !doc.clock ||
+    !times.length ||
+    times.length > 2000 ||
+    !doc.blocks.some((b) => b.kind === 'state' && b.id === id) ||
+    times.some((t) => !(t >= 0 && t <= doc.clock!.duration))
+  )
+    return null;
+  const { plan } = checkBlueprint(doc);
+  if (!plan) return null;
+  const values: number[] = [];
+  try {
+    const { trajectory } = solve(doc, plan, new Map([[id, values]]), times);
+    const estimates = new Map(trajectory.times.map((t, i) => [t, values[i]]));
+    return times.map((t) => estimates.get(t)!);
+  } catch (e) {
+    if (e instanceof Invalid) return null;
     throw e;
   }
 }

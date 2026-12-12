@@ -5,6 +5,8 @@ import type { Example } from '../domain/examples';
 import { Machine } from './Machine';
 import { useWords } from './language';
 import { Alert, Dialog, IconButton } from './common';
+import { PhysicalExamples } from '../twin/PhysicalExamples';
+import type { PhysicalExample } from '../twin/physics';
 
 type Props = {
   project: Project;
@@ -16,6 +18,7 @@ type Props = {
   remove: (p: Workspace) => Promise<void>;
   example: (kind: Example) => Promise<void>;
   energy: () => Promise<void>;
+  physical: (kind: PhysicalExample) => Promise<void>;
   design: (name: string) => Promise<void>;
   build: () => void;
   upload: () => void;
@@ -31,6 +34,7 @@ export function Projects({
   example,
   design,
   energy,
+  physical,
   build,
   upload,
 }: Props) {
@@ -119,6 +123,7 @@ export function Projects({
             </small>
           </span>
         </button>
+        <PhysicalExamples choose={(kind) => void action(() => physical(kind))} disabled={busy} />
         <h3>{t('Saved in this browser', 'Сохранено в этом браузере', 'Осы браузерде сақталған')}</h3>
         {catalog.map((p) => (
           <div className="project-line row" key={p.id}>

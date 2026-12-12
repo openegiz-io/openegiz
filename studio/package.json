@@ -14,7 +14,7 @@
     "test": "tsx --test tests/*.test.ts",
     "check": "prettier --check src scripts tests index.html vite.config.ts && npm test && npm run build",
     "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
-    "test:browser": "node tests/browser.mjs && node tests/builder.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/builder.mjs && node tests/physics.mjs",
     "format": "prettier --write src scripts tests index.html vite.config.ts"
   },
   "dependencies": {

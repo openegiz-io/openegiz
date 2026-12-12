@@ -1,6 +1,6 @@
 import type { Project, Workspace } from './domain/project';
 import { StudioError } from './domain/log';
-import { projectJson } from './domain/project';
+import { projectJson, workspaceEntry } from './domain/project';
 
 const PROJECTS = 'projects',
   CATALOG = 'catalog';
@@ -48,7 +48,7 @@ export function readProject(id: string) {
 }
 export async function saveProject(project: Project, previous?: number) {
   projectJson(project); // Keep every saved revision within the portable format limits.
-  const { id, origin, name, updatedAt } = project;
+  const { id } = project;
   await transact([CATALOG, PROJECTS], 'readwrite', (tx) => {
     const catalog = tx.objectStore(CATALOG);
     const get = catalog.get(id);
@@ -59,7 +59,7 @@ export async function saveProject(project: Project, previous?: number) {
         return;
       }
       tx.objectStore(PROJECTS).put(project);
-      catalog.put({ id, origin, name, updatedAt });
+      catalog.put(workspaceEntry(project));
     };
     return get;
   });

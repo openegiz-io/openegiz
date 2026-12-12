@@ -9,6 +9,7 @@ import {
   Link2,
   Plus,
   Trash2,
+  ChartSpline,
   X,
 } from 'lucide-react';
 import { useWords } from '../ui/language';
@@ -24,7 +25,8 @@ import {
   type Link,
   type Relation,
 } from './model';
-import { captions, message } from './terms';
+import { captions, message, timeUnit } from './terms';
+import { TraceDialog } from './TraceDialog';
 import { Glyph } from './Canvas';
 import { Numeric, Settings, StationFields, Text } from './Fields';
 
@@ -70,7 +72,8 @@ function Equation({
       : { ...doc, links: doc.links.map((l) => (l.id === id ? { ...l, weight: text } : l)) },
   );
   const issue = sample.issues.find((f) => f.id === id);
-  const value = sample.values.get(id);
+  const value = block?.kind === 'state' ? sample.rates.get(id) : sample.values.get(id);
+  const continuous = !!doc.clock && block && isScalar(block);
   function commit() {
     const trimmed = text.trim();
     if (trimmed !== expr) apply(trimmed);
@@ -110,11 +113,15 @@ function Equation({
       ) : (
         <div className="tb-answer">
           <span>
-            {block?.kind === 'formula'
-              ? t('First sample', 'Первый шаг', 'Бірінші қадам')
-              : block
-                ? t('First case', 'Первая партия', 'Бірінші партия')
-                : t('Share at first visit', 'Доля при первом визите', 'Алғашқы үлес')}
+            {block?.kind === 'state'
+              ? t('Rate at t = 0', 'Скорость при t = 0', 't = 0 кезіндегі жылдамдық')
+              : continuous
+                ? t('Value at t = 0', 'Значение при t = 0', 't = 0 кезіндегі мән')
+                : block?.kind === 'formula'
+                  ? t('First sample', 'Первый шаг', 'Бірінші қадам')
+                  : block
+                    ? t('First case', 'Первая партия', 'Бірінші партия')
+                    : t('Share at first visit', 'Доля при первом визите', 'Алғашқы үлес')}
           </span>
           <strong>
             {value === undefined ? '—' : number(block ? value : value * 100) + ' ' + (block ? unit : '%')}
@@ -144,14 +151,24 @@ function Equation({
       </div>
       <details>
         <summary>{t('Formula reference', 'Как писать формулы', 'Формула ережесі')}</summary>
-        <p>
-          {t(
-            'n is the case number starting at 1. visit counts visits to this station. base is the nominal time in minutes. Only connected symbols can be used.',
-            'n — номер партии от 1. visit — номер посещения этой операции. base — исходное время в минутах. Переменные должны быть подключены.',
-            'n — партия нөмірі, 1-ден басталады. visit — келу реті. base — минутпен бастапқы уақыт. Айнымалыларды қосыңыз.',
-          )}
-        </p>
-        {block?.kind === 'formula' && (
+        {continuous ? (
+          <p>
+            {t(
+              't is elapsed model time. A state can use its own current value. Connect all other variables. Derivatives are per time unit. Angles are in radians.',
+              't — время с начала расчёта. Состояние может использовать своё текущее значение. Прочие переменные подключи сигналами. Производная задаётся на единицу времени. Углы в радианах.',
+              't — модель уақыты. Күй өз мәнін қолдана алады. Басқа айнымалыларды қосыңыз. Туынды уақыт бірлігіне беріледі. Бұрыштар радианмен.',
+            )}
+          </p>
+        ) : (
+          <p>
+            {t(
+              'n is the case number starting at 1. visit counts visits to this station. base is the nominal time in minutes. Only connected symbols can be used.',
+              'n — номер партии от 1. visit — номер посещения этой операции. base — исходное время в минутах. Переменные должны быть подключены.',
+              'n — партия нөмірі, 1-ден басталады. visit — келу реті. base — минутпен бастапқы уақыт. Айнымалыларды қосыңыз.',
+            )}
+          </p>
+        )}
+        {!continuous && block?.kind === 'formula' && (
           <p>
             {t(
               't is the start of this sample in minutes, step is its length and prev is this formula’s last output.',
@@ -162,21 +179,27 @@ function Equation({
         )}
         <code>+ - * / % ^ &lt; &lt;= == != &gt;= &gt;</code>
         <code>min max abs floor ceil round sqrt clamp if</code>
+        {doc.clock && <code>sin cos tan exp log</code>}
         <code>
-          {block?.kind === 'station'
-            ? 'base * if(n % 5 == 0, 1.2, 1)'
-            : block
-              ? 'max(1, n / 10)'
-              : 'if(visit < 2, 1, 0)'}
+          {block?.kind === 'state'
+            ? '-0.1 * ' + block.symbol
+            : continuous
+              ? 'exp(-t / 10)'
+              : block?.kind === 'station'
+                ? 'base * if(n % 5 == 0, 1.2, 1)'
+                : block
+                  ? 'max(1, n / 10)'
+                  : 'if(visit < 2, 1, 0)'}
         </code>
       </details>
     </div>
   );
 }
 function variables(doc: Blueprint, b: Block) {
-  const names = ['n'];
+  const names = doc.clock && isScalar(b) ? ['t'] : ['n'];
+  if (b.kind === 'state') names.unshift(b.symbol);
   if (b.kind === 'station') names.unshift('base');
-  if (b.kind === 'formula') names.push('t', 'step', 'prev');
+  if (!doc.clock && b.kind === 'formula') names.push('t', 'step', 'prev');
   if (b.kind === 'station' || b.kind === 'source') names.push('visit');
   return names.concat(
     doc.links
@@ -228,10 +251,13 @@ function ObjectPanel({
 }: Actions & { b: Block; sync: () => void }) {
   const { t } = useWords();
   const edit = (patch: Partial<Block>) => change(editBlock(doc, b.id, patch));
+  const [profile, showProfile] = useState(false);
+  const unit = doc.clock ? timeUnit(t, doc.clock.unit) : '';
   const found = report.issues.filter(
     (f) =>
       f.id === b.id &&
       (f.caseNumber !== undefined ||
+        f.time !== undefined ||
         !['syntax', 'undefined', 'nonFinite', 'duration', 'tooComplex'].includes(f.code)),
   );
   const attached = doc.links.filter((e) => e.from === b.id || e.to === b.id);
@@ -268,7 +294,7 @@ function ObjectPanel({
               commit={(unit) => edit({ unit })}
             />
           </div>
-          {b.kind === 'formula' && /\bprev\b/.test(b.expr) && (
+          {!doc.clock && b.kind === 'formula' && /\bprev\b/.test(b.expr) && (
             <Numeric
               title={t('Initial value of prev', 'Начальное значение prev', 'Бастапқы prev мәні')}
               value={b.value}
@@ -278,9 +304,13 @@ function ObjectPanel({
               step="any"
             />
           )}
-          {b.kind === 'input' && (
+          {(b.kind === 'input' || b.kind === 'state') && (
             <Numeric
-              title={t('Value', 'Значение', 'Мәні')}
+              title={
+                b.kind === 'state' || b.profile
+                  ? t('Initial value', 'Начальное значение', 'Бастапқы мән')
+                  : t('Value', 'Значение', 'Мәні')
+              }
               value={b.value}
               commit={(value) => edit({ value })}
               min={-1e12}
@@ -288,18 +318,59 @@ function ObjectPanel({
               step="any"
             />
           )}
+          {doc.clock && b.kind === 'input' && (
+            <>
+              <button className="btn phys-profile" onClick={() => showProfile(true)}>
+                <ChartSpline />
+                {t('Input profile', 'Входной сигнал', 'Кіріс сигналы')}
+                {b.profile && <strong>{b.profile.points.length + 1}</strong>}
+              </button>
+              {b.profile && (
+                <small className="phys-change">
+                  {b.profile.mode === 'hold'
+                    ? t('Step', 'Ступень', 'Саты')
+                    : t('Linear', 'Линейно', 'Сызықтық')}
+                  {' · '}
+                  {b.profile.points
+                    .slice(0, 3)
+                    .map((p) => p.time + ' ' + unit + ' → ' + p.value + ' ' + b.unit)
+                    .join(' · ')}
+                  {b.profile.points.length > 3 ? ' …' : ''}
+                </small>
+              )}
+              {profile && (
+                <TraceDialog
+                  purpose="profile"
+                  doc={doc}
+                  block={b}
+                  close={() => showProfile(false)}
+                  apply={edit}
+                />
+              )}
+            </>
+          )}
         </>
       )}
-      {(b.kind === 'station' || b.kind === 'formula') && (
+      {(b.kind === 'station' || b.kind === 'formula' || b.kind === 'state') && (
         <Equation
           id={b.id}
           doc={doc}
           expr={b.expr}
           apply={(expr) => edit({ expr })}
           title={
-            b.kind === 'station' ? t('Duration formula', 'Формула времени', 'Уақыт формуласы') : kinds.formula
+            b.kind === 'state'
+              ? t('Derivative', 'Производная', 'Туынды') + ' · d' + b.symbol + '/dt'
+              : b.kind === 'station'
+                ? t('Duration formula', 'Формула времени', 'Уақыт формуласы')
+                : kinds.formula
           }
-          unit={b.kind === 'station' ? t('min', 'мин', 'мин') : b.unit}
+          unit={
+            b.kind === 'state'
+              ? (b.unit || '1') + '/' + unit
+              : b.kind === 'station'
+                ? t('min', 'мин', 'мин')
+                : b.unit
+          }
           variables={variables(doc, b)}
         />
       )}

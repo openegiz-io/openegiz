@@ -60,7 +60,7 @@ export function ImportDialog({ close, open, followUp }: Props) {
         let data: Project;
         try {
           const obj = JSON.parse(content);
-          if (obj?.format === 'openegiz.twin/1') {
+          if (obj?.format === 'openegiz.twin/1' || obj?.format === 'openegiz.twin/2') {
             const doc = parseBlueprint(obj);
             data = designProject(doc.name, doc);
           } else if (obj?.format) data = parseProject(content);

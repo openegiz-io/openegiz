@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { execute } from '../twin/engine';
 import { intervals, thresholdSchema } from '../twin/intervals';
+import { observationsSchema } from '../twin/traces';
 import { blank, blueprintSchema } from '../twin/model';
 import {
   checkSize,
@@ -50,6 +51,8 @@ const projectSchema = z.object({
     .refine((e) => (e.engine === 'continuous-1') === !!e.model.clock && (!e.threshold || !!e.model.clock))
     .optional(),
   drawing: blueprintSchema.optional(),
+  baseline: blueprintSchema.refine((model) => !!model.clock).optional(),
+  observations: observationsSchema.optional(),
   parts: z
     .array(blueprintSchema)
     .max(20)
@@ -75,11 +78,17 @@ const projectSchema = z.object({
   predecessor: z.object({ projectId: labelSchema, scenarioId: labelSchema }).optional(),
 });
 export type Project = z.infer<typeof projectSchema>;
-export type Workspace = Pick<Project, 'id' | 'name' | 'origin' | 'updatedAt'>;
+export type Workspace = Pick<Project, 'id' | 'name' | 'origin' | 'updatedAt'> & { continuous?: boolean };
+export function workspaceEntry(project: Project): Workspace {
+  const { id, name, origin, updatedAt } = project;
+  return { id, name, origin, updatedAt, continuous: !!(project.drawing ?? project.executed?.model)?.clock };
+}
 export function projectFormat(
-  meta: Pick<Project, 'drawing' | 'executed' | 'versions' | 'parts'>,
+  meta: Pick<Project, 'drawing' | 'executed' | 'versions' | 'parts' | 'baseline' | 'observations'>,
 ): Project['format'] {
   if (
+    meta.baseline ||
+    meta.observations ||
     meta.drawing?.clock ||
     meta.executed?.model.clock ||
     meta.versions?.some((v) => v.model.clock) ||
