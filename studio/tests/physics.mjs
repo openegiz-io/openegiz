@@ -209,6 +209,7 @@ try {
   await click('Process Mining');
   await page.locator('.tb').waitFor({ state: 'detached' });
   const log = await project();
+  await page.locator('.simulation-banner').filter({ hasText: 'T ≥ 140 °C' }).waitFor();
   assert.equal(log.origin, 'twin');
   assert.equal(log.executed.threshold.limit, 140);
   assert.equal(log.events.length, 3);

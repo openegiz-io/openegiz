@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { GitFork } from 'lucide-react';
+import { StudioError } from '../domain/log';
 import { Alert, Dialog } from '../ui/common';
 import { useWords } from '../ui/language';
 import type { Evaluation } from './engine';
-import { intervals, thresholdSchema, type Threshold } from './intervals';
+import { extrema, intervals, thresholdSchema, type Threshold } from './intervals';
 import { timeScale, type Block, type Blueprint } from './model';
 import { timeUnit } from './terms';
 
@@ -23,9 +24,7 @@ export function ThresholdDialog({
   busy: boolean;
 }) {
   const { t, precise } = useWords();
-  const signal = result.series.get(block.id)!;
-  const low = Math.min(...signal),
-    high = Math.max(...signal);
+  const { min: low, max: high } = extrema(result, block.id);
   const [value, set] = useState(String(Number((low / 2 + high / 2).toPrecision(5))));
   const [above, upper] = useState(t('At or above limit', 'На пороге или выше', 'Шекте немесе жоғары'));
   const [below, lower] = useState(t('Below limit', 'Ниже порога', 'Шектен төмен'));
@@ -38,11 +37,12 @@ export function ThresholdDialog({
   const clock = doc.clock!;
   const unit = timeUnit(t, clock.unit);
   const scale = timeScale[clock.unit];
-  let events;
+  let events,
+    tooMany = false;
   try {
     if (parsed.success) events = intervals(doc, result, parsed.data);
-  } catch {
-    /* Less than one millisecond of output. */
+  } catch (e) {
+    tooMany = e instanceof StudioError && e.code === 'size';
   }
   const duration = events?.reduce(
     (total, e) => (e.activity === above.trim() ? total + (e.end! - e.start) / scale : total),
@@ -57,9 +57,9 @@ export function ThresholdDialog({
         </h3>
         <p>
           {t(
-            'Generate one simulated case with consecutive intervals. Crossings are estimated between output points. Fast transitions may be missed.',
-            'Создай один расчётный процесс с последовательными интервалами. Время пересечений оценивается между точками графика. Короткие переходы могут пропасть.',
-            'Тізбекті аралықтары бар бір модельдік процесс жасаңыз. Өту уақыты график нүктелері арасында есептеледі. Қысқа өзгерістер көрінбеуі мүмкін.',
+            'Generate one simulated case with consecutive intervals. Crossings use solver steps. Reduce the maximum step to detect faster transitions.',
+            'Создай один расчётный процесс с последовательными интервалами. Переходы определяются по шагам расчёта. Для коротких переходов уменьши максимальный шаг.',
+            'Тізбекті аралықтары бар бір модельдік процесс жасаңыз. Өту уақыты есептеу қадамдары бойынша анықталады. Қысқа өзгерістер үшін қадамды азайтыңыз.',
           )}
         </p>
         <label className="field">
@@ -121,11 +121,17 @@ export function ThresholdDialog({
           </section>
         ) : (
           <Alert>
-            {t(
-              'Enter a number and two different names. The run must span at least 1 ms.',
-              'Задай число и два разных названия. Время расчёта должно быть не меньше 1 мс.',
-              'Сан және екі түрлі атау енгізіңіз. Уақыт кемінде 1 мс болсын.',
-            )}
+            {tooMany
+              ? t(
+                  'More than 25,000 intervals. Shorten the simulation.',
+                  'Более 25 000 интервалов. Сократи время расчёта.',
+                  '25 000 аралықтан көп. Уақытты қысқартыңыз.',
+                )
+              : t(
+                  'Enter a number and two different names. The run must span at least 1 ms.',
+                  'Задай число и два разных названия. Время расчёта должно быть не меньше 1 мс.',
+                  'Сан және екі түрлі атау енгізіңіз. Уақыт кемінде 1 мс болсын.',
+                )}
           </Alert>
         )}
       </div>

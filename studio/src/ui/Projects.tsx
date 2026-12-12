@@ -256,6 +256,21 @@ export function Guide({ close }: { close: () => void }) {
           Ctrl/⌘ Z · {t('Undo', 'Отмена', 'Болдырмау')}　 Ctrl/⌘ D · {t('Duplicate', 'Копия', 'Көшірме')}　 F
           · {t('Fit', 'Уместить', 'Сыйғызу')}
         </p>
+        <h3>{t('Continuous simulation', 'Непрерывное моделирование', 'Үздіксіз модельдеу')}</h3>
+        <p>
+          {t(
+            'Try Oven · Heating and cooling in Projects. Pin the baseline on the plot, change the heater power and run again. Check both curves at 45 minutes. The tank example closes the loop between the measured level and simulated pump.',
+            'Открой «Печь · Нагрев и остывание» в проектах. Закрепи базовый расчёт на графике, измени мощность нагревателя и запусти модель снова. Сравни кривые на 45-й минуте. В примере резервуара регулятор меняет приток по текущему уровню.',
+            'Жобалардан «Пеш · Қыздыру және суыту» мысалын ашыңыз. Негізгі есепті бекітіп, қуатты өзгертіп, қайта бастаңыз. 45 минуттағы қисықтарды салыстырыңыз. Резервуарда реттегіш ағынды деңгей бойынша өзгертеді.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Add a State for each quantity that accumulates over time. Set its initial value and derivative. Set the time unit and maximum step in Run settings. The plot can compare measurements or create state intervals for Process Mining.',
+            'Для каждой накапливаемой величины добавь «Состояние». Задай начальное значение и производную. В параметрах запуска выбери единицу времени и максимальный шаг. С графика можно загрузить замеры для сравнения и создать журнал интервалов для Process Mining.',
+            'Уақыт бойынша өзгеретін әр шама үшін «Күй» қосыңыз. Бастапқы мән мен туындыны беріңіз. Іске қосу баптауларында уақыт бірлігін және қадамды таңдаңыз. Графиктен өлшемдерді салыстыруға және Process Mining үшін аралықтар жасауға болады.',
+          )}
+        </p>
         <h3>01 · Process Mining</h3>
         <p>
           {t(

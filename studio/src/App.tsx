@@ -153,6 +153,8 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
   const close = () => show(null);
   const openImport = () => show('import');
   const projectTitle = title(project);
+  const rule = project.executed?.threshold;
+  const trigger = rule && project.executed?.model.blocks.find((b) => b.id === rule.state);
   return (
     <div className="studio">
       <header className="app-header">
@@ -269,6 +271,25 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
               >
                 {t('Back to source log', 'К исходному журналу', 'Бастапқы журналға')}
                 <X />
+              </button>
+            </div>
+          )}
+          {!replay && project.executed?.model.clock && (view === 'process' || view === 'log') && (
+            <div className="simulation-banner row">
+              <FlaskConical />
+              <strong>
+                {t('Simulation', 'Симуляция', 'Үлгілеу')} ·{' '}
+                {rule && trigger
+                  ? trigger.symbol + ' ≥ ' + rule.limit + ' ' + trigger.unit
+                  : t(
+                      'Signals at case release',
+                      'Сигналы при поступлении партий',
+                      'Партия келгендегі сигналдар',
+                    )}
+              </strong>
+              <button className="text-button" onClick={() => go('twin')}>
+                <Workflow />
+                Twin Builder
               </button>
             </div>
           )}

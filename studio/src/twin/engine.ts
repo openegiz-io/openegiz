@@ -7,7 +7,7 @@ import {
   type Equation,
   type Problem,
 } from './expression';
-import { integrate, inputAt, SolverError, type Statistics } from './ode';
+import { integrate, inputAt, SolverError, type Statistics, type Segment } from './ode';
 import {
   blueprintSchema,
   isScalar,
@@ -148,7 +148,10 @@ export function checkBlueprint(doc: Blueprint): Review {
   const symbols = new Set<string>();
   if (doc.clock) {
     const end = doc.clock.duration * timeScale[doc.clock.unit];
-    if (stations.length && (doc.count - 1) * doc.cadence * MINUTE > end * (1 + 8 * Number.EPSILON))
+    if (
+      stations.length &&
+      Math.round((doc.count - 1) * doc.cadence * MINUTE) > end * (1 + 8 * Number.EPSILON)
+    )
       issues.push({ code: 'horizon' });
     if (doc.start + Math.round(end) > 7258118400000) issues.push({ code: 'timeRange' });
   }
@@ -273,7 +276,13 @@ export function checkBlueprint(doc: Blueprint): Review {
   return { issues, values, rates, plan: issues.length ? null : plan };
 }
 
-export type Trajectory = { times: number[]; knots: number[]; stats: Statistics };
+export type Trajectory = {
+  times: number[];
+  knots: number[];
+  stats: Statistics;
+  segments: Segment[];
+  stateIds: string[];
+};
 function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>, probes?: number[]) {
   const clock = doc.clock!;
   const inputs = plan.order.filter((b) => b.kind === 'input');
@@ -300,11 +309,12 @@ function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>, pr
   const releaseTimes =
     plan.entry && !probes
       ? Array.from({ length: doc.count }, (_, i) =>
-          Math.min(clock.duration, (i * doc.cadence * MINUTE) / timeScale[clock.unit]),
+          Math.min(clock.duration, Math.round(i * doc.cadence * MINUTE) / timeScale[clock.unit]),
         )
       : [];
   const requested = new Set(releaseTimes);
   const output = new Set(times);
+  const segments: Segment[] = [];
   let at = 0;
   try {
     const stats = integrate({
@@ -313,6 +323,11 @@ function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>, pr
       samples: sorted([...times, ...releaseTimes]),
       breaks: knots,
       cost: plan.order.length,
+      accepted: probes
+        ? undefined
+        : (segment) => {
+            segments.push(segment);
+          },
       rate(t, state, left) {
         at = t;
         frame(t, state, left);
@@ -325,7 +340,10 @@ function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>, pr
         if (requested.has(t)) releases.set(t, new Map(plan.order.map((b) => [b.id, env.get(b.symbol)!])));
       },
     });
-    return { trajectory: { times, knots, stats }, cases: releaseTimes.map((t) => releases.get(t)!) };
+    return {
+      trajectory: { times, knots, stats, segments, stateIds: states.map((b) => b.id) },
+      cases: releaseTimes.map((t) => releases.get(t)!),
+    };
   } catch (e) {
     if (e instanceof Invalid) throw new Invalid({ ...e.finding, time: at });
     if (e instanceof SolverError)

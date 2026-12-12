@@ -260,9 +260,9 @@ export function DittoDialog({ doc, initial, close, apply, selected }: Props) {
               </label>
               <p>
                 {t(
-                  'Only the drawing and its parameters are sent. This uses a dedicated model Twin. Bound equipment is read-only.',
-                  'В отдельный двойник модели отправляются схема и параметры. Связанное оборудование доступно только для чтения.',
-                  'Бөлек үлгі егізіне сызба мен параметрлер ғана жіберіледі. Байланған жабдық тек оқуға қолжетімді.',
+                  'The drawing, parameters and input profiles go to a dedicated model Twin. Comparison measurements remain local. Bound equipment is read-only.',
+                  'В отдельный двойник модели отправляются схема, параметры и входные сигналы. Замеры для сравнения остаются локальными. Связанное оборудование доступно только для чтения.',
+                  'Сызба, параметрлер мен кіріс сигналдары бөлек үлгі егізіне жіберіледі. Салыстыру өлшемдері жергілікті сақталады. Байланған жабдық тек оқуға қолжетімді.',
                 )}
               </p>
             </>

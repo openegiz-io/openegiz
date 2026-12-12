@@ -142,9 +142,9 @@ export function TraceDialog(props: TraceProps) {
                 'Әр жолда уақыт пен мәнді беріңіз. Нөлдік уақыт бастапқы мәнді береді. Соңғы мән сақталады.',
               )
             : t(
-                'Compare one state with independent measurements. Imported points are stored in this project. This replaces any previous measurement set.',
-                'Сравни состояние с независимыми измерениями. Точки сохранятся в проекте и заменят предыдущий набор измерений.',
-                'Күйді тәуелсіз өлшемдермен салыстырыңыз. Нүктелер жобада алдыңғы өлшемдерді алмастырады.',
+                'Compare a state with measurements in the same units. This replaces the project’s previous set. Use at least four points to fit a connected constant.',
+                'Сравни состояние с замерами в тех же единицах. Они заменят предыдущий набор в проекте. Для подбора подключённой константы нужны хотя бы четыре точки.',
+                'Күйді сол бірліктегі өлшемдермен салыстырыңыз. Олар алдыңғы өлшемдерді алмастырады. Тұрақтыны таңдау үшін кемінде төрт нүкте қажет.',
               )}
         </p>
         {profile && (

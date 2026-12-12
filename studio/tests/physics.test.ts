@@ -5,7 +5,7 @@ import { newProject, designProject, parseProject, projectFormat, projectJson } f
 import { checkBlueprint, execute } from '../src/twin/engine';
 import { compile } from '../src/twin/expression';
 import { capture, duplicate, insert } from '../src/twin/factory';
-import { intervals } from '../src/twin/intervals';
+import { extrema, intervals } from '../src/twin/intervals';
 import {
   blank,
   continuous,
@@ -264,6 +264,34 @@ test('intervals use interpolated crossings, cover the run once and replay on imp
   assert.equal(intervals(simple, run(simple), { ...threshold, limit: 2 }).length, 1);
   assert.equal(intervals(simple, run(simple), { ...threshold, limit: 1 })[0].activity, 'Hot');
 });
+test('event times are independent of chart density and detect two crossings within one RK4 step', () => {
+  const pulse = scalar('4 - 8*t', { method: 'rk4', maxStep: 1, samples: 2 });
+  const output = run(pulse);
+  near(output.series.get('n1')![1], 1);
+  const rule = { state: 'n1', limit: 1.75, above: 'A', below: 'B' };
+  const events = intervals(pulse, output, rule);
+  assert.deepEqual(
+    events.map((e) => e.end! - pulse.start),
+    [15000, 45000, 60000],
+  );
+  near(extrema(output, 'n1').max, 2);
+  near(extrema(output, 'n1').maxTime, 0.5);
+  assert.equal(intervals(pulse, output, { ...rule, limit: 2 }).length, 1);
+  const doc = example();
+  const sparse = continuous(doc, { samples: 2 });
+  const hot = { ...rule, limit: 140 };
+  const expected = intervals(doc, run(doc), hot);
+  assert.deepEqual(intervals(sparse, run(sparse), hot), expected);
+  near(expected[0].end! - doc.start, -37.5 * Math.log(1 - 120 / 225) * MINUTE, 1);
+  const machine = example('oscillator');
+  const sparseOsc = continuous(machine, { samples: 2 });
+  assert.deepEqual(extrema(run(machine), 'n1'), extrema(run(sparseOsc), 'n1'));
+  assert.deepEqual(
+    intervals(machine, run(machine), { ...rule, limit: 0 }),
+    intervals(sparseOsc, run(sparseOsc), { ...rule, limit: 0 }),
+  );
+});
+
 test('hybrid releases convert minutes to model seconds for station service', () => {
   let doc = scalar('0.1', { unit: 's', duration: 120, maxStep: 2, samples: 2 });
   doc.count = 3;
@@ -276,4 +304,20 @@ test('hybrid releases convert minutes to model seconds for station service', () 
     [1, 7, 13],
   );
   assert.equal(run1.log.events[2].start, doc.start + 8 * MINUTE);
+});
+test('a case reads a held input at its actual millisecond release time', () => {
+  let doc = continuous(blank('Clock'), { unit: 's', duration: 1, maxStep: 0.2, samples: 10 });
+  doc.count = 2;
+  doc.cadence = 0.001663;
+  doc.blocks.push({
+    ...newBlock(doc, 'input', 'Load', 0, 0),
+    symbol: 'load',
+    value: 1,
+    profile: { mode: 'hold', points: [{ time: 0.1, value: 2 }] },
+  });
+  doc.blocks.push({ ...newBlock(doc, 'station', 'Press', 0, 0), expr: 'load', capacity: 2 });
+  doc = addLink(doc, 'n1', 'n2', 'signal');
+  const second = run(doc).run!.log.events[1];
+  assert.equal(second.start - doc.start, 100);
+  assert.equal(second.end! - second.start, 2 * MINUTE);
 });

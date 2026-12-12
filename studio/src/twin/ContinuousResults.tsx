@@ -26,7 +26,7 @@ import { type Block, type Blueprint } from './model';
 import { Scope, type Trace } from './Scope';
 import { timeUnit } from './terms';
 import { ThresholdDialog } from './ThresholdDialog';
-import type { Threshold } from './intervals';
+import { extrema, type Threshold } from './intervals';
 import { TraceDialog } from './TraceDialog';
 import { CalibrationDialog } from './CalibrationDialog';
 import { candidates } from './calibration';
@@ -70,8 +70,9 @@ function Diagnostics({
   const { times, knots, stats } = result.trajectory!;
   const unit = timeUnit(t, clock.unit);
   const values = result.series.get(choice.id)!;
-  const extreme = (v: number) =>
-    precise(v) + ' ' + choice.unit + ' · t = ' + precise(times[values.indexOf(v)]) + ' ' + unit;
+  const bounds = extrema(result, choice.id);
+  const extreme = (v: number, at: number) =>
+    precise(v) + ' ' + choice.unit + ' · t = ' + precise(at) + ' ' + unit;
   const rows = [
     [
       t('Integrator', 'Метод расчёта', 'Интегратор'),
@@ -96,11 +97,11 @@ function Diagnostics({
         <div className="phys-list">
           <div>
             <span>{t('Minimum', 'Минимум', 'Ең кіші')}</span>
-            <b>{extreme(Math.min(...values))}</b>
+            <b>{extreme(bounds.min, bounds.minTime)}</b>
           </div>
           <div>
             <span>{t('Maximum', 'Максимум', 'Ең үлкен')}</span>
-            <b>{extreme(Math.max(...values))}</b>
+            <b>{extreme(bounds.max, bounds.maxTime)}</b>
           </div>
           <div>
             <span>{t('Final value', 'Конечное значение', 'Соңғы мән')}</span>
@@ -110,11 +111,17 @@ function Diagnostics({
           </div>
         </div>
         <small>
-          {t(
-            'Extrema are based on reported points. The first occurrence is shown.',
-            'Экстремумы определены по точкам графика. Показан первый момент достижения.',
-            'Экстремум график бойынша анықталады. Бірінші уақыт көрсетілген.',
-          )}
+          {choice.kind === 'state'
+            ? t(
+                'State extrema use the solver’s internal steps. The plot can have fewer points.',
+                'Для экстремумов состояния используются внутренние шаги расчёта. На графике точек может быть меньше.',
+                'Күй экстремумдары ішкі қадамдардан алынады. Графикте нүктелер аз болуы мүмкін.',
+              )
+            : t(
+                'Extrema are based on reported points. The first occurrence is shown.',
+                'Экстремумы определены по точкам графика. Показан первый момент достижения.',
+                'Экстремум график бойынша анықталады. Бірінші уақыт көрсетілген.',
+              )}
         </small>
         <div className="phys-list">
           {rows.map(([key, value]) => (
@@ -174,6 +181,7 @@ export function ContinuousResults({
   const block = options.find((b) => b.id === active) ?? options[0];
   const extra = options.find((b) => b.id === overlay && b.id !== block.id);
   const primary = trace(block, result);
+  const range = useMemo(() => extrema(result, block.id), [result, block.id]);
   const secondary = extra ? trace(extra, result) : undefined;
   function show(id: string) {
     if (id === overlay) compare(block.id);
@@ -464,10 +472,10 @@ export function ContinuousResults({
         <div className="phys-summary">
           <b>{block.name}</b>
           <span>
-            Min {precise(Math.min(...primary.values))} {block.unit}
+            Min {precise(range.min)} {block.unit}
           </span>
           <span>
-            Max {precise(Math.max(...primary.values))} {block.unit}
+            Max {precise(range.max)} {block.unit}
           </span>
           <span>
             {t('Final', 'Итог', 'Соңы')} {precise(primary.values.at(-1)!)} {block.unit}

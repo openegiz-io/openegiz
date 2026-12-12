@@ -231,9 +231,9 @@ export function StudyDialog({ doc, selected, apply, close }: Props) {
         {doc.clock && measure.includes(':') && (
           <small>
             {t(
-              'Extrema use reported points. Increase output density to resolve short peaks.',
-              'Экстремумы определяются по точкам графика. Увеличь число точек для коротких пиков.',
-              'Экстремум график нүктелерінен алынады. Қысқа шыңдар үшін нүкте санын арттырыңыз.',
+              'State extrema use solver steps. Formula extrema use reported points.',
+              'Для состояний экстремумы определяются по шагам расчёта, для формул по точкам графика.',
+              'Күй экстремумы есептеу қадамынан, формула экстремумы график нүктелерінен алынады.',
             )}
           </small>
         )}

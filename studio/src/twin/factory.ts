@@ -1,5 +1,5 @@
 import { type Thing, numericFeatures } from './ditto';
-import { identifier, reserved } from './expression';
+import { identifier, reserved, continuousReserved } from './expression';
 import { MAX_BLOCKS, MAX_LINKS, isScalar } from './model';
 import { Graph, layout, type GraphLabel, type NodeLabel, type EdgeLabel } from '@dagrejs/dagre';
 import type { Discovery } from '../domain/mining';
@@ -235,7 +235,11 @@ export function attachThings(doc: Blueprint, things: Thing[]) {
       block.feature = key;
       block.value = value;
       block.unit = unit;
-      if (identifier.test(key) && !reserved.has(key) && !next.blocks.some((b) => b.symbol === key))
+      if (
+        identifier.test(key) &&
+        !(doc.clock ? continuousReserved : reserved).has(key) &&
+        !next.blocks.some((b) => b.symbol === key)
+      )
         block.symbol = key;
       next.blocks.push(block);
       next = addLink(next, group.id, block.id, 'part');

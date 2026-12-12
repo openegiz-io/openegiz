@@ -1,3 +1,4 @@
+import { extrema } from './intervals';
 import { execute, type Finding } from './engine';
 import { editBlock, type Blueprint } from './model';
 import { StudioError } from '../domain/log';
@@ -68,12 +69,6 @@ export function sample(doc: Blueprint, f: Factor, input: number, measure: Measur
     return { input, result: trial.run?.[measure] ?? null };
   const [mode, id] = measure.split(':');
   const series = trial.series.get(id);
-  const result = !series
-    ? null
-    : mode === 'max'
-      ? Math.max(...series)
-      : mode === 'min'
-        ? Math.min(...series)
-        : series.at(-1);
+  const result = !series ? null : mode === 'max' || mode === 'min' ? extrema(trial, id)[mode] : series.at(-1);
   return { input, result: result ?? null };
 }

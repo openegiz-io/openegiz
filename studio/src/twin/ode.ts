@@ -41,6 +41,9 @@ export function inputAt(initial: number, profile: Profile | undefined, time: num
   return v + (after.value - v) * ((time - start) / (after.time - start));
 }
 
+// Stages of an accepted RK4 step. The interval endpoints and end stages
+// define a cubic interpolant for locating changes between solver times.
+export type Segment = { a: number; b: number; start: Vector; end: Vector; k1: Vector; k4: Vector };
 type Problem = {
   clock: Clock;
   initial: Vector;
@@ -49,13 +52,23 @@ type Problem = {
   samples: number[];
   breaks: number[];
   observe: (time: number, state: Vector) => void;
+  accepted?: (step: Segment) => void;
   cost?: number;
 };
 
 // Classical fourth-order Runge-Kutta. Adaptive runs compare a full step with
 // two half steps. Their leading local errors scale as h^5 and h^5/16, so
 // their difference divided by 15 estimates the error of the finer result.
-export function integrate({ clock, initial, rate, samples, breaks, observe, cost = 1 }: Problem): Statistics {
+export function integrate({
+  clock,
+  initial,
+  rate,
+  samples,
+  breaks,
+  observe,
+  accepted,
+  cost = 1,
+}: Problem): Statistics {
   const stats: Statistics = { accepted: 0, rejected: 0, evaluations: 0, smallest: Infinity, largest: 0 };
   const adaptive = clock.method === 'adaptive';
   const limit = Math.min(400_000, Math.floor(3_000_000 / Math.max(1, cost)));
@@ -68,21 +81,27 @@ export function integrate({ clock, initial, rate, samples, breaks, observe, cost
       half = h / 2,
       mid = a + half;
     function offset(k: Vector, factor: number) {
-      return state.map((v, i) => v + factor * k[i]);
+      return state.map((v, i) => {
+        const trial = v + factor * k[i];
+        if (!Number.isFinite(trial)) throw new SolverError('nonFinite', a + factor, i);
+        return trial;
+      });
     }
     const k1 = evaluate(a, state);
     const k2 = evaluate(mid, offset(k1, half));
     const k3 = evaluate(mid, offset(k2, half));
     const k4 = evaluate(b, offset(k3, h), left);
-    return state.map((value, i) => {
-      const next = value + h * ((k1[i] + k4[i]) / 6 + (k2[i] + k3[i]) / 3);
-      if (!Number.isFinite(next)) throw new SolverError('nonFinite', b, i);
+    const end = state.map((value, i) => {
+      const next = value + h * (k1[i] / 6 + k4[i] / 6 + k2[i] / 3 + k3[i] / 3);
+      if (![next, h * k1[i], h * k4[i]].every(Number.isFinite)) throw new SolverError('nonFinite', b, i);
       return next;
     });
+    return { a, b, start: state, end, k1, k4 };
   }
   function refined(a: number, b: number, state: Vector, left: boolean) {
     const mid = a + (b - a) / 2;
-    return rk(mid, b, rk(a, mid, state, false), left);
+    const first = rk(a, mid, state, false);
+    return { first, last: rk(mid, b, first.end, left) };
   }
 
   if (!initial.length) {
@@ -104,14 +123,14 @@ export function integrate({ clock, initial, rate, samples, breaks, observe, cost
       if (!(h > 0) || time + h / 2 === time || time + h / 2 === end)
         throw new SolverError('solverStep', time);
       const whole = rk(time, end, state, end === stop);
-      let candidate = whole;
-      if (adaptive) {
-        candidate = refined(time, end, state, end === stop);
+      const fine = adaptive ? refined(time, end, state, end === stop) : null;
+      const candidate = fine?.last.end ?? whole.end;
+      if (fine) {
         let error = 0;
         for (let i = 0; i < candidate.length; i++) {
           const scale =
             clock.absolute + clock.relative * Math.max(Math.abs(state[i]), Math.abs(candidate[i]));
-          error = Math.max(error, Math.abs(candidate[i] - whole[i]) / (15 * scale));
+          error = Math.max(error, Math.abs(candidate[i] - whole.end[i]) / (15 * scale));
         }
         const growth = error === 0 ? 4 : Math.max(0.1, Math.min(4, 0.9 * error ** -0.2));
         step = Math.min(clock.maxStep, h * growth);
@@ -123,11 +142,22 @@ export function integrate({ clock, initial, rate, samples, breaks, observe, cost
       stats.accepted++;
       stats.smallest = Math.min(stats.smallest, h);
       stats.largest = Math.max(stats.largest, h);
+      if (fine) {
+        accepted?.(fine.first);
+        accepted?.(fine.last);
+      } else accepted?.(whole);
       // Output and case releases probe an accepted interval from its left
       // endpoint. They never become solver steps or feed back into the state.
       while (next < samples.length && samples[next] <= end) {
         const t = samples[next++];
-        observe(t, t === end ? candidate : (adaptive ? refined : rk)(time, t, state, false));
+        observe(
+          t,
+          t === end
+            ? candidate
+            : adaptive
+              ? refined(time, t, state, false).last.end
+              : rk(time, t, state, false).end,
+        );
       }
       state = candidate;
       time = end;
