@@ -268,7 +268,7 @@ export function Flow({ project, log, selected, select, at, expanded, toggleExpan
               <span className="station-name">{name}</span>
               <span className="station-value">
                 {node.service === null
-                  ? number(node.visits.length) + ' ' + t('events', 'соб.', 'оқиға')
+                  ? t('Events', 'События', 'Оқиғалар') + ' · ' + number(node.visits.length)
                   : duration(node.service)}
               </span>
             </button>
@@ -287,7 +287,7 @@ export function Flow({ project, log, selected, select, at, expanded, toggleExpan
         {peak && (
           <span>
             <i className="warning-swatch">!</i>
-            {t('Largest total gap', 'Максимум пауз суммарно', 'Ең ұзақ жиынтық үзіліс')}
+            {t('Largest total gap', 'Наибольшая сумма пауз', 'Ең ұзақ жиынтық үзіліс')}
           </span>
         )}
       </div>

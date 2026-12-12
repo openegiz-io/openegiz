@@ -55,7 +55,8 @@ export function Inspector({ log, project, selected, close, onScenario, onEvents,
               </span>
             ) : (
               <small>
-                {number((cases / log.cases.length) * 100)}% {t('of cases', 'процессов', 'процесс')}
+                {number((cases / log.cases.length) * 100)}%{' '}
+                {t('of cases', 'от всех процессов', 'барлық процестерден')}
               </small>
             )}
           </div>

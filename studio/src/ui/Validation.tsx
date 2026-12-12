@@ -72,6 +72,8 @@ export function Validation(props: Props) {
 function Review({ project, scenario, log, save, upload, create }: Props & { scenario: Scenario }) {
   const { t, label, duration, number, date, title, error } = useWords();
   const [problem, setProblem] = useState('');
+  const caseNoun =
+    project.origin === 'bakery' ? t('Batches', 'Партии', 'Партиялар') : t('Cases', 'Процессы', 'Процестер');
   const [note, setNote] = useState(scenario.decision ?? '');
   const [busy, setBusy] = useState(false);
   const result = useMemo(() => simulate(log, scenario.model), [log, scenario.model]);
@@ -252,12 +254,12 @@ function Review({ project, scenario, log, save, upload, create }: Props & { scen
               <Metric
                 label={t('Mean cycle · prediction', 'Средний цикл · прогноз', 'Орташа цикл · болжам')}
                 value={minutes(result.log.cycle)}
-                hint={number(result.log.cases.length) + ' ' + t('cases', 'процессов', 'процесс')}
+                hint={caseNoun + ' · ' + number(result.log.cases.length)}
               />
               <Metric
                 label={t('Mean cycle · observed', 'Средний цикл · наблюдение', 'Орташа цикл · бақылау')}
                 value={actual.points ? '—' : minutes(actual.cycle)}
-                hint={number(actual.cases.length) + ' ' + t('cases', 'процессов', 'процесс')}
+                hint={caseNoun + ' · ' + number(actual.cases.length)}
               />
               <Metric
                 label={t('Absolute error', 'Абсолютная ошибка', 'Абсолютті қате')}

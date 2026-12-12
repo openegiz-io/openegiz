@@ -184,8 +184,9 @@ export function ImportDialog({ close, open, followUp }: Props) {
         )}
         {project && (
           <p>
-            {number(project.events.length)} {t('events', 'событий', 'оқиға')} ·{' '}
-            {number(project.scenarios.length)} {t('saved scenarios', 'сценариев', 'сценарий')}
+            {t('Events', 'События', 'Оқиғалар')} · {number(project.events.length)} {' / '}
+            {t('Saved scenarios', 'Сохранённые сценарии', 'Сақталған сценарийлер')} ·{' '}
+            {number(project.scenarios.length)}
           </p>
         )}
         {table && mapping && (

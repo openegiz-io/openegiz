@@ -157,6 +157,7 @@ try {
   await click('Use sample shift');
   await seen('Synthetic · 3 ovens');
   await seen('68.1 min');
+  await seen('Batches · 42');
   const bakingRow = page.locator('.validation tbody tr').filter({ hasText: 'Baking' });
   const before = await bakingRow.locator('td').allTextContents();
   assert.deepEqual(before.slice(0, 4), ['Baking', '24 min', '0 min', '6.5 s']);
