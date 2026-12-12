@@ -758,3 +758,33 @@ dialog::backdrop {
   max-height: 86px;
   overflow: auto;
 }
+.follow-up {
+  margin-top: 16px;
+}
+.compare-select {
+  margin: 0 auto 14px;
+  max-width: 1040px;
+  font-size: 13px;
+}
+.sheet + .compare-select {
+  margin-top: 16px;
+}
+.compare-select select {
+  max-width: 60%;
+  flex: 1;
+}
+@media (max-width: 660px) {
+  .follow-up .btn {
+    margin-left: 0;
+  }
+}
+
+.outcomes {
+  margin-top: 16px;
+  width: fit-content;
+  max-width: 100%;
+}
+.outcomes button {
+  height: auto;
+  min-height: 30px;
+}

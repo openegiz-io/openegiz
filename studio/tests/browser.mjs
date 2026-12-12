@@ -132,7 +132,7 @@ try {
   await click('Import CSV');
   await imported('same.csv', csv);
   await click('Compare');
-  await seen('This is the source log. Choose an independent follow-up period.');
+  await seen('This log duplicates the source or prediction. Choose an independent period.');
   const holdout = csv.replaceAll('2026-05-18', '2026-05-19');
   await imported('day-two.csv', holdout);
   await click('Compare');
@@ -145,6 +145,27 @@ try {
   await seen('Copy of bakery');
   await click('Validate');
   await seen('Oven 3');
+  await click('Use sample shift');
+  await seen('Synthetic · 3 ovens');
+  await seen('68.1 min');
+  const bakingRow = page.locator('.validation tbody tr').filter({ hasText: 'Baking' });
+  const before = await bakingRow.locator('td').allTextContents();
+  assert.deepEqual(before.slice(0, 4), ['Baking', '24 min', '0 min', '6.5 s']);
+  await click('Service times');
+  assert.deepEqual((await bakingRow.locator('td').allTextContents()).slice(0, 4), [
+    'Baking',
+    '22.2 min',
+    '22.2 min',
+    '22.4 min',
+  ]);
+  const follow = await download(() => click('Export follow-up CSV'));
+  assert.ok(follow.includes('2026-05-19'));
+  await click('Open run');
+  await click('New');
+  await click('Run simulation');
+  await select('Compare with', saved.scenarios[0].id);
+  assert.match(await page.locator('.metric-hint').first().textContent(), /1 h 7 min/);
+  assert.equal(await page.locator('.metric-value').first().textContent(), '1 h 32 min');
   console.log('ok  baseline, capacity sweep, scenario, decision, holdout, persistence and portable exports');
 
   await click('Import');

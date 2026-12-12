@@ -182,14 +182,18 @@ export function observedMetrics(log: Discovery) {
   };
 }
 
-export function validateAgainst(prediction: Discovery, actual: Discovery) {
+export function validateAgainst(
+  prediction: Discovery,
+  actual: Discovery,
+  measure: 'service' | 'wait' = 'service',
+) {
   const predicted = observedMetrics(prediction),
     observed = observedMetrics(actual);
   const allNames = new Set([...prediction.nodes.keys(), ...actual.nodes.keys()]);
   const differences = [...allNames].map((activity) => ({
     activity,
-    predicted: prediction.nodes.get(activity)?.service ?? null,
-    observed: actual.nodes.get(activity)?.service ?? null,
+    predicted: prediction.nodes.get(activity)?.[measure] ?? null,
+    observed: actual.nodes.get(activity)?.[measure] ?? null,
   }));
   const known = new Set(prediction.variants.map((v) => v.id));
   const matched = actual.cases.filter((t) => known.has(t.variant)).length;

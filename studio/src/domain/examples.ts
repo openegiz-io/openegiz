@@ -100,3 +100,21 @@ export function generate(line: Line, example?: Example) {
   };
   return dispatch(arrivals, model, 0).log.events;
 }
+
+// A second synthetic shift is fixed independently of the user's experiment.
+// It always has three oven slots, different service draws and the next date.
+export function bakeryFollowUp() {
+  const line = {
+    ...bakery,
+    seed: 773,
+    spread: 16,
+    stages: bakery.stages.map((stage) => (stage.asset === 'oven' ? { ...stage, capacity: 3 } : stage)),
+  };
+  const nextDay = 24 * 60 * MINUTE;
+  const events = generate(line, 'bakery').map((e) => ({
+    ...e,
+    start: e.start + nextDay,
+    end: e.end! + nextDay,
+  }));
+  return { name: 'bakery-03-synthetic.csv', example: 'bakery-03' as const, events };
+}

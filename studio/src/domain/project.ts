@@ -3,7 +3,7 @@ import { checkSize, labelSchema, logSchema, MAX_FILE, StudioError, type LogEvent
 import { lineSchema, generate, exampleLines, type Example } from './examples';
 import { derivationSchema } from './telemetry';
 import { discover } from './mining';
-import { ENGINE, matchesModel, modelSchema, canSimulate } from './simulation';
+import { ENGINE, matchesModel, modelSchema, canSimulate, simulate } from './simulation';
 
 const scenarioSchema = z.object({
   id: labelSchema,
@@ -12,7 +12,12 @@ const scenarioSchema = z.object({
   model: modelSchema,
   decision: z.string().max(2000).optional(),
   followUp: z
-    .object({ name: labelSchema, events: logSchema, derivation: derivationSchema.optional() })
+    .object({
+      name: labelSchema,
+      events: logSchema,
+      derivation: derivationSchema.optional(),
+      example: z.literal('bakery-03').optional(),
+    })
     .optional(),
 });
 export type Scenario = z.infer<typeof scenarioSchema>;
@@ -83,9 +88,15 @@ export function parseProject(input: string): Project {
     for (const scenario of project.scenarios) {
       if (ids.has(scenario.id) || !matchesModel(log, scenario.model)) throw new StudioError('invalidProject');
       ids.add(scenario.id);
+      // Verify saved runs are executable before opening an imported project.
+      const predicted = simulate(log, scenario.model);
       if (scenario.followUp) {
         checkSize(scenario.followUp.events);
-        if (sameLog(project.events, scenario.followUp.events)) throw new StudioError('sameLog');
+        if (
+          sameLog(project.events, scenario.followUp.events) ||
+          sameLog(predicted.log.events, scenario.followUp.events)
+        )
+          throw new StudioError('sameLog');
       }
     }
     return project;

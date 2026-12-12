@@ -98,9 +98,9 @@ const errors: Record<Issue, Label> = {
     'Бір миллисекундта бір егіздің екі түрлі күйі бар.',
   ],
   sameLog: [
-    'This is the source log. Choose an independent follow-up period.',
-    'Это исходный журнал. Выбери независимый период для проверки.',
-    'Бұл бастапқы журнал. Тексеру үшін тәуелсіз кезеңді таңдаңыз.',
+    'This log duplicates the source or prediction. Choose an independent period.',
+    'Журнал повторяет исходные данные или прогноз. Выбери независимый период.',
+    'Журнал бастапқы деректерді немесе болжамды қайталайды. Тәуелсіз кезеңді таңдаңыз.',
   ],
 };
 export function initialLanguage(): Language {

@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Check, ClipboardCheck, FileUp, FlaskConical, Save } from 'lucide-react';
+import { bakeryFollowUp, MINUTE } from '../domain/examples';
+import { download } from '../store';
+import { writeCsv } from '../domain/csv';
 import { discover, type Discovery } from '../domain/mining';
 import type { Project, Scenario } from '../domain/project';
 import { simulate, validateAgainst } from '../domain/simulation';
@@ -72,7 +75,13 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
   const result = useMemo(() => simulate(log, scenario.model), [log, scenario.model]);
   const follow = scenario.followUp;
   const actual = useMemo(() => (follow ? discover(follow.events) : null), [follow]);
-  const comparison = useMemo(() => (actual ? validateAgainst(result.log, actual) : null), [actual, result]);
+  const [measure, setMeasure] = useState<'wait' | 'service'>('wait');
+  const comparison = useMemo(
+    () => (actual ? validateAgainst(result.log, actual, measure) : null),
+    [actual, result, measure],
+  );
+  const minutes = (ms: number) =>
+    ms < MINUTE ? duration(ms) : number(ms / MINUTE) + ' ' + t('min', 'мин', 'мин');
   const d = comparison?.differences;
   const delta = actual ? Math.abs(actual.cycle - result.log.cycle) : 0;
   const match = actual && comparison ? comparison.matched / actual.cases.length : 0;
@@ -82,6 +91,14 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
     await save({ ...scenario, decision: note.trim() });
     setNote(note.trim());
     setBusy(false);
+  }
+  async function loadExample() {
+    setBusy(true);
+    try {
+      await save({ ...scenario, followUp: bakeryFollowUp() });
+    } finally {
+      setBusy(false);
+    }
   }
   const saved = (scenario.decision ?? '') === note.trim();
   return (
@@ -155,6 +172,35 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
               : t('Import CSV', 'Загрузить CSV', 'CSV жүктеу')}
           </button>
         </div>
+        {project.origin === 'bakery' && !follow && (
+          <div className="trial-suggestion row follow-up">
+            <p>
+              {t(
+                'Try a second synthetic shift with three oven slots and a different random seed.',
+                'Можно проверить на другой учебной смене с тремя печами. Для неё сгенерированы новые длительности операций.',
+                'Үш пеш пен басқа бастапқы мән арқылы жасалған екінші оқу ауысымын қолданып көріңіз.',
+              )}
+            </p>
+            <button className="btn" disabled={!saved || busy} onClick={loadExample}>
+              {t('Use sample shift', 'Взять учебную смену', 'Оқу ауысымын пайдалану')}
+            </button>
+          </div>
+        )}
+        {follow && (
+          <div className="row follow-up">
+            {follow.example && (
+              <span className="tag">
+                {t('Synthetic · 3 ovens', 'Учебная смена · 3 печи', 'Оқу ауысымы · 3 пеш')}
+              </span>
+            )}
+            <button
+              className="text-button"
+              onClick={() => download('follow-up.csv', writeCsv(follow.events))}
+            >
+              {t('Export follow-up CSV', 'Выгрузить второй журнал', 'Екінші журналды шығару')}
+            </button>
+          </div>
+        )}
         {!saved && (
           <small>
             {t(
@@ -166,6 +212,15 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
         )}
         {actual && comparison && (
           <>
+            {actual.start < log.end && actual.end > log.start && (
+              <Alert>
+                {t(
+                  'Source and follow-up periods overlap. Confirm they are independent before using the results.',
+                  'Периоды пересекаются. Проверь независимость журналов перед использованием результата.',
+                  'Кезеңдер қабаттасады. Нәтижені қолданар алдында журналдар тәуелсіздігін тексеріңіз.',
+                )}
+              </Alert>
+            )}
             {(different || actual.points > 0 || actual.overlaps > 0) && (
               <Alert>
                 {t(
@@ -178,12 +233,12 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
             <div className="stats-grid">
               <Metric
                 label={t('Mean cycle · prediction', 'Средний цикл · прогноз', 'Орташа цикл · болжам')}
-                value={duration(result.log.cycle)}
+                value={minutes(result.log.cycle)}
                 hint={number(result.log.cases.length) + ' ' + t('cases', 'процессов', 'процесс')}
               />
               <Metric
                 label={t('Mean cycle · observed', 'Средний цикл · наблюдение', 'Орташа цикл · бақылау')}
-                value={duration(actual.cycle)}
+                value={actual.points ? '—' : minutes(actual.cycle)}
                 hint={number(actual.cases.length) + ' ' + t('cases', 'процессов', 'процесс')}
               />
               <Metric
@@ -198,22 +253,37 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
                 'Доля процессов с известным маршрутом',
                 'Белгілі бағыттағы процестер',
               )}{' '}
-              <strong>{number(100 * match)}%</strong> · {date(actual.start)} — {date(actual.end)}
+              <strong>{number(100 * match)}%</strong> · {date(actual.start)}
+              {date(actual.start) !== date(actual.end) ? ' — ' + date(actual.end) : ''}
             </p>
+            <div className="segmented outcomes">
+              <button aria-pressed={measure === 'wait'} onClick={() => setMeasure('wait')}>
+                {t('Prior gaps', 'Паузы перед операциями', 'Алдыңғы үзілістер')}
+              </button>
+              <button aria-pressed={measure === 'service'} onClick={() => setMeasure('service')}>
+                {t('Service times', 'Время работы', 'Жұмыс уақыты')}
+              </button>
+            </div>
             <div className="preview-table">
               <table>
                 <thead>
                   <tr>
-                    <th>{t('Mean operation time', 'Среднее время работы', 'Орташа жұмыс уақыты')}</th>
+                    <th>
+                      {measure === 'wait'
+                        ? t('Mean gap', 'Средняя пауза', 'Орташа үзіліс')
+                        : t('Mean operation time', 'Среднее время работы', 'Орташа жұмыс уақыты')}
+                    </th>
+                    <th>{t('Original', 'До изменения', 'Өзгеріске дейін')}</th>
                     <th>{t('Predicted', 'Прогноз', 'Болжам')}</th>
                     <th>{t('Observed', 'Наблюдение', 'Бақылау')}</th>
-                    <th>Δ</th>
+                    <th>{t('Observed − predicted', 'Наблюдение − прогноз', 'Бақылау − болжам')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {comparison.differences.map((row) => (
                     <tr key={row.activity}>
                       <td>{label(project, row.activity)}</td>
+                      <td>{duration(log.nodes.get(row.activity)?.[measure] ?? null)}</td>
                       <td>{duration(row.predicted)}</td>
                       <td>{duration(row.observed)}</td>
                       <td>

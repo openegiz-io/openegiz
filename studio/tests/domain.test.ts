@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mapTable, readTable, writeCsv } from '../src/domain/csv';
-import { bakery, generate, lineSchema } from '../src/domain/examples';
+import { bakery, bakeryFollowUp, generate, lineSchema } from '../src/domain/examples';
 import { checkSize, edgeKey, MAX_EVENTS, percentile, type LogEvent } from '../src/domain/log';
 import { discover, firstDifference, selectCases } from '../src/domain/mining';
 import { exampleProject, parseProject, projectJson, sameLog } from '../src/domain/project';
@@ -191,4 +191,27 @@ test('portable projects validate the engine, routes, station identity and holdou
   delete project.scenarios[0].followUp;
   model.stations[0].activity = 'no such station';
   assert.throws(() => parseProject(projectJson(project)), { code: 'invalidProject' });
+});
+
+test('a follow-up shift differs from both source and prediction and retains provenance', () => {
+  const project = exampleProject('bakery', 'Bakery');
+  const log = discover(project.events);
+  const model = inferModel(log);
+  model.stations.find((station) => station.activity === 'Baking')!.capacity = 3;
+  const run = simulate(log, model);
+  const next = bakeryFollowUp();
+  const second = discover(next.events);
+  const check = validateAgainst(run.log, second);
+  assert.ok(second.start > log.end);
+  assert.equal(second.nodes.get('Baking')?.peak, 3);
+  assert.notEqual(check.predicted.cycle, check.observed.cycle);
+  assert.equal(check.matched, 42);
+  const oven = validateAgainst(run.log, second, 'wait').differences.find((row) => row.activity === 'Baking')!;
+  assert.equal(oven.predicted, 0);
+  assert.equal(oven.observed, ((117 + 148 + 6) * 1000) / 42);
+  assert.ok(log.nodes.get('Baking')!.wait! > 20 * 60_000);
+  project.scenarios.push({ id: 'S1', model, name: '3 ovens', createdAt: 1, followUp: next });
+  assert.deepEqual(parseProject(projectJson(project)), project);
+  project.scenarios[0].followUp = { name: 'renamed.csv', events: run.log.events };
+  assert.throws(() => parseProject(projectJson(project)), { code: 'sameLog' });
 });

@@ -71,6 +71,12 @@ function ExperimentForm({ project, log, focus, initial, save, inspect, verify }:
   const [id, setId] = useState(initial?.id ?? '');
   const existing = project.scenarios.find((s) => s.id === id);
   const [model, setModel] = useState<Model>(initial?.model ?? base);
+  const [compareId, setCompareId] = useState('');
+  const comparison = project.scenarios.find((s) => s.id === compareId && s.id !== id);
+  const comparisonTrial = useMemo(
+    () => (comparison ? trial(log, comparison.model) : baseline),
+    [comparison, log, baseline],
+  );
   const [step, choose] = useState(focus ?? log.mostWait?.name ?? base.stations[0].activity);
   const [name, setName] = useState(initial?.name ?? '');
   const [result, setResult] = useState(() => (initial ? trial(log, initial.model) : null));
@@ -87,6 +93,7 @@ function ExperimentForm({ project, log, focus, initial, save, inspect, verify }:
       setName('');
       setId('');
     }
+    if (id) setCompareId('');
     setModel(next);
     setResult(null);
     if (!keepSweep) setSweep([]);
@@ -100,6 +107,7 @@ function ExperimentForm({ project, log, focus, initial, save, inspect, verify }:
   function load(selected: string) {
     const value = project.scenarios.find((s) => s.id === selected);
     setId(selected);
+    setCompareId('');
     setName(value?.name ?? '');
     setSweep([]);
     setModel(value?.model ?? base);
@@ -150,7 +158,7 @@ function ExperimentForm({ project, log, focus, initial, save, inspect, verify }:
   );
   const suggestion =
     changed.length === 1 && station.capacity !== original.capacity ? suggested.slice(0, 110) : fallback;
-  const failure = baseline.error ?? result?.error;
+  const failure = baseline.error ?? result?.error ?? comparisonTrial.error;
   return (
     <section className="experiments">
       <div className="work-toolbar">
@@ -326,9 +334,28 @@ function ExperimentForm({ project, log, focus, initial, save, inspect, verify }:
               </div>
             </section>
           )}
-          {baseline.run && result?.run ? (
+          {comparisonTrial.run && result?.run ? (
             <>
-              <Results log={log} project={project} baseline={baseline.run} run={result.run} />
+              {project.scenarios.some((s) => s.id !== id) && (
+                <label className="compare-select row">
+                  {t('Compare with', 'Сравнить с', 'Салыстыру')}
+                  <select
+                    className="control"
+                    value={comparison?.id ?? ''}
+                    onChange={(e) => setCompareId(e.target.value)}
+                  >
+                    <option value="">{t('Baseline replay', 'Базовый расчёт', 'Бастапқы есеп')}</option>
+                    {project.scenarios
+                      .filter((s) => s.id !== id)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
+              <Results log={log} project={project} baseline={comparisonTrial.run} run={result.run} />
               <div className="sheet actions-panel">
                 {existing ? (
                   <>
@@ -365,7 +392,7 @@ function ExperimentForm({ project, log, focus, initial, save, inspect, verify }:
                 <button
                   className="btn"
                   onClick={() =>
-                    download((name || fallback) + '-simulation.csv', writeCsv(result.run!.log.events))
+                    download((name || suggestion) + '-simulation.csv', writeCsv(result.run!.log.events))
                   }
                 >
                   <Download />
@@ -541,8 +568,8 @@ function Results({
       ))}
       <small>
         {t(
-          'Both calculations include the entry queue. Figures below each KPI are the unmodified model and relative change.',
-          'Оба расчёта включают очередь на входе. Под показателями приведены базовый расчёт и изменение относительно него.',
+          'Both calculations include the entry queue. Figures below each KPI show the selected baseline and relative change.',
+          'Оба расчёта включают очередь на входе. Под показателями — выбранная база сравнения и изменение относительно неё.',
           'Екі есеп те кіріс кезегін қамтиды. Көрсеткіштер астында негізгі есеп пен өзгеріс берілген.',
         )}
       </small>
