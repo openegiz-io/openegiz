@@ -1,7 +1,11 @@
 import type { Translate } from '../ui/language';
 import type { Asset } from '../domain/examples';
 import type { Finding, IssueCode } from './engine';
-import type { Kind, Relation } from './model';
+import type { Clock, Kind, Relation } from './model';
+
+export function timeUnit(t: Translate, unit: Clock['unit']) {
+  return unit === 's' ? t('s', 'с', 'с') : unit === 'h' ? t('h', 'ч', 'сағ') : t('min', 'мин', 'мин');
+}
 
 export function captions(t: Translate) {
   const assets: Record<Asset, string> = {
@@ -21,6 +25,7 @@ export function captions(t: Translate) {
     station: t('Operation', 'Операция', 'Операция'),
     input: t('Parameter', 'Параметр', 'Параметр'),
     formula: t('Formula', 'Формула', 'Формула'),
+    state: t('State', 'Состояние', 'Күй'),
     group: t('Assembly', 'Узел', 'Торап'),
     source: t('Inlet', 'Вход', 'Кіріс'),
     sink: t('Outlet', 'Выход', 'Шығыс'),
@@ -58,9 +63,29 @@ export function message(t: Translate, f: Finding): string {
     ),
     duplicateLink: t('These ports are already linked.', 'Эти порты уже соединены.', 'Бұл порттар қосылған.'),
     cycle: t(
-      'Signals and assemblies must be acyclic.',
-      'В сигналах и составе нельзя замыкать цикл.',
-      'Сигнал мен құрамда цикл болмауы керек.',
+      'Signal feedback needs a state. Assemblies must have no cycles.',
+      'Для обратной связи нужен блок состояния. Циклы в составе запрещены.',
+      'Кері байланыс үшін күй қажет. Құрамда цикл болмауы керек.',
+    ),
+    solverLimit: t(
+      'Calculation limit reached. Shorten the run or check the step and equations.',
+      'Исчерпан лимит расчёта. Сократи время моделирования или проверь шаг и уравнения.',
+      'Есептеу шегіне жетті. Уақытты қысқартыңыз немесе қадам мен теңдеулерді тексеріңіз.',
+    ),
+    solverStep: t(
+      'Step is too small. Check the time scale, inputs and tolerances.',
+      'Шаг слишком мал. Проверь масштаб времени, входные данные и допуски.',
+      'Қадам тым аз. Уақытты, мәндерді және дәлдікті тексеріңіз.',
+    ),
+    horizon: t(
+      'Extend the duration to include the last case release.',
+      'Увеличь длительность моделирования до поступления последней партии.',
+      'Соңғы партия келгенге дейін үлгілеу уақытын ұзартыңыз.',
+    ),
+    timeRange: t(
+      'Run ends after the last supported UTC date.',
+      'Конец расчёта за пределами допустимых дат UTC.',
+      'Аяқталу уақыты UTC шегінен асады.',
     ),
     symbol: t(
       'Use a unique Latin variable (up to 32 characters).',
@@ -121,7 +146,12 @@ export function message(t: Translate, f: Finding): string {
       '60 операция, 240 өту немесе 25 000 оқиға шегінен асты.',
     ),
   };
-  return [errors[f.code], f.detail, f.caseNumber ? t('Case', 'Партия', 'Партия') + ' ' + f.caseNumber : null]
+  return [
+    errors[f.code],
+    f.detail,
+    f.time === undefined ? null : 't = ' + Number(f.time.toPrecision(7)),
+    f.caseNumber ? t('Case', 'Партия', 'Партия') + ' ' + f.caseNumber : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 }

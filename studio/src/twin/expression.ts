@@ -21,6 +21,13 @@ const functions = new Map<string, [number, (...args: number[]) => number]>([
   ['sqrt', [1, Math.sqrt]],
   ['clamp', [3, (x, lo, hi) => Math.min(hi, Math.max(lo, x))]],
 ]);
+const physicalFunctions = new Map<string, [number, (...args: number[]) => number]>([
+  ['sin', [1, Math.sin]],
+  ['cos', [1, Math.cos]],
+  ['tan', [1, Math.tan]],
+  ['exp', [1, Math.exp]],
+  ['log', [1, Math.log]],
+]);
 const ops = new Map<string, [number, (l: number, r: number) => number]>([
   ['==', [1, (a, b) => Number(a === b)]],
   ['!=', [1, (a, b) => Number(a !== b)]],
@@ -36,6 +43,7 @@ const ops = new Map<string, [number, (l: number, r: number) => number]>([
   ['^', [6, (a, b) => a ** b]],
 ]);
 export const reserved = new Set(['base', 'n', 'visit', 'step', 't', 'prev', 'if', ...functions.keys()]);
+export const continuousReserved = new Set([...reserved, ...physicalFunctions.keys()]);
 export const identifier = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
 export interface Equation {
   variables: ReadonlySet<string>;
@@ -45,7 +53,7 @@ function finite(n: number) {
   if (!Number.isFinite(n)) throw new EquationError('nonFinite');
   return n;
 }
-export function compile(text: string): Equation {
+export function compile(text: string, continuous = false): Equation {
   if (text.length > 256) throw new EquationError('tooComplex');
   const variables = new Set<string>();
   const tokens =
@@ -83,7 +91,7 @@ export function compile(text: string): Equation {
       }
       take(')');
       if (token === 'if' && args.length === 3) return (env) => (args[0](env) ? args[1](env) : args[2](env));
-      const spec = functions.get(token);
+      const spec = functions.get(token) ?? (continuous ? physicalFunctions.get(token) : undefined);
       if (!spec || spec[0] !== args.length) throw new EquationError('syntax', token);
       return (env) => finite(spec[1](...args.map((a) => a(env))));
     }

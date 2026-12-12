@@ -27,6 +27,7 @@ import {
   exampleProject,
   parseProject,
   projectJson,
+  projectFormat,
   sameLog,
   type Project,
   type Scenario,
@@ -120,7 +121,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
       const next: Project = {
         ...current,
         ...patch,
-        format: patch.drawing || patch.versions ? 'openegiz.studio/2' : current.format,
+        format: projectFormat({ ...current, ...patch }),
         updatedAt: Math.max(Date.now(), current.updatedAt + 1),
       };
       await persist(next, current.updatedAt);

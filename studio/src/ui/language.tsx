@@ -62,6 +62,11 @@ const errors: Record<Issue, Label> = {
     'Выбери совместимый файл проекта Studio.',
     'Үйлесімді Studio жоба файлын таңдаңыз.',
   ],
+  differentClock: [
+    'The component and drawing use different time units. Check the equations before combining them.',
+    'У компонента и схемы разные единицы времени. Согласуй их и проверь уравнения перед вставкой.',
+    'Компонент пен сызбаның уақыт бірліктері әртүрлі. Біріктірмес бұрын теңдеулерді тексеріңіз.',
+  ],
   invalidModel: [
     'Check the parameters and use unique activity names.',
     'Проверь параметры и уникальность названий операций.',

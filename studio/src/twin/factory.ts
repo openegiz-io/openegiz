@@ -8,6 +8,7 @@ import { percentile, StudioError } from '../domain/log';
 import type { Project } from '../domain/project';
 import {
   blank,
+  continuous,
   addLink,
   editBlock,
   newBlock,
@@ -172,14 +173,16 @@ function append(doc: Blueprint, part: Blueprint, offset: { x: number; y: number 
   if (!blocks.length) return { doc, selected: [] as string[] };
   if (doc.blocks.length + blocks.length > MAX_BLOCKS || doc.links.length + links.length > MAX_LINKS)
     throw new StudioError('limit');
-  let next = { ...doc, blocks: [...doc.blocks], links: [...doc.links] };
+  if (part.clock && doc.clock && part.clock.unit !== doc.clock.unit) throw new StudioError('differentClock');
+  const target = part.clock && !doc.clock ? continuous(doc, part.clock) : doc;
+  let next = { ...target, blocks: [...doc.blocks], links: [...doc.links] };
   const copies = new Map<string, string>();
   const aliases = new Map<string, string>();
   const cloned: Block[] = [];
   for (const b of blocks) {
     const init = newBlock(next, b.kind, b.name, b.x + offset.x, b.y + offset.y, b.asset);
     const copy = { ...b, id: init.id, name: init.name, x: init.x, y: init.y };
-    if (b.kind === 'input' || b.kind === 'formula') {
+    if (isScalar(b)) {
       if (next.blocks.some((other) => isScalar(other) && other.symbol === b.symbol))
         copy.symbol = init.symbol;
       aliases.set(b.id, copy.symbol);
@@ -190,6 +193,8 @@ function append(doc: Blueprint, part: Blueprint, offset: { x: number; y: number 
   }
   function renamed(expr: string, owner: string) {
     const changes = new Map<string, string>();
+    const state = blocks.find((b) => b.id === owner && b.kind === 'state');
+    if (state) changes.set(state.symbol, aliases.get(state.id)!);
     for (const e of links.filter((e) => e.to === owner && e.kind === 'signal')) {
       changes.set(blocks.find((b) => b.id === e.from)!.symbol, aliases.get(e.from)!);
     }

@@ -9,7 +9,7 @@ export type Factor = {
   min: number;
   max: number;
 };
-export type Measure = 'cycle' | 'wait' | 'span' | `formula:${string}`;
+export type Measure = 'cycle' | 'wait' | 'span' | `${'formula' | 'min' | 'max'}:${string}`;
 export type Sample = { input: number; result: number | null; issue?: Finding };
 export function factors(doc: Blueprint): Factor[] {
   const result: Factor[] = [];
@@ -19,7 +19,7 @@ export function factors(doc: Blueprint): Factor[] {
         { block: b.id, key: 'capacity', nominal: b.capacity, min: 1, max: 256 },
         { block: b.id, key: 'minutes', nominal: b.minutes, min: 0, max: 1440 },
       );
-    if (b.kind === 'input')
+    if (b.kind === 'input' || b.kind === 'state')
       result.push({ block: b.id, key: 'value', nominal: b.value, min: -1e12, max: 1e12 });
   }
   if (doc.blocks.some((b) => b.kind === 'station'))
@@ -64,9 +64,16 @@ export function inputs(f: Factor, low: number, high: number, steps: number) {
 export function sample(doc: Blueprint, f: Factor, input: number, measure: Measure): Sample {
   const trial = execute(vary(doc, f, input));
   if (trial.issues.length) return { input, result: null, issue: trial.issues[0] };
-  const result =
-    measure === 'cycle' || measure === 'wait' || measure === 'span'
-      ? trial.run?.[measure]
-      : trial.series.get(measure.slice('formula:'.length))?.at(-1);
+  if (measure === 'cycle' || measure === 'wait' || measure === 'span')
+    return { input, result: trial.run?.[measure] ?? null };
+  const [mode, id] = measure.split(':');
+  const series = trial.series.get(id);
+  const result = !series
+    ? null
+    : mode === 'max'
+      ? Math.max(...series)
+      : mode === 'min'
+        ? Math.min(...series)
+        : series.at(-1);
   return { input, result: result ?? null };
 }

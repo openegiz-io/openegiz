@@ -28,6 +28,7 @@ import {
   Focus,
   FunctionSquare,
   Gauge,
+  Sigma,
   Grid3X3,
   Hand,
   Layers3,
@@ -61,6 +62,7 @@ export const accents: Record<Relation, string> = { flow: '#068b83', signal: '#70
 export const symbols = {
   input: Gauge,
   formula: FunctionSquare,
+  state: Sigma,
   group: Component,
   source: LogIn,
   sink: ArrowRightToLine,
@@ -239,7 +241,8 @@ function ComponentNode({ data, selected }: NodeProps<Item>) {
             !data.used.has('flow-out-down') &&
             !data.used.has('flow-in-right'))) &&
         port('flow', true)}
-      {(b.kind === 'station' || b.kind === 'formula' || b.kind === 'source') && port('signal', false)}
+      {(b.kind === 'station' || b.kind === 'formula' || b.kind === 'state' || b.kind === 'source') &&
+        port('signal', false)}
       {scalar && port('signal', true)}
       {b.kind === 'group' && port('part', true)}
       {port('part', false)}

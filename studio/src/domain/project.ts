@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { execute } from '../twin/engine';
+import { intervals, thresholdSchema } from '../twin/intervals';
 import { blank, blueprintSchema } from '../twin/model';
 import {
   checkSize,
@@ -33,13 +34,21 @@ const scenarioSchema = z.object({
 });
 export type Scenario = z.infer<typeof scenarioSchema>;
 const projectSchema = z.object({
-  format: z.enum(['openegiz.studio/1', 'openegiz.studio/2']),
+  format: z.enum(['openegiz.studio/1', 'openegiz.studio/2', 'openegiz.studio/3']),
   engine: z.literal(ENGINE),
   id: labelSchema,
   name: labelSchema,
   origin: z.enum(['bakery', 'mine', 'csv', 'builder', 'telemetry', 'twin', 'design']),
   // The graph behind a generated log stays fixed while its next draft evolves.
-  executed: z.object({ engine: z.literal('graph-1'), model: blueprintSchema }).optional(),
+  executed: z
+    .object({
+      engine: z.enum(['graph-1', 'continuous-1']),
+      model: blueprintSchema,
+      threshold: thresholdSchema.optional(),
+    })
+    .strict()
+    .refine((e) => (e.engine === 'continuous-1') === !!e.model.clock && (!e.threshold || !!e.model.clock))
+    .optional(),
   drawing: blueprintSchema.optional(),
   parts: z
     .array(blueprintSchema)
@@ -67,6 +76,20 @@ const projectSchema = z.object({
 });
 export type Project = z.infer<typeof projectSchema>;
 export type Workspace = Pick<Project, 'id' | 'name' | 'origin' | 'updatedAt'>;
+export function projectFormat(
+  meta: Pick<Project, 'drawing' | 'executed' | 'versions' | 'parts'>,
+): Project['format'] {
+  if (
+    meta.drawing?.clock ||
+    meta.executed?.model.clock ||
+    meta.versions?.some((v) => v.model.clock) ||
+    meta.parts?.some((p) => p.clock)
+  )
+    return 'openegiz.studio/3';
+  return meta.drawing || meta.executed || meta.versions || meta.parts
+    ? 'openegiz.studio/2'
+    : 'openegiz.studio/1';
+}
 export function newProject(
   name: string,
   origin: Project['origin'],
@@ -79,7 +102,7 @@ export function newProject(
   if ((origin === 'twin') !== !!meta.executed) throw new StudioError('invalidProject');
   if (!labelSchema.safeParse(name).success) throw new StudioError('invalidProject');
   return {
-    format: meta.drawing || meta.executed ? 'openegiz.studio/2' : 'openegiz.studio/1',
+    format: projectFormat(meta),
     engine: ENGINE,
     id: crypto.randomUUID(),
     name: name.trim(),
@@ -133,9 +156,10 @@ export function parseProject(input: string): Project {
   if (input.length > MAX_FILE) throw new StudioError('size');
   try {
     const project = projectSchema.parse(JSON.parse(input));
+    const required = projectFormat(project);
     if (
-      project.format === 'openegiz.studio/1' &&
-      (project.drawing || project.versions || project.executed || project.parts)
+      (project.format === 'openegiz.studio/1' && required !== project.format) ||
+      (required === 'openegiz.studio/3' && project.format !== required)
     )
       throw new StudioError('invalidProject');
     if ((project.origin === 'twin') !== !!project.executed) throw new StudioError('invalidProject');
@@ -154,7 +178,9 @@ export function parseProject(input: string): Project {
     // A result file carries its executed graph separately from any newer
     // draft. Verify reproducibility, including event order and resource slots.
     if (project.executed) {
-      const expected = execute(project.executed.model).run?.log.events;
+      const { model, threshold } = project.executed;
+      const result = execute(model);
+      const expected = threshold ? intervals(model, result, threshold) : result.run?.log.events;
       if (
         !expected ||
         expected.length !== project.events.length ||

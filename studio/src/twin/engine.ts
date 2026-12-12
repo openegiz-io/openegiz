@@ -1,9 +1,19 @@
-import { compile, EquationError, identifier, reserved, type Equation, type Problem } from './expression';
+import {
+  compile,
+  EquationError,
+  identifier,
+  reserved,
+  continuousReserved,
+  type Equation,
+  type Problem,
+} from './expression';
+import { integrate, inputAt, SolverError, type Statistics } from './ode';
 import {
   blueprintSchema,
   isScalar,
   linkIssue,
   reachable,
+  timeScale,
   type Block,
   type Blueprint,
   type Link,
@@ -31,10 +41,15 @@ export type IssueCode =
   | 'blocked'
   | 'emptyPath'
   | 'loop'
+  | 'solverLimit'
+  | 'solverStep'
+  | 'horizon'
+  | 'timeRange'
   | 'size';
-export type Finding = { code: IssueCode; id?: string; detail?: string; caseNumber?: number };
+export type Finding = { code: IssueCode; id?: string; detail?: string; caseNumber?: number; time?: number };
 type Env = Map<string, number>;
 type Compiled = {
+  continuous: boolean;
   step: number;
   calc: Map<string, Equation>;
   inputs: Map<string, Block[]>;
@@ -43,15 +58,24 @@ type Compiled = {
   entry?: Block;
   byId: Map<string, Block>;
 };
-export type Review = { issues: Finding[]; values: Map<string, number>; plan: Compiled | null };
+export type Review = {
+  issues: Finding[];
+  values: Map<string, number>;
+  rates: Map<string, number>;
+  plan: Compiled | null;
+};
 
 function formulaError(error: unknown, id: string): Finding {
   if (error instanceof EquationError) return { code: error.problem, id, detail: error.token };
   throw error;
 }
 function context(plan: Compiled, b: Block, values: Map<string, number>, n: number, visit: number) {
-  const env: Env = new Map([['n', n]]);
-  if (b.kind === 'formula') {
+  const env: Env = new Map();
+  if (plan.continuous && isScalar(b)) {
+    env.set('t', 0);
+    if (b.kind === 'state') env.set(b.symbol, b.value);
+  } else env.set('n', n);
+  if (b.kind === 'formula' && !plan.continuous) {
     env.set('step', plan.step);
     env.set('t', (n - 1) * plan.step);
     env.set('prev', b.value);
@@ -109,8 +133,10 @@ function weights(plan: Compiled, b: Block, env: Env) {
 
 export function checkBlueprint(doc: Blueprint): Review {
   const issues: Finding[] = [],
+    rates = new Map<string, number>(),
     values = new Map<string, number>();
-  if (!blueprintSchema.safeParse(doc).success) return { issues: [{ code: 'structure' }], values, plan: null };
+  if (!blueprintSchema.safeParse(doc).success)
+    return { issues: [{ code: 'structure' }], values, rates, plan: null };
   const byId = new Map(doc.blocks.map((b) => [b.id, b]));
   const calc = new Map<string, Equation>(),
     inputs = new Map<string, Block[]>(),
@@ -120,6 +146,12 @@ export function checkBlueprint(doc: Blueprint): Review {
   const flow = doc.links.filter((e) => e.kind === 'flow');
   const activities = new Set<string>();
   const symbols = new Set<string>();
+  if (doc.clock) {
+    const end = doc.clock.duration * timeScale[doc.clock.unit];
+    if (stations.length && (doc.count - 1) * doc.cadence * MINUTE > end * (1 + 8 * Number.EPSILON))
+      issues.push({ code: 'horizon' });
+    if (doc.start + Math.round(end) > 7258118400000) issues.push({ code: 'timeRange' });
+  }
   if (stations.length > MAX_ACTIVITIES || flow.length > MAX_EDGES) issues.push({ code: 'size' });
   for (const b of doc.blocks) {
     if (!labelSchema.safeParse(b.name).success || b.name.trim() !== b.name)
@@ -129,7 +161,11 @@ export function checkBlueprint(doc: Blueprint): Review {
       activities.add(b.name);
     }
     if (isScalar(b)) {
-      if (!identifier.test(b.symbol) || reserved.has(b.symbol) || symbols.has(b.symbol))
+      if (
+        !identifier.test(b.symbol) ||
+        (doc.clock ? continuousReserved : reserved).has(b.symbol) ||
+        symbols.has(b.symbol)
+      )
         issues.push({ code: 'symbol', id: b.id, detail: b.symbol });
       symbols.add(b.symbol);
     }
@@ -155,7 +191,7 @@ export function checkBlueprint(doc: Blueprint): Review {
   function schedule(b: Block) {
     if (seen.has(b.id)) return;
     seen.add(b.id);
-    for (const before of inputs.get(b.id) ?? []) schedule(before);
+    if (b.kind !== 'state') for (const before of inputs.get(b.id) ?? []) schedule(before);
     order.push(b);
   }
   doc.blocks.filter(isScalar).forEach(schedule);
@@ -182,10 +218,19 @@ export function checkBlueprint(doc: Blueprint): Review {
           issues.push({ code: 'emptyPath', id: e.id });
     }
   }
-  const plan: Compiled = { step: doc.cadence, calc, inputs, order, out, entry, byId };
+  const plan: Compiled = {
+    continuous: !!doc.clock,
+    step: doc.cadence,
+    calc,
+    inputs,
+    order,
+    out,
+    entry,
+    byId,
+  };
   function equation(id: string, source: string, owner: Block) {
     try {
-      const fn = compile(source);
+      const fn = compile(source, plan.continuous);
       const available = context(plan, owner, new Map(order.map((b) => [b.id, 0])), 1, 1);
       for (const key of fn.variables)
         if (!available.has(key)) issues.push({ code: 'undefined', detail: key, id });
@@ -195,15 +240,15 @@ export function checkBlueprint(doc: Blueprint): Review {
     }
   }
   for (const b of [...order, ...stations, ...sources]) {
-    if (b.kind === 'formula' || b.kind === 'station') equation(b.id, b.expr, b);
+    if (b.kind === 'formula' || b.kind === 'state' || b.kind === 'station') equation(b.id, b.expr, b);
     for (const edge of out.get(b.id) ?? []) equation(edge.id, edge.weight, b);
   }
   // Local previews remain available while a different part of the canvas is incomplete.
   for (const b of [...order, ...stations, ...sources]) {
     try {
       const env = context(plan, b, values, 1, 1);
-      if (b.kind === 'input') values.set(b.id, b.value);
-      if (calc.has(b.id))
+      if (b.kind === 'input' || b.kind === 'state') values.set(b.id, b.value);
+      if (calc.has(b.id) && b.kind !== 'state')
         values.set(b.id, b.kind === 'station' ? service(plan, b, env) : read(plan, b.id, env));
       const links = out.get(b.id) ?? [];
       if (links.length && links.every((e) => calc.has(e.id))) {
@@ -215,10 +260,85 @@ export function checkBlueprint(doc: Blueprint): Review {
       if (!issues.some((x) => x.id === err.finding.id)) issues.push(err.finding);
     }
   }
-  return { issues, values, plan: issues.length ? null : plan };
+  // All values at t=0 are available before evaluating any derivative.
+  for (const b of order)
+    if (b.kind === 'state' && calc.has(b.id)) {
+      try {
+        rates.set(b.id, read(plan, b.id, context(plan, b, values, 1, 1)));
+      } catch (err) {
+        if (!(err instanceof Invalid)) throw err;
+        if (!issues.some((x) => x.id === b.id)) issues.push(err.finding);
+      }
+    }
+  return { issues, values, rates, plan: issues.length ? null : plan };
+}
+
+export type Trajectory = { times: number[]; knots: number[]; stats: Statistics };
+function solve(doc: Blueprint, plan: Compiled, series: Map<string, number[]>) {
+  const clock = doc.clock!;
+  const inputs = plan.order.filter((b) => b.kind === 'input');
+  const states = plan.order.filter((b) => b.kind === 'state');
+  const formulas = plan.order.filter((b) => b.kind === 'formula');
+  const env: Env = new Map();
+  // The compiler already verified the connected inputs of every equation.
+  // A shared frame avoids allocating a scope per scalar at every RK stage.
+  function frame(t: number, state: number[], left = false) {
+    env.set('t', t);
+    for (const b of inputs) env.set(b.symbol, inputAt(b.value, b.profile, t, left));
+    states.forEach((b, i) => env.set(b.symbol, state[i]));
+    for (const b of formulas) env.set(b.symbol, read(plan, b.id, env));
+  }
+  const sorted = (values: number[]) => Array.from(new Set(values)).sort((a, b) => a - b);
+  const knots = sorted(
+    inputs.flatMap((b) => b.profile?.points.map((p) => p.time) ?? []).filter((t) => t <= clock.duration),
+  );
+  const grid = Array.from({ length: clock.samples }, (_, i) =>
+    i === clock.samples - 1 ? clock.duration : (clock.duration * i) / (clock.samples - 1),
+  );
+  const times = sorted([...grid, ...knots]);
+  const releases = new Map<number, Env>();
+  const releaseTimes = plan.entry
+    ? Array.from({ length: doc.count }, (_, i) =>
+        Math.min(clock.duration, (i * doc.cadence * MINUTE) / timeScale[clock.unit]),
+      )
+    : [];
+  const requested = new Set(releaseTimes);
+  const output = new Set(times);
+  let at = 0;
+  try {
+    const stats = integrate({
+      clock,
+      initial: states.map((b) => b.value),
+      samples: sorted([...times, ...releaseTimes]),
+      breaks: knots,
+      cost: plan.order.length,
+      rate(t, state, left) {
+        at = t;
+        frame(t, state, left);
+        return states.map((b) => read(plan, b.id, env));
+      },
+      observe(t, state) {
+        at = t;
+        frame(t, state);
+        if (output.has(t)) for (const b of plan.order) series.get(b.id)!.push(env.get(b.symbol)!);
+        if (requested.has(t)) releases.set(t, new Map(plan.order.map((b) => [b.id, env.get(b.symbol)!])));
+      },
+    });
+    return { trajectory: { times, knots, stats }, cases: releaseTimes.map((t) => releases.get(t)!) };
+  } catch (e) {
+    if (e instanceof Invalid) throw new Invalid({ ...e.finding, time: at });
+    if (e instanceof SolverError)
+      throw new Invalid({
+        code: e.code,
+        time: e.time,
+        id: e.index === undefined ? undefined : states[e.index]?.id,
+      });
+    throw e;
+  }
 }
 
 export type Evaluation = {
+  trajectory?: Trajectory;
   series: Map<string, number[]>;
   run: Run | null;
   counts: Map<string, number>;
@@ -247,8 +367,10 @@ export function execute(doc: Blueprint): Evaluation {
     counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   try {
-    for (current = 1; current <= doc.count; current++) {
-      const vars = signals(plan, current, series);
+    const physical = doc.clock ? solve(doc, plan, series) : undefined;
+    const trajectory = physical?.trajectory;
+    for (current = 1; current <= (physical && !plan.entry ? 0 : doc.count); current++) {
+      const vars = physical ? physical.cases[current - 1] : signals(plan, current, series);
       if (!plan.entry) continue;
       const visits = new Map<string, number>();
       const caseId = 'T-' + String(current).padStart(3, '0');
@@ -277,21 +399,21 @@ export function execute(doc: Blueprint): Evaluation {
         node = plan.byId.get(next.to)!;
       }
     }
-    if (!events.length) return { run: null, values, counts, issues: [], series };
+    if (!events.length) return { run: null, values, counts, issues: [], series, trajectory };
     const stations = doc.blocks
       .filter((b) => b.kind === 'station')
       .map((b) => ({ activity: b.name, capacity: b.capacity, servicePercent: 100 }));
     const run = dispatch(events, { stations, arrivalPercent: 100 }, 0);
     run.horizon = run.span;
     run.completedWithin = doc.count;
-    return { run, counts, issues: [], values, series };
+    return { run, counts, issues: [], values, series, trajectory };
   } catch (e) {
     if (e instanceof Invalid)
       return {
         run: null,
         series: new Map(),
         counts: new Map(),
-        issues: [{ ...e.finding, caseNumber: current }],
+        issues: [{ ...e.finding, caseNumber: e.finding.time === undefined ? current : undefined }],
         values,
       };
     throw e;

@@ -34,6 +34,7 @@ export type Issue =
   | 'headers'
   | 'invalidProject'
   | 'invalidModel'
+  | 'differentClock'
   | 'overlap'
   | 'missingDuration'
   | 'limit'
