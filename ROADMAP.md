@@ -9,3 +9,9 @@
 ## After v2.0.0
 
 Maintain dependency pins and release checks, address operator feedback from self-hosted deployments, and improve the Reference Examples where they expose gaps in the Telemetry and Twin workflows. Follow [open issues](https://github.com/openegiz-io/openegiz/issues) for scope and status.
+
+## Studio
+
+The [first local workspace](studio/README.md) links process mining, trace replay, line modelling, what-if experiments and follow-up validation. Its reference workflow is a shift at a bakery. The Example Mine also exercises reconstruction of process cases from Twin state history.
+
+The next question for a pilot is how well the reconstructed cases and predicted cycle times agree with independently labelled shifts. Keep the source, model assumptions, intervention and subsequent measurements distinguishable when evaluating that evidence.

@@ -4,6 +4,7 @@ Start with the [quick start](../README.md#quick-start-docker-compose). Use the g
 
 | Guide | What it covers |
 |---|---|
+| [OpenEgiz Studio](../studio/README.md) | Explore event logs, reconstruct cases from Telemetry, simulate a change and validate a later period |
 | [Architecture](architecture.md) | How Telemetry, Twin state, history, Grafana, and 3D Scenes fit together |
 | [Docker Compose](docker-compose.md) | Dev and Production Profiles, release images, HTTPS, and MQTTS |
 | [Kubernetes with Helm](kubernetes.md) | OCI installation, TLS Ingress, and upgrades |
@@ -25,6 +26,7 @@ The [decision records](adr/) explain the architectural choices behind v2.0.0.
 | [0002-extended-api-and-plugin-packaging.md](adr/0002-extended-api-and-plugin-packaging.md) | First-party Extended API and Grafana Plugin Bundle multi-arch packaging |
 | [0003-self-contained-helm-chart.md](adr/0003-self-contained-helm-chart.md) | Self-contained Helm v3 chart with Compose parity |
 | [0004-two-profile-security-and-offline-independence.md](adr/0004-two-profile-security-and-offline-independence.md) | Dev / Production Deployment Profiles and Offline Bundle independence |
+| [0011-studio-workspace.md](adr/0011-studio-workspace.md) | Studio project boundaries, reproducible experiments and local storage |
 
 ## Engineering notes
 

@@ -1,6 +1,6 @@
 # Architecture
 
-OpenEgiz keeps the latest state of a Twin separate from the history of its Telemetry.
+OpenEgiz keeps the latest state of a Twin separate from the history of its Telemetry. [Studio](../studio/README.md) can reconstruct process cases from an exported history or import a separate event log. Its simulations and decision notes live in local projects. The deployed services below receive no writes from Studio.
 
 ```mermaid
 flowchart LR

@@ -51,3 +51,5 @@ Connect to `localhost:1883` without authentication in the Dev Profile. For the P
   Allow for Telegraf's 10-second flush interval.
 
 See the [Example Mine](../examples/mine/) for multiple Twins and a provisioned dashboard, or run `make smoke` to check the complete pipeline.
+
+To reconstruct repeated equipment cycles, export `time`, `thing_id`, `feature` and `value_str` from rows with `feature = 'state'`. Follow the [Studio Telemetry guide](../studio/README.md#turn-openegiz-telemetry-into-cases) to choose a start state, review missing periods and inspect the resulting activities.

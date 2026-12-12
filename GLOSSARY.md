@@ -38,6 +38,16 @@ _Avoid_: Unity build, 3D model, asset pack
 A self-contained, runnable industrial scenario (Twin definitions, simulator, and dashboard) shipped with the platform to demonstrate and verify end-to-end behavior.
 _Avoid_: Demo, lab, course scenario, contest scenario
 
+### Process analysis in Studio
+
+**Case** — One occurrence of a process, such as a batch or haul cycle. Its case ID groups activities across resources.
+
+**Process Event** — A recorded activity within a case, with a start, optional end and optional resource. An event may be derived from several Telemetry Records.
+
+**Variant** — The ordered activity sequence shared by a group of cases. A project can select a variant as its reference route.
+
+**Scenario** — A set of scheduling parameters applied to a fixed project log with a specific engine version. A saved scenario can carry a decision and a separate follow-up log.
+
 ### Platform Operations
 
 **Deployment Profile**:
