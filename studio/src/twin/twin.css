@@ -1319,3 +1319,75 @@
     padding-inline: 3px;
   }
 }
+.tb-canvas.portrait .tb-node {
+  grid-template-rows: 28px minmax(0, 1fr) 44px;
+  border-radius: 20px;
+}
+.portrait .tb-node .tb-node-heading {
+  font-size: 15px;
+  padding-top: 10px;
+}
+.portrait .tb-node .tb-node-heading .tb-block-tag {
+  font-size: 14px;
+}
+.portrait .tb-node-main {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 9px;
+}
+.portrait .tb-node-main > svg {
+  width: 96px;
+  height: 83px;
+}
+.portrait .tb-node-main .tb-symbol {
+  width: 62px;
+  height: 62px;
+  margin: 6px;
+}
+.portrait .tb-node-main .tb-symbol svg {
+  width: 38px;
+  height: 38px;
+}
+.portrait .tb-node-main div {
+  text-align: center;
+}
+.portrait .tb-node-main b {
+  font-size: 23px;
+  line-height: 1.12;
+}
+.portrait .tb-node-main div span,
+.portrait .tb-node-main div code {
+  display: none;
+}
+.portrait .tb-node-line {
+  justify-content: center;
+  font-size: 21px;
+}
+.portrait .tb-node-line svg {
+  width: 19px;
+  height: 19px;
+}
+.portrait .tb-port {
+  width: 19px;
+  height: 19px;
+  border-width: 4px;
+}
+.portrait .tb-wire-label {
+  font-size: 19px;
+}
+.portrait .tb-node.active .tb-node-line {
+  font-size: 16px;
+}
+.portrait .tb-node.active .tb-node-line svg {
+  display: none;
+}
+.tb-new {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.tb-new input {
+  flex: 1;
+  min-width: min(200px, 100%);
+}

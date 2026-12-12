@@ -34,7 +34,10 @@ try {
     page.waitForFunction((count) => document.querySelectorAll('.react-flow__edge').length === count, n);
   const persisted = () => page.locator('.tb-info').getByText('Local draft').waitFor();
   const drawing = async () => {
-    const [result] = await Promise.all([page.waitForEvent('download'), click('Download drawing')]);
+    const [result] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: /^(Download drawing|Скачать схему|Сызбаны жүктеу)$/ }).click(),
+    ]);
     return JSON.parse(await fs.readFile(await result.path(), 'utf8'));
   };
   function center(box) {
@@ -202,6 +205,7 @@ try {
   await click('Close');
   assert.ok(!JSON.stringify(await drawing()).includes('unused-example-string'));
   console.log('ok  offline Twin file, object tree and credential boundary');
+  const savedGraph = await drawing();
   for (const [width, height, language] of [
     [1280, 720, 'en'],
     [1024, 768, 'kk'],
@@ -211,6 +215,7 @@ try {
     await page.setViewportSize({ width, height });
     await open(origin + '/?view=twin&lang=' + language);
     await fits();
+    assert.deepEqual(await drawing(), savedGraph);
     await block('n1').click();
     await page.locator('.tb-inspector').waitFor();
     await fits();
@@ -223,9 +228,48 @@ try {
     await page.keyboard.press('Escape');
   }
   console.log('ok  three locales, phone, tablet and laptop layouts');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open();
+  await click('Projects');
+  await click('New Twin project');
+  await fill('Twin project name', 'Test pump');
+  await click('Create');
+  await seen('Empty canvas');
+  await seen('Test pump');
+  await click('Events');
+  await seen('No events yet');
+  await click('Twin Builder');
+  await click('Add · Machine');
+  await fill('Name', 'Press');
+  await persisted();
+  await page.goto(origin);
+  await seen('Twin Builder');
+  await seen('Press');
+  await click('Export');
+  const [zip] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: /Project · JSON/ }).click(),
+  ]);
+  const project = JSON.parse(await fs.readFile(await zip.path(), 'utf8'));
+  assert.equal(project.format, 'openegiz.studio/2');
+  assert.deepEqual(project.events, []);
+  assert.equal(project.drawing.blocks[0].name, 'Press');
+  await click('Import');
+  await field('Choose file').setInputFiles({
+    name: 'parts.twin.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(created)),
+  });
+  await click('Open project');
+  await wireCount(2);
+  await click('Run');
+  await seen('Process Mining');
+  await click('Process Mining');
+  await seen('24');
+  console.log('ok  new Twin project without logs, drawing import and generated events');
   await context.setOffline(true);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(pathToFileURL('dist/OpenEgiz-Studio.html').href + '?view=twin&lang=en');
+  await open(pathToFileURL('dist/OpenEgiz-Twin-Builder.html').href + '?lang=en');
   await click('Run');
   await seen('Process Mining');
   await fits();

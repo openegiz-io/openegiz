@@ -57,7 +57,7 @@ import './twin.css';
 
 type Props = {
   project: Project;
-  log: Discovery;
+  log: Discovery | null;
   update: (patch: Partial<Project>) => Promise<void>;
   create: (project: Project) => Promise<void>;
 };
@@ -79,6 +79,8 @@ function Editor({ project, log, update, create }: Props) {
   const [showIssues, setIssues] = useState(false);
   const [library, showLibrary] = useState(() => window.innerWidth > 1110);
   const [inspector, showInspector] = useState(() => window.innerWidth > 950);
+  // A taller projection on phones changes only the view, never the stored drawing.
+  const [stretch, setStretch] = useState(() => (window.innerWidth <= 610 ? 1.8 : 1));
   const [requestFit, request] = useState(0);
   const [evaluation, evaluate] = useState<Evaluation | null>(null);
   const [pending, working] = useState(false);
@@ -87,6 +89,7 @@ function Editor({ project, log, update, create }: Props) {
   const close = () => open(null);
   const fit = () => request((n) => n + 1);
   function mined() {
+    if (!log) return blank(project.name);
     const model = fromLog(
       log,
       project,
@@ -119,11 +122,14 @@ function Editor({ project, log, update, create }: Props) {
   });
   const report = useMemo(() => checkBlueprint(doc), [doc]);
   const issues = evaluation?.issues ?? report.issues;
-  const playback = useActivity(evaluation?.run?.log ?? log);
+  const playback = useActivity(evaluation?.run?.log);
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width:950px)');
     const compact = window.matchMedia('(max-width:1110px)');
+    const portrait = window.matchMedia('(max-width:610px)');
+    const resize = () => setStretch(portrait.matches ? 1.8 : 1);
+    portrait.addEventListener('change', resize);
     const panes = () => {
       showInspector(!mobile.matches);
       showLibrary(!compact.matches);
@@ -133,6 +139,7 @@ function Editor({ project, log, update, create }: Props) {
     return () => {
       mobile.removeEventListener('change', panes);
       compact.removeEventListener('change', panes);
+      portrait.removeEventListener('change', resize);
     };
   }, []);
   function reveal() {
@@ -145,7 +152,7 @@ function Editor({ project, log, update, create }: Props) {
     setIssues(false);
     const block = doc.blocks.find((b) => b.id === id);
     if (block)
-      void api.setCenter(block.x + NODE_W / 2, block.y + NODE_H / 2, {
+      void api.setCenter(block.x + NODE_W / 2, (block.y + NODE_H / 2) * stretch, {
         zoom: Math.max(0.87, api.getZoom()),
         duration: 180,
       });
@@ -206,7 +213,7 @@ function Editor({ project, log, update, create }: Props) {
       ? api.screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 })
       : { x: 0, y: 0 };
     let x = at?.x ?? center.x - NODE_W / 2,
-      y = at?.y ?? center.y - NODE_H / 2;
+      y = at?.y ?? center.y / stretch - NODE_H / 2;
     if (!at) {
       // A palette click looks for an empty slot near the current viewport.
       for (
@@ -217,7 +224,7 @@ function Editor({ project, log, update, create }: Props) {
         const column = Math.floor(((i % 9) + 1) / 2) * (i % 2 ? 1 : -1);
         const row = Math.ceil(Math.floor(i / 9) / 2) * (Math.floor(i / 9) % 2 ? -1 : 1);
         x = center.x - NODE_W / 2 + column * 244;
-        y = center.y - NODE_H / 2 + row * 180;
+        y = center.y / stretch - NODE_H / 2 + row * 180;
       }
     }
     const b = newBlock(
@@ -381,7 +388,7 @@ function Editor({ project, log, update, create }: Props) {
     <section className="tb">
       <div className="work-toolbar tb-toolbar">
         <IconButton
-          label={t('Library', 'Библиотека', 'Кітапхана')}
+          label={t('Toggle library', 'Показать или скрыть библиотеку', 'Кітапхана панелі')}
           aria-pressed={library}
           onClick={() => {
             if (!library && window.innerWidth <= 950) showInspector(false);
@@ -557,7 +564,7 @@ function Editor({ project, log, update, create }: Props) {
             onDropPart={add}
             reveal={reveal}
             requestFit={requestFit}
-            controlOpen={showIssues}
+            stretch={stretch}
           />
           {evaluation?.run && (
             <Simulation
@@ -623,7 +630,7 @@ function Editor({ project, log, update, create }: Props) {
         <NewModel
           close={close}
           blank={() => replace(blank(t('New twin', 'Новый двойник', 'Жаңа егіз')))}
-          fromLog={resetFromLog}
+          fromLog={log ? resetFromLog : undefined}
         />
       )}
       {dialog === 'versions' && (

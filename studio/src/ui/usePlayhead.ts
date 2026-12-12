@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Discovery } from '../domain/mining';
-export function usePlayhead(log: Discovery) {
+export function usePlayhead(log: Pick<Discovery, 'span' | 'start' | 'end'>) {
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState<number | null>(null);
   const [speed, setSpeed] = useState(1);

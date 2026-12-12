@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Check, Copy, FileInput, Folder, Pencil, Trash2 } from 'lucide-react';
+import { Box, Workflow, Check, Copy, FileInput, Folder, Pencil, Trash2 } from 'lucide-react';
 import type { Project, Workspace } from '../domain/project';
 import type { Example } from '../domain/examples';
 import { Machine } from './Machine';
@@ -15,6 +15,7 @@ type Props = {
   rename: (name: string) => Promise<void>;
   remove: (p: Workspace) => Promise<void>;
   example: (kind: Example) => Promise<void>;
+  design: (name: string) => Promise<void>;
   build: () => void;
   upload: () => void;
 };
@@ -27,12 +28,14 @@ export function Projects({
   duplicate,
   remove,
   example,
+  design,
   build,
   upload,
 }: Props) {
   const { t, date, error, exampleName, title } = useWords();
   const [mode, setMode] = useState('');
   const [name, setName] = useState(title(project));
+  const [draftName, setDraftName] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   async function action(fn: () => Promise<void>) {
@@ -51,6 +54,37 @@ export function Projects({
   return (
     <Dialog title={t('Local projects', 'Локальные проекты', 'Жергілікті жобалар')} close={close} wide>
       <div className="dialog-content">
+        {mode === 'design' ? (
+          <form
+            className="tb-new row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void action(() => design(draftName.trim()));
+            }}
+          >
+            <input
+              autoFocus
+              className="control"
+              required
+              maxLength={120}
+              aria-label={t('Twin project name', 'Название проекта двойника', 'Егіз жобасының атауы')}
+              placeholder={t('Project name', 'Название проекта', 'Жоба атауы')}
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+            />
+            <button className="btn" onClick={() => setMode('')} type="button">
+              {t('Cancel', 'Отмена', 'Бас тарту')}
+            </button>
+            <button className="btn primary" disabled={busy || !draftName.trim()}>
+              {t('Create', 'Создать', 'Құру')}
+            </button>
+          </form>
+        ) : (
+          <button className="btn primary full tb-new" onClick={() => setMode('design')}>
+            <Workflow />
+            {t('New Twin project', 'Новый проект двойника', 'Жаңа егіз жобасы')}
+          </button>
+        )}
         <div className="new-projects">
           <button disabled={busy} onClick={build}>
             <Box />
@@ -118,11 +152,13 @@ export function Projects({
                     {title(p)}
                     <small>
                       {date(p.updatedAt)} ·{' '}
-                      {p.origin === 'telemetry'
-                        ? 'OpenEgiz · ' + t('Telemetry', 'Телеметрия', 'Телеметрия')
-                        : p.origin === 'csv'
-                          ? 'CSV'
-                          : t('Synthetic', 'Синтетика', 'Синтетика')}
+                      {p.origin === 'design'
+                        ? 'Twin Builder'
+                        : p.origin === 'telemetry'
+                          ? 'OpenEgiz · ' + t('Telemetry', 'Телеметрия', 'Телеметрия')
+                          : p.origin === 'csv'
+                            ? 'CSV'
+                            : t('Synthetic', 'Синтетика', 'Синтетика')}
                     </small>
                   </span>
                   {p.id === project.id && <Check className="checked" />}

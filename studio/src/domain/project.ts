@@ -1,6 +1,15 @@
 import { z } from 'zod';
-import { blueprintSchema } from '../twin/model';
-import { checkSize, labelSchema, logSchema, MAX_FILE, StudioError, type LogEvent } from './log';
+import { blank, blueprintSchema } from '../twin/model';
+import {
+  checkSize,
+  eventSchema,
+  MAX_EVENTS,
+  labelSchema,
+  logSchema,
+  MAX_FILE,
+  StudioError,
+  type LogEvent,
+} from './log';
 import { lineSchema, generate, exampleLines, bakeryFollowUpLine, type Example } from './examples';
 import { derivationSchema } from './telemetry';
 import { discover } from './mining';
@@ -23,11 +32,11 @@ const scenarioSchema = z.object({
 });
 export type Scenario = z.infer<typeof scenarioSchema>;
 const projectSchema = z.object({
-  format: z.literal('openegiz.studio/1'),
+  format: z.enum(['openegiz.studio/1', 'openegiz.studio/2']),
   engine: z.literal(ENGINE),
   id: labelSchema,
   name: labelSchema,
-  origin: z.enum(['bakery', 'mine', 'csv', 'builder', 'telemetry', 'twin']),
+  origin: z.enum(['bakery', 'mine', 'csv', 'builder', 'telemetry', 'twin', 'design']),
   // The graph behind a generated log stays fixed while its next draft evolves.
   executed: z.object({ engine: z.literal('graph-1'), model: blueprintSchema }).optional(),
   drawing: blueprintSchema.optional(),
@@ -40,7 +49,7 @@ const projectSchema = z.object({
   file: labelSchema.optional(),
   derivation: derivationSchema.optional(),
   line: lineSchema.optional(),
-  events: logSchema,
+  events: z.array(eventSchema).max(MAX_EVENTS),
   updatedAt: z.number().int().nonnegative().max(7258118400000),
   scenarios: z.array(scenarioSchema).max(50),
   // The prescribed route can include activities missing from this period.
@@ -55,10 +64,13 @@ export function newProject(
   events: LogEvent[],
   meta: Pick<Project, 'file' | 'line' | 'derivation' | 'executed' | 'drawing'> = {},
 ): Project {
-  checkSize(events);
+  if (origin === 'design') {
+    if (!meta.drawing || events.length > 0) throw new StudioError('invalidProject');
+  } else checkSize(events);
+  if ((origin === 'twin') !== !!meta.executed) throw new StudioError('invalidProject');
   if (!labelSchema.safeParse(name).success) throw new StudioError('invalidProject');
   return {
-    format: 'openegiz.studio/1',
+    format: meta.drawing || meta.executed ? 'openegiz.studio/2' : 'openegiz.studio/1',
     engine: ENGINE,
     id: crypto.randomUUID(),
     name: name.trim(),
@@ -68,6 +80,10 @@ export function newProject(
     scenarios: [],
     ...meta,
   };
+}
+
+export function designProject(name: string, model = blank(name.trim())) {
+  return newProject(name, 'design', [], { drawing: blueprintSchema.parse(model) });
 }
 
 export function exampleProject(kind: Example, name: string) {
@@ -108,6 +124,21 @@ export function parseProject(input: string): Project {
   if (input.length > MAX_FILE) throw new StudioError('size');
   try {
     const project = projectSchema.parse(JSON.parse(input));
+    if (project.format === 'openegiz.studio/1' && (project.drawing || project.versions || project.executed))
+      throw new StudioError('invalidProject');
+    if ((project.origin === 'twin') !== !!project.executed) throw new StudioError('invalidProject');
+    if (project.origin === 'design') {
+      if (
+        !project.drawing ||
+        project.events.length ||
+        project.scenarios.length ||
+        project.reference ||
+        project.derivation ||
+        project.line
+      )
+        throw new StudioError('invalidProject');
+      return project;
+    }
     const log = discover(project.events);
     const ids = new Set<string>();
     if (project.scenarios.length && canSimulate(log)) throw new StudioError('invalidProject');

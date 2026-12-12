@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { FileInput, FileSpreadsheet, Upload } from 'lucide-react';
 import { fields, mapTable, readTable, writeCsv, type Mapping, type Table } from '../domain/csv';
 import { MAX_FILE, StudioError, type LogEvent } from '../domain/log';
-import { newProject, parseProject, type Project } from '../domain/project';
+import { parseBlueprint, blank } from '../twin/model';
+import { parseThings } from '../twin/ditto';
+import { attachThings } from '../twin/factory';
+import { designProject, newProject, parseProject, type Project } from '../domain/project';
 import { deriveCycles, stateHistory, type Derivation, type StateHistory } from '../domain/telemetry';
 import { download } from '../store';
 import { Alert, Dialog } from './common';
@@ -54,7 +57,25 @@ export function ImportDialog({ close, open, followUp }: Props) {
       setFile(f.name.slice(0, 120));
       if (/\.json$/i.test(f.name)) {
         if (followUp) throw new StudioError('format');
-        const data = parseProject(content);
+        let data: Project;
+        try {
+          const obj = JSON.parse(content);
+          if (obj?.format === 'openegiz.twin/1') {
+            const doc = parseBlueprint(obj);
+            data = designProject(doc.name, doc);
+          } else if (obj?.format) data = parseProject(content);
+          else {
+            const name =
+              f.name
+                .replace(/\.json$/i, '')
+                .slice(0, 100)
+                .trim() || 'OpenEgiz';
+            data = designProject(name, attachThings(blank(name), parseThings(obj)));
+          }
+        } catch (e) {
+          if (e instanceof StudioError) throw e;
+          throw new StudioError('invalidProject');
+        }
         setName(data.name);
         setProject(data);
       } else {
@@ -161,7 +182,7 @@ export function ImportDialog({ close, open, followUp }: Props) {
                     'Файлды сүйреп әкеліңіз не дискіден таңдаңыз',
                   )}
             </strong>
-            <p>CSV / TSV · UTF-8 {followUp ? '' : ' / OpenEgiz Studio JSON'} · 24 MiB</p>
+            <p>CSV / TSV · UTF-8 {followUp ? '' : ' / Studio, Twin Builder, Ditto JSON'} · 24 MiB</p>
           </div>
         </label>
         <div className="row import-info">
@@ -182,7 +203,13 @@ export function ImportDialog({ close, open, followUp }: Props) {
             <input required value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
           </label>
         )}
-        {project && (
+        {project?.origin === 'design' && project.drawing && (
+          <p>
+            Twin Builder · {t('Components', 'Компоненты', 'Компоненттер')} {project.drawing.blocks.length} ·{' '}
+            {t('Links', 'Связи', 'Байланыстар')} {project.drawing.links.length}
+          </p>
+        )}
+        {project && project.origin !== 'design' && (
           <p>
             {t('Events', 'События', 'Оқиғалар')} · {number(project.events.length)} {' / '}
             {t('Saved scenarios', 'Сохранённые сценарии', 'Сақталған сценарийлер')} ·{' '}

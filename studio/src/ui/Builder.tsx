@@ -14,7 +14,7 @@ export function Builder({
   create,
 }: {
   project: Project;
-  log: Discovery;
+  log: Discovery | null;
   create: (project: Project) => Promise<void>;
 }) {
   const { t, label, error, number, title } = useWords();
@@ -67,6 +67,7 @@ export function Builder({
     update({ stages: line.stages.map((s, index) => (index === i ? { ...s, ...changes } : s)) });
   }
   function fromCurrent() {
+    if (!log) return;
     const route = project.reference ?? log.variants[0].route;
     if (route.length > 20) {
       setProblem(
@@ -122,10 +123,12 @@ export function Builder({
     <section className="builder">
       <div className="work-toolbar">
         <h1>{t('Line builder', 'Конструктор линии', 'Желі құрастыру')}</h1>
-        <button className="btn toolbar-end" onClick={fromCurrent}>
-          <Box />
-          {t('Copy reference route', 'Взять эталонный маршрут', 'Эталон бағытты көшіру')}
-        </button>
+        {log && (
+          <button className="btn toolbar-end" onClick={fromCurrent}>
+            <Box />
+            {t('Copy reference route', 'Взять эталонный маршрут', 'Эталон бағытты көшіру')}
+          </button>
+        )}
       </div>
       <div className="page-scroll">
         <form

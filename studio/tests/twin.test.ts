@@ -160,3 +160,16 @@ test('edits undo together and branching from history clears redo without changin
   assert.equal(travel(alt, 'redo').now.links.length, 0);
   assert.equal(src.blocks[0].minutes, 5);
 });
+
+test('a drawing can start without any events, while old Studio projects keep their original format', async () => {
+  const { designProject, projectJson, parseProject } = await import('../src/domain/project');
+  const isolated = designProject('Site');
+  assert.deepEqual(parseProject(projectJson(isolated)), isolated);
+  assert.equal(isolated.events.length, 0);
+  const old = exampleProject('bakery', 'Bakery');
+  assert.equal(old.format, 'openegiz.studio/1');
+  assert.deepEqual(parseProject(projectJson(old)), old);
+  assert.throws(() => parseProject(JSON.stringify({ ...isolated, format: 'openegiz.studio/1' })));
+  assert.throws(() => parseProject(JSON.stringify({ ...isolated, events: old.events })));
+  assert.throws(() => parseProject(JSON.stringify({ ...old, events: [] })));
+});

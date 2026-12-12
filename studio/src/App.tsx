@@ -23,6 +23,7 @@ import { simulate } from './domain/simulation';
 import { writeCsv } from './domain/csv';
 import { StudioError } from './domain/log';
 import {
+  designProject,
   exampleProject,
   parseProject,
   projectJson,
@@ -40,7 +41,7 @@ import { Experiments } from './ui/Experiments';
 import { Validation } from './ui/Validation';
 import { ImportDialog } from './ui/ImportDialog';
 import { Projects, Guide } from './ui/Projects';
-import { Alert, Dialog, IconButton } from './ui/common';
+import { Alert, Dialog, IconButton, Empty } from './ui/common';
 import type { Selection } from './ui/Flow';
 
 type View = 'twin' | 'process' | 'log' | 'builder' | 'experiments' | 'validation';
@@ -51,7 +52,10 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
   const [project, setProject] = useState(setup.initial);
   const [catalog, setCatalog] = useState(setup.catalog);
   const [view, setView] = useState<View>(() =>
-    new URLSearchParams(location.search).get('view') === 'twin' || location.hash === '#twin'
+    setup.initial.origin === 'design' ||
+    document.documentElement.dataset.view === 'twin' ||
+    new URLSearchParams(location.search).get('view') === 'twin' ||
+    location.hash === '#twin'
       ? 'twin'
       : 'process',
   );
@@ -64,9 +68,9 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
   const [scenarioId, pick] = useState('');
   const [replay, setReplay] = useState(false);
   const scenario = project.scenarios.find((s) => s.id === scenarioId);
-  const source = useMemo(() => discover(project.events), [project.events]);
+  const source = useMemo(() => (project.events.length ? discover(project.events) : null), [project.events]);
   const active = useMemo(
-    () => (replay && scenario ? simulate(source, scenario.model).log : source),
+    () => (replay && scenario && source ? simulate(source, scenario.model).log : source),
     [replay, source, scenario],
   );
   const temporary = setup.temporary;
@@ -90,7 +94,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
     setProject(next);
     pick('');
     setReplay(false);
-    go('process');
+    go(next.origin === 'design' ? 'twin' : 'process');
     notify('');
     if (!temporary) remember(next.id);
   }
@@ -112,7 +116,12 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
     const task = writes.current.then(async () => {
       const current = latest.current;
       if (current.id !== project.id) throw new StudioError('conflict');
-      const next = { ...current, ...patch, updatedAt: Math.max(Date.now(), current.updatedAt + 1) };
+      const next: Project = {
+        ...current,
+        ...patch,
+        format: patch.drawing || patch.versions ? 'openegiz.studio/2' : current.format,
+        updatedAt: Math.max(Date.now(), current.updatedAt + 1),
+      };
       await persist(next, current.updatedAt);
       if (latest.current.id === current.id) {
         latest.current = next;
@@ -154,11 +163,15 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
           <ChevronDown />
         </button>
         <span className="source-label">
-          {project.origin === 'telemetry'
-            ? 'OpenEgiz · ' + t('Telemetry', 'Телеметрия', 'Телеметрия')
-            : project.origin === 'csv'
-              ? 'CSV'
-              : t('Sample data', 'Учебные данные', 'Оқу деректері')}
+          {project.origin === 'design'
+            ? t('Design', 'Проектирование', 'Жобалау')
+            : project.origin === 'twin'
+              ? t('Simulation', 'Симуляция', 'Үлгілеу')
+              : project.origin === 'telemetry'
+                ? 'OpenEgiz · ' + t('Telemetry', 'Телеметрия', 'Телеметрия')
+                : project.origin === 'csv'
+                  ? 'CSV'
+                  : t('Sample data', 'Учебные данные', 'Оқу деректері')}
         </span>
         <div className="app-actions">
           <span
@@ -255,7 +268,28 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
             </div>
           )}
           {view === 'twin' && <TwinBuilder project={project} log={source} update={update} create={create} />}
-          {view === 'process' && (
+          {!active && view !== 'twin' && view !== 'builder' && (
+            <Empty>
+              <Workflow />
+              <h2>{t('No events yet', 'Пока нет событий', 'Оқиғалар әлі жоқ')}</h2>
+              <p>
+                {t(
+                  'Run your drawing and select Process Mining to create an event log, or import observed events in a new project.',
+                  'Запусти модель и выбери Process Mining для создания журнала. Можно также загрузить наблюдения отдельным проектом.',
+                  'Үлгіні іске қосып, журнал құру үшін Process Mining таңдаңыз. Немесе оқиғаларды жаңа жобаға жүктеңіз.',
+                )}
+              </p>
+              <div className="row">
+                <button className="btn primary" onClick={() => go('twin')}>
+                  Twin Builder
+                </button>
+                <button className="btn" onClick={openImport}>
+                  {t('Import', 'Импорт', 'Импорт')}
+                </button>
+              </div>
+            </Empty>
+          )}
+          {view === 'process' && active && (
             <Process
               key={replay ? 'simulation' : 'log'}
               project={project}
@@ -273,7 +307,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
               setReference={(reference) => void update({ reference }).catch((e) => notify(error(e)))}
             />
           )}
-          {view === 'log' && (
+          {view === 'log' && active && (
             <Journal
               project={project}
               log={active}
@@ -285,7 +319,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
             />
           )}
           {view === 'builder' && <Builder log={source} project={project} create={create} />}
-          {view === 'experiments' && (
+          {view === 'experiments' && source && (
             <Experiments
               log={source}
               project={project}
@@ -304,7 +338,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
               }}
             />
           )}
-          {view === 'validation' && (
+          {view === 'validation' && source && (
             <Validation
               create={create}
               log={source}
@@ -366,6 +400,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
           }}
           example={(id) => create(exampleProject(id, exampleName(id)))}
           build={() => go('builder')}
+          design={(name) => create(designProject(name))}
           upload={openImport}
         />
       )}
@@ -374,7 +409,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
           close={close}
           open={create}
           followUp={
-            modal === 'verify' && scenario
+            modal === 'verify' && scenario && source
               ? async (followUp) => {
                   if (
                     sameLog(followUp.events, source.events) ||
@@ -411,25 +446,28 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
                 </small>
               </span>
             </button>
-            <button
-              onClick={() => {
-                download(project.name + (replay ? '-simulation' : '') + '.csv', writeCsv(active.events));
-                close();
-              }}
-            >
-              <ListTree />
-              <span>
-                <strong>
-                  {replay
-                    ? t('Simulation', 'Симуляция', 'Үлгілеу')
-                    : t('Source events', 'Исходные события', 'Бастапқы оқиғалар')}{' '}
-                  · CSV
-                </strong>
-                <small>
-                  {t('All events, UTC', 'Все события, UTC', 'Барлық оқиғалар, UTC')} · {active.events.length}
-                </small>
-              </span>
-            </button>
+            {active && (
+              <button
+                onClick={() => {
+                  download(project.name + (replay ? '-simulation' : '') + '.csv', writeCsv(active.events));
+                  close();
+                }}
+              >
+                <ListTree />
+                <span>
+                  <strong>
+                    {replay
+                      ? t('Simulation', 'Симуляция', 'Үлгілеу')
+                      : t('Source events', 'Исходные события', 'Бастапқы оқиғалар')}{' '}
+                    · CSV
+                  </strong>
+                  <small>
+                    {t('All events, UTC', 'Все события, UTC', 'Барлық оқиғалар, UTC')} ·{' '}
+                    {active.events.length}
+                  </small>
+                </span>
+              </button>
+            )}
           </div>
         </Dialog>
       )}

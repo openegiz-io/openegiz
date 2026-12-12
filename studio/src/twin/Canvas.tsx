@@ -11,6 +11,7 @@ import {
   getSmoothStepPath,
   useReactFlow,
   useViewport,
+  useUpdateNodeInternals,
   type Connection,
   type Edge,
   type EdgeProps,
@@ -86,7 +87,7 @@ type Item = Node<
   },
   'equipment'
 >;
-type Wire = Edge<{ link: Link; label: string; error: boolean }, 'wire'>;
+type Wire = Edge<{ link: Link; label: string; error: boolean; stretch: number }, 'wire'>;
 const ports: Record<Relation, [Position, Position]> = {
   flow: [Position.Right, Position.Left],
   signal: [Position.Bottom, Position.Top],
@@ -94,7 +95,7 @@ const ports: Record<Relation, [Position, Position]> = {
 };
 // Pick endpoints independently of the solver. Vertical return lanes use
 // separate sockets so opposite edges never occupy the same segment.
-function sockets(wire: Link, a: Block, b: Block) {
+function sockets(wire: Link, a: Block, b: Block, returnLane: boolean) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
   if (wire.kind !== 'flow') return [wire.kind + '-out', wire.kind + '-in'];
@@ -102,6 +103,7 @@ function sockets(wire: Link, a: Block, b: Block) {
   if (Math.abs(dx) < NODE_W * 0.75 && Math.abs(dy) > NODE_H)
     return dy > 0 ? ['flow-out-bottom', 'flow-in-top'] : ['flow-out-top', 'flow-in-bottom'];
   if (dx < -NODE_W * 0.75) {
+    if (returnLane && Math.abs(dy) < NODE_H) return ['flow-out-top', 'flow-in-top'];
     if (dy > NODE_H) return ['flow-out-down', 'flow-in-right'];
     return ['flow-out-left', 'flow-in-right'];
   }
@@ -113,6 +115,11 @@ function ComponentNode({ data, selected }: NodeProps<Item>) {
   const { t, number } = useWords();
   const { kinds } = captions(t);
   const scalar = isScalar(b);
+  const measure = useUpdateNodeInternals();
+  const signature = [b.kind, ...data.used].join(':');
+  useEffect(() => {
+    measure(b.id);
+  }, [signature, b.id, measure]);
   const extras = new Map<string, Position>([
     ['flow-out-bottom', Position.Bottom],
     ['flow-in-top', Position.Top],
@@ -249,7 +256,7 @@ function ConnectionEdge(props: EdgeProps<Wire>) {
     data,
   } = props;
   if (!data) return null;
-  const { link, label, error } = data;
+  const { link, label, error, stretch } = data;
   const color = error ? '#c0462e' : accents[link.kind];
   const common = { sourceX: sx, sourceY: sy, targetX: tx, targetY: ty, sourcePosition, targetPosition };
   let [path, x, y] =
@@ -257,7 +264,7 @@ function ConnectionEdge(props: EdgeProps<Wire>) {
       ? getSmoothStepPath({ ...common, borderRadius: 15, offset: 22 })
       : getBezierPath({ ...common, curvature: 0.35 });
   if (link.kind === 'flow' && link.from === link.to) {
-    const top = sy - NODE_H / 2 - 42;
+    const top = sy - (NODE_H * stretch) / 2 - 42;
     x = (sx + tx) / 2;
     y = top;
     path = `M ${sx} ${sy} h 12 q 18 0 18 -18 V ${top + 18} q 0 -18 -18 -18 H ${tx - 12} q -18 0 -18 18 V ${ty - 18} q 0 18 18 18 H ${tx}`;
@@ -269,7 +276,7 @@ function ConnectionEdge(props: EdgeProps<Wire>) {
     Math.abs(ty - sy) < 45 &&
     link.from !== link.to
   ) {
-    const bottom = Math.max(sy, ty) + NODE_H / 2 + 52;
+    const bottom = Math.max(sy, ty) + (NODE_H * stretch) / 2 + 52;
     x = (sx + tx) / 2;
     y = bottom;
     path = `M ${sx} ${sy} h 11 q 16 0 16 16 V ${bottom - 16} q 0 16 -16 16 H ${tx - 11} q -16 0 -16 -16 V ${ty + 16} q 0 -16 16 -16 H ${tx}`;
@@ -278,7 +285,7 @@ function ConnectionEdge(props: EdgeProps<Wire>) {
     y -= 17;
   if (sourcePosition === Position.Left && targetPosition === Position.Right && Math.abs(sy - ty) < 12)
     y -= 17;
-  const w = Math.max(36, label.length * 8.3 + 18);
+  const w = Math.max(36, label.length * (stretch > 1 ? 12 : 8.3) + 18);
   return (
     <>
       {selected && <path d={path} stroke={color} strokeWidth={11} opacity={0.15} fill="none" />}
@@ -327,7 +334,7 @@ type Props = {
   onDropPart: (kind: Kind, asset: Asset, at: { x: number; y: number }) => void;
   reveal: () => void;
   requestFit: number;
-  controlOpen: boolean;
+  stretch: number;
 };
 export const dragFormat = 'application/x-openegiz-component';
 export function Canvas({
@@ -342,7 +349,7 @@ export function Canvas({
   onDropPart,
   reveal,
   requestFit,
-  controlOpen,
+  stretch,
 }: Props) {
   const { t, number } = useWords();
   const api = useReactFlow<Item, Wire>();
@@ -353,30 +360,35 @@ export function Canvas({
   const [pan, setPan] = useState(true);
   const [showMap, toggleMap] = useState(false);
   const [over, setOver] = useState(false);
-  const fit = () =>
-    void api.fitView({ padding: { x: 28, top: 32, bottom: 82 }, maxZoom: 1.2, duration: 145 });
+  const padding = useMemo(
+    () => ({ x: stretch > 1 ? 14 : 28, top: stretch > 1 ? 20 : 32, bottom: stretch > 1 ? 70 : 82 }),
+    [stretch],
+  );
+  const fit = () => void api.fitView({ padding, maxZoom: 1.2, duration: 145 });
   useEffect(() => {
-    const tick = requestAnimationFrame(
-      () => void api.fitView({ padding: { x: 28, top: 32, bottom: 82 }, maxZoom: 1.2 }),
-    );
+    const tick = requestAnimationFrame(() => void api.fitView({ padding, maxZoom: 1.2 }));
     return () => cancelAnimationFrame(tick);
-  }, [api, requestFit]);
+  }, [api, requestFit, padding]);
   useEffect(() => {
     if (!wrap.current) return;
     const observer = new ResizeObserver(([s]) => {
-      if (s.contentRect.width > 0 && s.contentRect.height > 0)
-        void api.fitView({ padding: { x: 28, top: 32, bottom: 82 }, maxZoom: 1.2 });
+      if (s.contentRect.width > 0 && s.contentRect.height > 0) void api.fitView({ padding, maxZoom: 1.2 });
     });
     observer.observe(wrap.current);
     return () => observer.disconnect();
-  }, [api]);
+  }, [api, padding]);
   const bad = useMemo(() => new Set(report.issues.map((i) => i.id)), [report.issues]);
   const endpoints = useMemo(() => {
     const byId = new Map(doc.blocks.map((b) => [b.id, b]));
     const used = new Map(doc.blocks.map((b) => [b.id, new Set<string>()]));
     const handles = new Map<string, string[]>();
     for (const l of doc.links) {
-      const pair = sockets(l, byId.get(l.from)!, byId.get(l.to)!);
+      const pair = sockets(
+        l,
+        byId.get(l.from)!,
+        byId.get(l.to)!,
+        doc.links.some((e) => e.kind === 'flow' && e.from === l.to && e.to === l.from),
+      );
       used.get(l.from)!.add(pair[0]);
       used.get(l.to)!.add(pair[1]);
       handles.set(l.id, pair);
@@ -388,9 +400,9 @@ export function Canvas({
       doc.blocks.map<Item>((block, i) => ({
         id: block.id,
         type: 'equipment',
-        position: moving.get(block.id) ?? { x: block.x, y: block.y },
+        position: moving.get(block.id) ?? { x: block.x, y: block.y * stretch },
         width: NODE_W,
-        height: NODE_H,
+        height: NODE_H * stretch,
         selected: selected.includes(block.id),
         ariaLabel: block.name,
         ariaRole: 'group',
@@ -405,7 +417,7 @@ export function Canvas({
           tag: i + 1,
         },
       })),
-    [doc, moving, selected, report, bad, counts, busy, endpoints],
+    [doc, moving, selected, report, bad, counts, busy, endpoints, stretch],
   );
   const wires = useMemo(
     () =>
@@ -436,10 +448,10 @@ export function Canvas({
           selected: selected.includes(link.id),
           ariaLabel: from.name + ' → ' + to.name,
           markerEnd: { type: MarkerType.ArrowClosed, color: accents[link.kind], width: 7, height: 7 },
-          data: { link, label, error: bad.has(link.id) },
+          data: { link, label, error: bad.has(link.id), stretch },
         };
       }),
-    [doc, selected, report, counts, number, bad, endpoints],
+    [doc, selected, report, counts, number, bad, endpoints, stretch],
   );
   function selection(changes: { id: string; selected: boolean }[]) {
     if (!changes.length) return;
@@ -462,7 +474,14 @@ export function Canvas({
       return;
     }
     setMoving(new Map());
-    if (next.size) onChange({ ...doc, blocks: doc.blocks.map((b) => ({ ...b, ...next.get(b.id) })) });
+    if (next.size)
+      onChange({
+        ...doc,
+        blocks: doc.blocks.map((b) => {
+          const point = next.get(b.id);
+          return point ? { ...b, x: point.x, y: Math.round(point.y / stretch) } : b;
+        }),
+      });
   };
   const valid = (c: Connection | Wire) => {
     const a = doc.blocks.find((b) => b.id === c.source),
@@ -477,7 +496,7 @@ export function Canvas({
   return (
     <div
       ref={wrap}
-      className={'tb-canvas' + (over ? ' drop-target' : '') + (controlOpen ? ' with-tools' : '')}
+      className={'tb-canvas' + (over ? ' drop-target' : '') + (stretch > 1 ? ' portrait' : '')}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes(dragFormat)) {
           e.preventDefault();
@@ -486,7 +505,8 @@ export function Canvas({
         }
       }}
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Element)) setOver(false);
+        if (!(e.relatedTarget instanceof Element) || !e.currentTarget.contains(e.relatedTarget))
+          setOver(false);
       }}
       onDrop={(e) => {
         e.preventDefault();
@@ -495,7 +515,7 @@ export function Canvas({
         if (!item) return;
         const [kind, asset] = item.split(':');
         const p = api.screenToFlowPosition({ x: e.clientX, y: e.clientY });
-        onDropPart(kind as Kind, asset as Asset, { x: p.x - NODE_W / 2, y: p.y - NODE_H / 2 });
+        onDropPart(kind as Kind, asset as Asset, { x: p.x - NODE_W / 2, y: p.y / stretch - NODE_H / 2 });
       }}
     >
       <ReactFlow<Item, Wire>
@@ -512,13 +532,13 @@ export function Canvas({
         isValidConnection={valid}
         deleteKeyCode={null}
         snapToGrid={snap}
-        snapGrid={[12, 12]}
+        snapGrid={[12, 12 * stretch]}
         minZoom={0.08}
         maxZoom={2.6}
         panOnDrag={pan ? true : [1, 2]}
         selectionOnDrag={!pan}
         fitView
-        fitViewOptions={{ padding: { x: 28, top: 32, bottom: 82 }, maxZoom: 1.2 }}
+        fitViewOptions={{ padding, maxZoom: 1.2 }}
         onlyRenderVisibleElements={false}
         nodeExtent={[
           [-99000, -99000],

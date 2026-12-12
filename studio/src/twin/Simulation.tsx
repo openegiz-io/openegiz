@@ -7,11 +7,12 @@ import type { Discovery } from '../domain/mining';
 import type { Run } from '../domain/simulation';
 import { mean } from '../domain/log';
 
-export function useActivity(log: Discovery) {
-  const clock = usePlayhead(log);
+const stopped = { start: 0, end: 0, span: 0 };
+export function useActivity(log?: Discovery) {
+  const clock = usePlayhead(log ?? stopped);
   const active = useMemo(() => {
     const result = new Map<string, number>();
-    if (clock.at !== null)
+    if (log && clock.at !== null)
       for (const event of log.events) {
         if (event.start <= clock.at && event.end !== null && event.end > clock.at)
           result.set(event.activity, (result.get(event.activity) ?? 0) + 1);

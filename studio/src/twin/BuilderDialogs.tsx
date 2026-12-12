@@ -149,7 +149,7 @@ export function NewModel({
 }: {
   close: () => void;
   blank: () => void;
-  fromLog: () => void;
+  fromLog?: () => void;
 }) {
   const { t } = useWords();
   return (
@@ -175,19 +175,21 @@ export function NewModel({
             </small>
           </span>
         </button>
-        <button onClick={fromLog}>
-          <GitFork />
-          <span>
-            <strong>{t('Discover from log', 'Построить из журнала', 'Журналдан құру')}</strong>
-            <small>
-              {t(
-                'Use observed paths, transition counts and service times.',
-                'Взять маршруты, частоты переходов и время работы.',
-                'Бағыттарды, жиіліктер мен уақытты алу.',
-              )}
-            </small>
-          </span>
-        </button>
+        {fromLog && (
+          <button onClick={fromLog}>
+            <GitFork />
+            <span>
+              <strong>{t('Discover from log', 'Построить из журнала', 'Журналдан құру')}</strong>
+              <small>
+                {t(
+                  'Use observed paths, transition counts and service times.',
+                  'Взять маршруты, частоты переходов и время работы.',
+                  'Бағыттарды, жиіліктер мен уақытты алу.',
+                )}
+              </small>
+            </span>
+          </button>
+        )}
       </div>
     </Dialog>
   );

@@ -85,3 +85,8 @@ const html = template
 if (html.includes('src="/src/main.tsx"')) throw new Error('Portable entry was not replaced');
 await writeFile('dist/OpenEgiz-Studio.html', html);
 console.log('Portable Studio (no server needed) · dist/OpenEgiz-Studio.html');
+
+await writeFile(
+  'dist/OpenEgiz-Twin-Builder.html',
+  html.replace('<html lang="en">', '<html lang="en" data-view="twin">'),
+);
