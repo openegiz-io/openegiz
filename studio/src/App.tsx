@@ -262,7 +262,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
               }}
             />
           )}
-          {view === 'builder' && <Builder project={project} create={create} />}
+          {view === 'builder' && <Builder log={source} project={project} create={create} />}
           {view === 'experiments' && (
             <Experiments
               log={source}

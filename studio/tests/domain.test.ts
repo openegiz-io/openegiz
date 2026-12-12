@@ -5,6 +5,7 @@ import { bakery, bakeryFollowUp, generate, lineSchema } from '../src/domain/exam
 import { checkSize, edgeKey, MAX_EVENTS, percentile, type LogEvent } from '../src/domain/log';
 import { discover, firstDifference, selectCases } from '../src/domain/mining';
 import { exampleProject, parseProject, projectJson, sameLog } from '../src/domain/project';
+import { draftLine, lineLoad } from '../src/domain/line';
 import { inferModel, simulate, validateAgainst } from '../src/domain/simulation';
 
 const e = (
@@ -214,4 +215,32 @@ test('a follow-up shift differs from both source and prediction and retains prov
   assert.deepEqual(parseProject(projectJson(project)), project);
   project.scenarios[0].followUp = { name: 'renamed.csv', events: run.log.events };
   assert.throws(() => parseProject(projectJson(project)), { code: 'sameLog' });
+});
+
+test('draft a line from measured activity durations and flag overload without filling unknown service times', () => {
+  const m = 60000;
+  const log = discover([
+    e('a', 'Cut', 0, m * 3),
+    e('a', 'Check', m * 4, m * 5),
+    e('a', 'Cut', m * 6, m * 9),
+    e('b', 'Cut', m * 2, m * 5),
+    e('b', 'Review', m * 5, null),
+  ]);
+  const line = draftLine(log, ['Cut', 'Check', 'Cut']);
+  assert.equal(line.cadence, 2);
+  assert.deepEqual(
+    line.stages.map((s) => [s.name, s.minutes, s.capacity]),
+    [
+      ['Cut', 3, 2],
+      ['Check', 1, 1],
+      ['Cut (2)', 3, 2],
+    ],
+  );
+  assert.equal(lineLoad(line)?.limit, 0.75);
+  line.stages[0].capacity = 1;
+  assert.equal(lineLoad(line)?.limit, 1.5);
+  assert.equal(lineLoad(line)?.service, 7);
+  const incomplete = draftLine(log, ['Review']);
+  assert.equal(lineLoad(incomplete), null);
+  assert.equal(lineSchema.safeParse(incomplete).success, false);
 });

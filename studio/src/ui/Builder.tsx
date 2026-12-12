@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Box, Plus, Trash2, Workflow } from 'lucide-react';
 import { assets, generate, lineSchema, type Asset, type Line } from '../domain/examples';
+import { draftLine, lineLoad } from '../domain/line';
+import type { Discovery } from '../domain/mining';
 import { newProject, type Project } from '../domain/project';
 import { Alert, IconButton } from './common';
 import { Machine } from './Machine';
-import { useWords } from './language';
+import { assetFor, useWords } from './language';
 
 export function Builder({
   project,
+  log,
   create,
 }: {
   project: Project;
+  log: Discovery;
   create: (project: Project) => Promise<void>;
 }) {
-  const { t, label, error } = useWords();
+  const { t, label, error, number, title } = useWords();
   const [name, setName] = useState(t('New line', 'Новая линия', 'Жаңа желі'));
   const newStep = (i: number) => ({
     name: t('Station', 'Участок', 'Бекет') + ' ' + i,
@@ -33,6 +37,9 @@ export function Builder({
     ],
   });
   const [problem, setProblem] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [dragged, setDragged] = useState<number | null>(null);
+  const load = lineLoad(line);
   const [busy, setBusy] = useState(false);
   const titles: Record<Asset, string> = {
     mixer: t('Mixer', 'Смеситель', 'Араластырғыш'),
@@ -60,13 +67,26 @@ export function Builder({
     update({ stages: line.stages.map((s, index) => (index === i ? { ...s, ...changes } : s)) });
   }
   function fromCurrent() {
-    if (!project.line) return;
-    const main = project.reference ?? project.line.stages.map((s) => s.name);
-    const byName = new Map(project.line.stages.map((s) => [s.name, s]));
-    const stages = main.map((n) => byName.get(n)).filter((s) => s !== undefined);
-    if (!stages.length) return;
-    setLine({ ...project.line, stages: stages.map((s) => ({ ...s, name: label(project, s.name) })) });
-    setName((project.name + ' · ' + t('Copy', 'Копия', 'Көшірме')).slice(0, 120));
+    const route = project.reference ?? log.variants[0].route;
+    if (route.length > 20) {
+      setProblem(
+        t(
+          'Choose a reference route of 20 visits or fewer.',
+          'Выбери эталонный маршрут до 20 операций.',
+          '20 операцияға дейінгі эталон бағытты таңдаңыз.',
+        ),
+      );
+      return;
+    }
+    const draft = draftLine(log, route, project.line);
+    const stages = draft.stages.map((stage, index) => ({
+      ...stage,
+      name: stage.name.replace(route[index], () => label(project, route[index])),
+      asset: assetFor(project, route[index]),
+    }));
+    setLine({ ...draft, stages });
+    setCopied(true);
+    setName((title(project) + ' · ' + t('Copy', 'Копия', 'Көшірме')).slice(0, 120));
     setProblem('');
   }
   async function run() {
@@ -102,12 +122,10 @@ export function Builder({
     <section className="builder">
       <div className="work-toolbar">
         <h1>{t('Line builder', 'Конструктор линии', 'Желі құрастыру')}</h1>
-        {project.line && (
-          <button className="btn toolbar-end" onClick={fromCurrent}>
-            <Box />
-            {t('Copy main route', 'Скопировать основной маршрут', 'Негізгі бағытты көшіру')}
-          </button>
-        )}
+        <button className="btn toolbar-end" onClick={fromCurrent}>
+          <Box />
+          {t('Copy reference route', 'Взять эталонный маршрут', 'Эталон бағытты көшіру')}
+        </button>
       </div>
       <div className="page-scroll">
         <form
@@ -127,6 +145,27 @@ export function Builder({
               )}
             </p>
           </div>
+          {copied && (
+            <div className="draft-notice">
+              <strong>{title(project)}</strong> ·{' '}
+              {t(
+                'Review the draft. Repeated visits use separate slots.',
+                'Проверь черновик. Повторные операции получают отдельные места.',
+                'Жобаны тексеріңіз. Қайталанған операциялар жеке орындар алады.',
+              )}
+              {!project.line && (
+                <>
+                  {' '}
+                  {t(
+                    'Estimates use average service, peak concurrency and median time between starts. Up to 500 cases. Fill unknown durations.',
+                    'Оценки основаны на среднем времени работы, пике параллельности и медианном интервале. До 500 партий. Заполни пропущенные длительности.',
+                    'Орташа уақыт, ең көп қатарлас жұмыс және медианалық аралық алынды. 500 партияға дейін. Белгісіз ұзақтықты толтырыңыз.',
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {problem && <Alert>{problem}</Alert>}
           <div className="sheet builder-settings">
             <label className="field">
               {t('Project', 'Проект', 'Жоба')}
@@ -141,7 +180,7 @@ export function Builder({
                   min={min}
                   max={max}
                   step={step}
-                  value={Number.isNaN(line[key]) ? '' : line[key]}
+                  value={Number.isNaN(line[key]) || (key === 'cadence' && !line[key]) ? '' : line[key]}
                   onChange={(e) => update({ [key]: e.target.valueAsNumber })}
                 />
               </label>
@@ -152,10 +191,56 @@ export function Builder({
               <h3>{t('Activity sequence', 'Последовательность операций', 'Операциялар реті')}</h3>
               <span className="muted toolbar-end">{line.stages.length} / 20</span>
             </div>
+            {load && (
+              <div className="load-summary">
+                <span>
+                  {t('Service without queues', 'Работа без очередей', 'Кезексіз жұмыс')}{' '}
+                  <b>
+                    {number(load.service)} {t('min', 'мин', 'мин')}
+                  </b>
+                </span>
+                <span>
+                  {t('Highest nominal load', 'Наибольшая расчётная нагрузка', 'Ең жоғары есептік жүктеме')}{' '}
+                  <b className={load.limit > 1 ? 'hot-text' : ''}>
+                    {load.stage.name} · {number(load.limit * 100)}%
+                  </b>
+                </span>
+                {load.limit > 1 && (
+                  <small>
+                    {t(
+                      'Above 100% demand exceeds the nominal service rate. A queue can build up.',
+                      'При нагрузке выше 100% партии поступают быстрее, чем участок их обрабатывает. Возможна очередь.',
+                      '100%-дан асқанда сұраныс учаске қуатынан жоғары. Кезек болуы мүмкін.',
+                    )}
+                  </small>
+                )}
+              </div>
+            )}
             <div className="builder-steps">
               {line.stages.map((s, i) => (
-                <div className="build-step" key={i}>
-                  <div className="step-image">
+                <div
+                  className={'build-step' + (dragged === i ? ' dragging' : '')}
+                  key={i}
+                  onDragOver={(e) => {
+                    if (dragged !== null) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragged !== null) move(dragged, i - dragged);
+                    setDragged(null);
+                  }}
+                >
+                  <div
+                    className="step-image"
+                    draggable
+                    title={t('Drag to reorder', 'Перетащи для перемещения', 'Ретін өзгерту үшін жылжытыңыз')}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', s.name);
+                      setDragged(i);
+                    }}
+                    onDragEnd={() => setDragged(null)}
+                  >
                     <span className="mono">{String(i + 1).padStart(2, '0')}</span>
                     <Machine asset={s.asset} />
                   </div>
@@ -163,7 +248,7 @@ export function Builder({
                     {t('Activity', 'Операция', 'Операция')}
                     <input
                       value={s.name}
-                      maxLength={100}
+                      maxLength={120}
                       required
                       onChange={(e) => stage(i, { name: e.target.value })}
                     />
@@ -241,7 +326,6 @@ export function Builder({
               {t('Add activity', 'Добавить операцию', 'Операция қосу')}
             </button>
           </div>
-          {problem && <Alert>{problem}</Alert>}
           <div className="row build-footer">
             <small>
               {t(

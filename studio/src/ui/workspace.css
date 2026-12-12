@@ -788,3 +788,40 @@ dialog::backdrop {
   height: auto;
   min-height: 30px;
 }
+.draft-notice,
+.load-summary {
+  background: var(--tint);
+  padding: 12px 14px;
+  color: var(--quiet);
+  font-size: 12.5px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.draft-notice {
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.step-image[draggable] {
+  cursor: grab;
+  user-select: none;
+}
+.step-image[draggable]:active {
+  cursor: grabbing;
+}
+.build-step.dragging {
+  background: var(--wash);
+}
+.load-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  margin-top: 14px;
+}
+.load-summary b {
+  margin-left: 5px;
+}
+.load-summary small {
+  flex: 1 0 100%;
+}

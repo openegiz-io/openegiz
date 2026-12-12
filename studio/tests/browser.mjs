@@ -183,6 +183,14 @@ try {
   await seen('10 min');
   await click('What if…');
   await seen('2 min');
+  await click('Builder');
+  await click('Copy reference route');
+  const stages = page.locator('.build-step');
+  assert.equal(await stages.count(), 2);
+  assert.equal(await stages.first().getByRole('textbox').inputValue(), 'Cut');
+  assert.equal(await stages.last().getByLabel('Minutes').inputValue(), '3');
+  await stages.first().locator('.step-image').dragTo(stages.last());
+  assert.equal(await stages.first().getByRole('textbox').inputValue(), 'Test');
   await click('Import');
   await imported(
     'points.csv',
@@ -192,6 +200,11 @@ try {
   await seen('points');
   await click('What if');
   await seen('Simulation needs more information');
+  await click('Builder');
+  await click('Copy reference route');
+  assert.equal(await stages.first().getByLabel('Minutes').inputValue(), '');
+  await click('Simulate and open');
+  assert.equal(await page.locator('.build-step input:invalid').count(), 2);
   await click('Import');
   const history = execFileSync('python3', ['-B', 'scripts/example-mine-log.py'], {
     maxBuffer: 2 * 1024 * 1024,
