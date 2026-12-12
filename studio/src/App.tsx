@@ -33,6 +33,7 @@ import {
 } from './domain/project';
 import { download, readProject, removeProject, saveProject } from './store';
 import { LanguageContext, languages, useWords, type Language } from './ui/language';
+import { energyModel } from './twin/energy';
 import { TwinBuilder } from './twin/TwinBuilder';
 import { Process } from './ui/Process';
 import { Journal } from './ui/Journal';
@@ -400,6 +401,10 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
           }}
           example={(id) => create(exampleProject(id, exampleName(id)))}
           build={() => go('builder')}
+          energy={() => {
+            const model = energyModel(t);
+            return create(designProject(model.name, model));
+          }}
           design={(name) => create(designProject(name))}
           upload={openImport}
         />

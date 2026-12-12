@@ -53,6 +53,7 @@ import { Parts } from './Parts';
 import { Library } from './Library';
 import { Inspector, IssueList, WireDialog } from './Inspector';
 import { ModelDialog, NewModel, Versions, exportDrawing } from './BuilderDialogs';
+import { Series } from './Series';
 import { StudyDialog } from './StudyDialog';
 import { Simulation, useActivity } from './Simulation';
 import '@xyflow/react/dist/style.css';
@@ -86,6 +87,7 @@ function Editor({ project, log, update, create }: Props) {
   const [stretch, setStretch] = useState(() => (window.innerWidth <= 610 ? 1.8 : 1));
   const [requestFit, request] = useState(0);
   const [evaluation, evaluate] = useState<Evaluation | null>(null);
+  const [sampleIndex, seek] = useState(0);
   const [pending, working] = useState(false);
   const [state, status] = useState<'ready' | 'saving' | 'saved' | 'error'>('ready');
   const writes = useRef(0);
@@ -120,6 +122,7 @@ function Editor({ project, log, update, create }: Props) {
     const first =
       doc.blocks.find((b) => b.asset === 'oven') ??
       doc.blocks.find((b) => b.kind === 'station') ??
+      doc.blocks.findLast((b) => b.kind === 'formula') ??
       doc.blocks[0];
     return first ? [first.id] : [];
   });
@@ -129,6 +132,11 @@ function Editor({ project, log, update, create }: Props) {
     doc.blocks.some((b) => b.kind === 'station') ||
     (doc.blocks.some((b) => b.kind === 'input') && doc.blocks.some((b) => b.kind === 'formula'));
   const playback = useActivity(evaluation?.run?.log);
+  const numeric = evaluation?.series.size && !evaluation.run ? evaluation.series : null;
+  const nodeReport = useMemo(() => {
+    if (!numeric) return evaluation ?? report;
+    return { issues, values: new Map([...numeric].map(([key, samples]) => [key, samples[sampleIndex]])) };
+  }, [numeric, evaluation, report, issues, sampleIndex]);
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width:950px)');
@@ -304,15 +312,16 @@ function Editor({ project, log, update, create }: Props) {
       tell('');
       const check = execute(doc);
       evaluate(check);
+      seek(doc.count - 1);
       if (check.issues.length) {
         setIssues(true);
         return;
       }
-      if (!check.run) {
+      if (!check.run && !check.series.size) {
         tell(
           t(
-            'Values evaluated. Add an operation to simulate a process.',
-            'Значения рассчитаны. Для симуляции процесса добавь операцию.',
+            'Add a parameter, formula or operation.',
+            'Добавь параметр, формулу или операцию.',
             'Мәндер есептелді. Процесті үлгілеу үшін операция қосыңыз.',
           ),
         );
@@ -593,7 +602,7 @@ function Editor({ project, log, update, create }: Props) {
             doc={doc}
             selected={ids}
             setSelected={select}
-            report={evaluation ?? report}
+            report={nodeReport}
             counts={evaluation?.run ? evaluation.counts : undefined}
             busy={playback.active}
             onChange={change}
@@ -603,6 +612,16 @@ function Editor({ project, log, update, create }: Props) {
             requestFit={requestFit}
             stretch={stretch}
           />
+          {numeric && (
+            <Series
+              doc={doc}
+              series={numeric}
+              index={sampleIndex}
+              seek={seek}
+              initial={ids[0]}
+              close={() => evaluate(null)}
+            />
+          )}
           {evaluation?.run && (
             <Simulation
               run={evaluation.run}
@@ -647,7 +666,7 @@ function Editor({ project, log, update, create }: Props) {
             remove={discard}
             focus={focus}
             link={() => open('connect')}
-            report={report}
+            report={evaluation ? { ...report, issues: evaluation.issues } : report}
             sync={() => open('signals')}
           />
         )}

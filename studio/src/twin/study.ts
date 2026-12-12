@@ -67,6 +67,6 @@ export function sample(doc: Blueprint, f: Factor, input: number, measure: Measur
   const result =
     measure === 'cycle' || measure === 'wait' || measure === 'span'
       ? trial.run?.[measure]
-      : trial.values.get(measure.slice('formula:'.length));
+      : trial.series.get(measure.slice('formula:'.length))?.at(-1);
   return { input, result: result ?? null };
 }

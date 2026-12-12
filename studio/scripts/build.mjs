@@ -11,7 +11,7 @@ await build({
           groups: [
             {
               name: 'canvas',
-              test: /node_modules\/(@xyflow|d3-|zustand|classcat|react-compiler-runtime)/,
+              test: /node_modules\/(@xyflow|d3-|zustand|classcat)/,
               priority: 2,
             },
             { name: 'vendor', test: /node_modules/ },
@@ -26,7 +26,6 @@ const dependencies = [
   '@xyflow/system',
   'classcat',
   'zustand',
-  'react-compiler-runtime',
   'd3-color',
   'd3-dispatch',
   'd3-drag',
@@ -51,7 +50,7 @@ const notices = await Promise.all(
     const path = 'node_modules/' + name;
     const { version } = JSON.parse(await readFile(path + '/package.json', 'utf8'));
     const file = name === 'classcat' ? 'LICENSE.md' : 'LICENSE';
-    const licensePath = name === 'react-compiler-runtime' ? 'node_modules/react/LICENSE' : path + '/' + file;
+    const licensePath = path + '/' + file;
     return name + ' ' + version + '\n\n' + (await readFile(licensePath, 'utf8'));
   }),
 );

@@ -137,8 +137,8 @@ export function StudyDialog({ doc, selected, apply, close }: Props) {
       >
         <p>
           {t(
-            'Only one input changes. Each trial starts with the same seed and case count. The original value is shown as a reference.',
-            'Меняется один параметр. У всех расчётов одинаковое зерно и число партий. Исходное значение добавляется для сравнения.',
+            'Only one input changes. Each trial starts with the same seed and number of cases or steps. The original value is shown as a reference.',
+            'Меняется один параметр. У расчётов одинаковое зерно и число партий или шагов. Исходное значение добавляется для сравнения.',
             'Бір параметр өзгереді. Әр есепте бастапқы мән мен партия саны бірдей. Ағымдағы мән салыстыру үшін қосылады.',
           )}
         </p>
@@ -203,9 +203,9 @@ export function StudyDialog({ doc, selected, apply, close }: Props) {
         {measure.startsWith('formula:') && (
           <small>
             {t(
-              'Formula output for case 1.',
-              'Значение формулы для первой партии.',
-              'Бірінші партия үшін формула мәні.',
+              'Formula output at the final sample.',
+              'Значение формулы на последнем шаге.',
+              'Соңғы қадамдағы формула мәні.',
             )}
           </small>
         )}

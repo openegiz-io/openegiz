@@ -15,6 +15,7 @@ type Props = {
   rename: (name: string) => Promise<void>;
   remove: (p: Workspace) => Promise<void>;
   example: (kind: Example) => Promise<void>;
+  energy: () => Promise<void>;
   design: (name: string) => Promise<void>;
   build: () => void;
   upload: () => void;
@@ -29,6 +30,7 @@ export function Projects({
   remove,
   example,
   design,
+  energy,
   build,
   upload,
 }: Props) {
@@ -104,6 +106,19 @@ export function Projects({
             </button>
           ))}
         </div>
+        <button className="tb-energy" disabled={busy} onClick={() => action(energy)}>
+          <Machine asset="oven" />
+          <span>
+            <strong>{t('Oven · Energy', 'Печь · Энергия', 'Пеш · Энергия')}</strong>
+            <small>
+              {t(
+                'Twin Builder · Power, energy and cost over time',
+                'Twin Builder · Мощность, энергия и стоимость по шагам',
+                'Twin Builder · Қуат, энергия және құн',
+              )}
+            </small>
+          </span>
+        </button>
         <h3>{t('Saved in this browser', 'Сохранено в этом браузере', 'Осы браузерде сақталған')}</h3>
         {catalog.map((p) => (
           <div className="project-line row" key={p.id}>

@@ -98,6 +98,8 @@ const ports: Record<Relation, [Position, Position]> = {
 function sockets(wire: Link, a: Block, b: Block, returnLane: boolean) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
+  if (wire.kind === 'signal' && dx > NODE_W && b.kind === 'formula' && Math.abs(dy) < NODE_H)
+    return ['signal-out-right', 'signal-in-left'];
   if (wire.kind !== 'flow') return [wire.kind + '-out', wire.kind + '-in'];
   if (a === b) return ['flow-out', 'flow-in'];
   if (Math.abs(dx) < NODE_W * 0.75 && Math.abs(dy) > NODE_H)
@@ -121,6 +123,8 @@ function ComponentNode({ data, selected }: NodeProps<Item>) {
     measure(b.id);
   }, [signature, b.id, measure]);
   const extras = new Map<string, Position>([
+    ['signal-out-right', Position.Right],
+    ['signal-in-left', Position.Left],
     ['flow-out-bottom', Position.Bottom],
     ['flow-in-top', Position.Top],
     ['flow-out-top', Position.Top],
@@ -225,7 +229,7 @@ function ComponentNode({ data, selected }: NodeProps<Item>) {
             className={'tb-port ' + name}
             type={name.includes('-out-') ? 'source' : 'target'}
             position={position}
-            title={captions(t).links.flow}
+            title={name.startsWith('signal') ? captions(t).links.signal : captions(t).links.flow}
           />
         ) : null,
       )}

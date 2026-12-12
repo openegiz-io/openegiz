@@ -120,7 +120,6 @@ export function message(t: Translate, f: Finding): string {
       'Превышен лимит 60 операций, 240 переходов или 25 000 событий.',
       '60 операция, 240 өту немесе 25 000 оқиға шегінен асты.',
     ),
-    missingSignal: t('Missing input', 'Нет входного значения', 'Кіріс мәні жоқ'),
   };
   return [errors[f.code], f.detail, f.caseNumber ? t('Case', 'Партия', 'Партия') + ' ' + f.caseNumber : null]
     .filter(Boolean)

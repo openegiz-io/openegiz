@@ -35,7 +35,7 @@ const ops = new Map<string, [number, (l: number, r: number) => number]>([
   ['%', [4, (a, b) => a % b]],
   ['^', [6, (a, b) => a ** b]],
 ]);
-export const reserved = new Set(['base', 'n', 'visit', 'if', ...functions.keys()]);
+export const reserved = new Set(['base', 'n', 'visit', 'step', 't', 'prev', 'if', ...functions.keys()]);
 export const identifier = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
 export interface Equation {
   variables: ReadonlySet<string>;

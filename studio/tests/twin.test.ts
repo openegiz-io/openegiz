@@ -218,3 +218,23 @@ test('saved assemblies recursively include members and inputs, rebind symbols on
   const standalone = insert(blank('Other'), part);
   assert.equal(execute(standalone.doc).run!.log.nodes.get('station')!.service, 10 * MINUTE);
 });
+
+test('sampled equations integrate the Example Oven profile and expose the last sample for parameter studies', async () => {
+  const { energyModel } = await import('../src/twin/energy');
+  const { sample, factors } = await import('../src/twin/study');
+  const doc = energyModel((en) => en);
+  const result = execute(doc);
+  assert.deepEqual(result.issues, []);
+  assert.equal(result.run, null);
+  const readings = result.series.get('n3')!;
+  assert.equal(readings.length, 16);
+  // The first two hours run at 40% of 12 kW, six hours at full power.
+  const kwh = 2 * 12 * 0.4 + 6 * 12;
+  assert.ok(Math.abs(readings.at(-1)! - kwh) < 1e-8);
+  assert.ok(Math.abs(result.series.get('n5')!.at(-1)! - kwh * 25) < 1e-8);
+  const price = factors(doc).find((f) => f.block === 'n4')!;
+  assert.ok(Math.abs(sample(doc, price, 30, 'formula:n5').result! - kwh * 30) < 1e-8);
+  const invalid = editBlock(doc, 'n2', { expr: 'power/(n-4)' });
+  assert.equal(execute(invalid).issues[0].caseNumber, 4);
+  assert.equal(execute(invalid).series.size, 0);
+});

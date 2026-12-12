@@ -110,9 +110,11 @@ function Equation({
       ) : (
         <div className="tb-answer">
           <span>
-            {block
-              ? t('First case', 'Первая партия', 'Бірінші партия')
-              : t('Share at first visit', 'Доля при первом визите', 'Алғашқы үлес')}
+            {block?.kind === 'formula'
+              ? t('First sample', 'Первый шаг', 'Бірінші қадам')
+              : block
+                ? t('First case', 'Первая партия', 'Бірінші партия')
+                : t('Share at first visit', 'Доля при первом визите', 'Алғашқы үлес')}
           </span>
           <strong>
             {value === undefined ? '—' : number(block ? value : value * 100) + ' ' + (block ? unit : '%')}
@@ -149,6 +151,15 @@ function Equation({
             'n — партия нөмірі, 1-ден басталады. visit — келу реті. base — минутпен бастапқы уақыт. Айнымалыларды қосыңыз.',
           )}
         </p>
+        {block?.kind === 'formula' && (
+          <p>
+            {t(
+              't is the start of this sample in minutes, step is its length and prev is this formula’s last output.',
+              't — начало шага в минутах, step — его длина, prev — предыдущий результат этой формулы.',
+              't — қадам басы минутпен, step — ұзақтығы, prev — формуланың алдыңғы нәтижесі.',
+            )}
+          </p>
+        )}
         <code>+ - * / % ^ &lt; &lt;= == != &gt;= &gt;</code>
         <code>min max abs floor ceil round sqrt clamp if</code>
         <code>
@@ -165,6 +176,7 @@ function Equation({
 function variables(doc: Blueprint, b: Block) {
   const names = ['n'];
   if (b.kind === 'station') names.unshift('base');
+  if (b.kind === 'formula') names.push('t', 'step', 'prev');
   if (b.kind === 'station' || b.kind === 'source') names.push('visit');
   return names.concat(
     doc.links
@@ -217,7 +229,10 @@ function ObjectPanel({
   const { t } = useWords();
   const edit = (patch: Partial<Block>) => change(editBlock(doc, b.id, patch));
   const found = report.issues.filter(
-    (f) => f.id === b.id && !['syntax', 'undefined', 'nonFinite', 'duration', 'tooComplex'].includes(f.code),
+    (f) =>
+      f.id === b.id &&
+      (f.caseNumber !== undefined ||
+        !['syntax', 'undefined', 'nonFinite', 'duration', 'tooComplex'].includes(f.code)),
   );
   const attached = doc.links.filter((e) => e.from === b.id || e.to === b.id);
   const { kinds, links } = captions(t);
@@ -253,6 +268,16 @@ function ObjectPanel({
               commit={(unit) => edit({ unit })}
             />
           </div>
+          {b.kind === 'formula' && /\bprev\b/.test(b.expr) && (
+            <Numeric
+              title={t('Initial value of prev', 'Начальное значение prev', 'Бастапқы prev мәні')}
+              value={b.value}
+              commit={(value) => edit({ value })}
+              min={-1e12}
+              max={1e12}
+              step="any"
+            />
+          )}
           {b.kind === 'input' && (
             <Numeric
               title={t('Value', 'Значение', 'Мәні')}

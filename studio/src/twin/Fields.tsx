@@ -116,6 +116,7 @@ export function Numeric({
 }
 export function Settings({ doc, change }: { doc: Blueprint; change: (next: Blueprint) => void }) {
   const { t } = useWords();
+  const process = doc.blocks.some((b) => b.kind === 'station');
   return (
     <>
       <Text
@@ -125,7 +126,7 @@ export function Settings({ doc, change }: { doc: Blueprint; change: (next: Bluep
       />
       <div className="tb-pair">
         <Numeric
-          title={t('Cases', 'Партий', 'Партия саны')}
+          title={process ? t('Cases', 'Партий', 'Партия саны') : t('Samples', 'Число шагов', 'Қадам саны')}
           value={doc.count}
           min={1}
           max={500}
@@ -139,27 +140,37 @@ export function Settings({ doc, change }: { doc: Blueprint; change: (next: Bluep
           step="any"
           commit={(cadence) => change({ ...doc, cadence })}
         />
-        <Numeric
-          title={t('Variation, ±%', 'Разброс, ±%', 'Ауытқу, ±%')}
-          value={doc.spread}
-          min={0}
-          max={75}
-          commit={(spread) => change({ ...doc, spread })}
-        />
-        <Numeric
-          title={t('Seed', 'Зерно', 'Бастапқы мән')}
-          value={doc.seed}
-          min={0}
-          max={2147483647}
-          commit={(seed) => change({ ...doc, seed })}
-        />
+        {process && (
+          <>
+            <Numeric
+              title={t('Variation, ±%', 'Разброс, ±%', 'Ауытқу, ±%')}
+              value={doc.spread}
+              min={0}
+              max={75}
+              commit={(spread) => change({ ...doc, spread })}
+            />
+            <Numeric
+              title={t('Seed', 'Зерно', 'Бастапқы мән')}
+              value={doc.seed}
+              min={0}
+              max={2147483647}
+              commit={(seed) => change({ ...doc, seed })}
+            />
+          </>
+        )}
       </div>
       <small>
-        {t(
-          'Spacing sets the time between case releases. The seed controls routing and service variation.',
-          'Интервал определяет время между поступлениями. Зерно задаёт выбор маршрутов и разброс длительностей.',
-          'Аралық партиялар арасындағы уақытты анықтайды. Бастапқы мән бағыт пен ұзақтық ауытқуын анықтайды.',
-        )}
+        {!process
+          ? t(
+              'The first sample starts at t = 0. Step length is in minutes.',
+              'Первый шаг начинается в момент t = 0. Интервал задаётся в минутах.',
+              'Бірінші қадам t = 0 уақытында басталады. Аралық минутпен берілген.',
+            )
+          : t(
+              'Spacing sets the time between case releases. The seed controls routing and service variation.',
+              'Интервал определяет время между поступлениями. Зерно задаёт выбор маршрутов и разброс длительностей.',
+              'Аралық партиялар арасындағы уақытты анықтайды. Бастапқы мән бағыт пен ұзақтық ауытқуын анықтайды.',
+            )}
       </small>
     </>
   );

@@ -630,7 +630,7 @@
   font-family: var(--mono);
   font-size: 13px;
 }
-.tb-node-main span .lucide {
+.tb-node-main div span .lucide {
   width: 13px;
   height: 13px;
 }
@@ -1540,4 +1540,115 @@
 }
 .tb-saved .lucide:last-child {
   opacity: 1;
+}
+.tb-node .tb-port.signal-out-right,
+.tb-node .tb-port.signal-in-left {
+  --port: var(--signal);
+  border-radius: 4px;
+}
+.tb-node .tb-port.signal-out-right {
+  background: var(--signal);
+  box-shadow: inset 0 0 0 2px white;
+}
+.tb-energy {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px 16px;
+  gap: 13px;
+  background: #f7f6fd;
+  border: 1px solid #dcd7ed;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.tb-energy svg {
+  width: 56px;
+  height: 51px;
+}
+.tb-energy small {
+  display: block;
+  margin-top: 5px;
+}
+.tb-energy:hover {
+  background: #efeafd;
+  border-color: #c8bdf0;
+}
+.tb-series {
+  flex-shrink: 0;
+  min-height: 130px;
+  padding: 10px 18px 12px;
+  border-top: 1px solid var(--line);
+}
+.tb-series > .row:first-child strong {
+  font-size: 16px;
+  color: var(--signal);
+  margin-left: 7px;
+}
+.tb-series .control {
+  padding: 6px 9px;
+  max-width: 48%;
+}
+.tb-series .row:last-child {
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.tb-plot {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  margin: 5px 0;
+}
+.tb-plot > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--sub);
+  min-width: 32px;
+  text-align: right;
+}
+.tb-plot-line {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.tb-plot-line svg {
+  width: 100%;
+  height: 82px;
+  display: block;
+  overflow: visible;
+}
+.tb-plot-line input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.tb-plot-line:focus-within {
+  outline: 2px solid #b2a8df;
+}
+@media (max-width: 610px) {
+  .tb-series {
+    padding: 8px 10px;
+  }
+  .tb-series .row {
+    gap: 5px;
+  }
+  .tb-series .row:first-child strong {
+    font-size: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tb-series .control {
+    max-width: 42%;
+    font-size: 12px;
+  }
+  .tb-plot-line svg {
+    height: 64px;
+  }
 }

@@ -31,11 +31,11 @@ export type IssueCode =
   | 'blocked'
   | 'emptyPath'
   | 'loop'
-  | 'size'
-  | 'missingSignal';
+  | 'size';
 export type Finding = { code: IssueCode; id?: string; detail?: string; caseNumber?: number };
 type Env = Map<string, number>;
 type Compiled = {
+  step: number;
   calc: Map<string, Equation>;
   inputs: Map<string, Block[]>;
   order: Block[];
@@ -51,6 +51,11 @@ function formulaError(error: unknown, id: string): Finding {
 }
 function context(plan: Compiled, b: Block, values: Map<string, number>, n: number, visit: number) {
   const env: Env = new Map([['n', n]]);
+  if (b.kind === 'formula') {
+    env.set('step', plan.step);
+    env.set('t', (n - 1) * plan.step);
+    env.set('prev', b.value);
+  }
   if (b.kind === 'station' || b.kind === 'source') env.set('visit', visit);
   if (b.kind === 'station') env.set('base', b.minutes);
   for (const input of plan.inputs.get(b.id) ?? []) {
@@ -71,10 +76,16 @@ function read(plan: Compiled, id: string, env: Env) {
     throw new Invalid(formulaError(e, id));
   }
 }
-function signals(plan: Compiled, n: number) {
+function signals(plan: Compiled, n: number, series: Map<string, number[]>) {
   const values = new Map<string, number>();
   for (const b of plan.order) {
-    const value = b.kind === 'input' ? b.value : read(plan, b.id, context(plan, b, values, n, 1));
+    // prev always refers to this formula's previous sample. Signal edges
+    // within the same sample are evaluated in topological order.
+    const row = series.get(b.id)!;
+    const env = context(plan, b, values, n, 1);
+    if (b.kind === 'formula') env.set('prev', row.at(-1) ?? b.value);
+    const value = b.kind === 'input' ? b.value : read(plan, b.id, env);
+    row.push(value);
     values.set(b.id, value);
   }
   return values;
@@ -171,7 +182,7 @@ export function checkBlueprint(doc: Blueprint): Review {
           issues.push({ code: 'emptyPath', id: e.id });
     }
   }
-  const plan: Compiled = { calc, inputs, order, out, entry, byId };
+  const plan: Compiled = { step: doc.cadence, calc, inputs, order, out, entry, byId };
   function equation(id: string, source: string, owner: Block) {
     try {
       const fn = compile(source);
@@ -208,6 +219,7 @@ export function checkBlueprint(doc: Blueprint): Review {
 }
 
 export type Evaluation = {
+  series: Map<string, number[]>;
   run: Run | null;
   counts: Map<string, number>;
   issues: Finding[];
@@ -216,7 +228,9 @@ export type Evaluation = {
 export function execute(doc: Blueprint): Evaluation {
   const { plan, values, issues } = checkBlueprint(doc);
   const counts = new Map<string, number>();
-  if (!plan?.entry) return { run: null, counts, issues, values };
+  const series = new Map<string, number[]>();
+  if (!plan) return { run: null, counts, issues, values, series };
+  for (const b of plan.order) series.set(b.id, []);
   const events: LogEvent[] = [];
   let current = 1;
   // Independent streams keep service variation from shifting route choices.
@@ -234,7 +248,8 @@ export function execute(doc: Blueprint): Evaluation {
   }
   try {
     for (current = 1; current <= doc.count; current++) {
-      const vars = signals(plan, current);
+      const vars = signals(plan, current, series);
+      if (!plan.entry) continue;
       const visits = new Map<string, number>();
       const caseId = 'T-' + String(current).padStart(3, '0');
       let at = doc.start + Math.round((current - 1) * doc.cadence * MINUTE);
@@ -262,16 +277,23 @@ export function execute(doc: Blueprint): Evaluation {
         node = plan.byId.get(next.to)!;
       }
     }
+    if (!events.length) return { run: null, values, counts, issues: [], series };
     const stations = doc.blocks
       .filter((b) => b.kind === 'station')
       .map((b) => ({ activity: b.name, capacity: b.capacity, servicePercent: 100 }));
     const run = dispatch(events, { stations, arrivalPercent: 100 }, 0);
     run.horizon = run.span;
     run.completedWithin = doc.count;
-    return { run, counts, issues: [], values };
+    return { run, counts, issues: [], values, series };
   } catch (e) {
     if (e instanceof Invalid)
-      return { run: null, counts: new Map(), issues: [{ ...e.finding, caseNumber: current }], values };
+      return {
+        run: null,
+        series: new Map(),
+        counts: new Map(),
+        issues: [{ ...e.finding, caseNumber: current }],
+        values,
+      };
     throw e;
   }
 }
