@@ -27,7 +27,7 @@ jobs:
 
   studio-e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
@@ -41,6 +41,8 @@ jobs:
         run: cd tests/e2e && npm ci --no-audit --no-fund && npx playwright-core install --with-deps chromium
       - name: Exercise Studio and its offline build
         run: make e2e-studio
+      - name: Verify Twin Builder against an isolated Eclipse Ditto cluster
+        run: make e2e-studio-ditto
 
   compose-e2e:
     # Keep this check name aligned with main's required status checks.

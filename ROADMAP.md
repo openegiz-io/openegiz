@@ -14,4 +14,6 @@ Maintain dependency pins and release checks, address operator feedback from self
 
 The [first local workspace](studio/README.md) links process mining, trace replay, line modelling, what-if experiments and follow-up validation. Its reference workflow is a shift at a bakery. The Example Mine also exercises reconstruction of process cases from Twin state history.
 
+[Twin Builder](studio/TWIN_BUILDER.md) adds editable models for routing, queues, sampled equations and equipment assemblies. It can start from a drawing, an event log or numeric properties of a Ditto Twin. Experiments can use a shared drawing and keep observations and results local.
+
 The next question for a pilot is how well the reconstructed cases and predicted cycle times agree with independently labelled shifts. Keep the source, model assumptions, intervention and subsequent measurements distinguishable when evaluating that evidence.

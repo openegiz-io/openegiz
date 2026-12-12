@@ -12,11 +12,11 @@
 
 OpenEgiz is an open-source industrial digital twin platform. Model physical assets as Twins in Eclipse Ditto, send live Telemetry over MQTT, and follow asset state and history in Grafana dashboards and optional 3D Scenes.
 
-## Explore a process in OpenEgiz Studio
+## Build and simulate in OpenEgiz Studio
 
 Run `make studio` with Node.js 22.12+ and npm. Open [Studio](http://127.0.0.1:5173/) to trace a bakery shift, compare routes, test a third oven and check the prediction against a second synthetic shift. Import an event log or an OpenEgiz state history to work with your own data. Studio runs locally without Docker and keeps projects in your browser.
 
-The [Studio guide](studio/README.md) covers the portable HTML file, data formats, model assumptions and validation.
+Open [Twin Builder](http://127.0.0.1:5173/?view=twin) to wire equipment, signals and equations on a canvas. Start a new Twin project without a log, derive a drawing from process history or load a Ditto Twin file. Run a parameter study and send the simulated event log to Process Mining. See the [Twin Builder walkthrough](studio/TWIN_BUILDER.md) and [Studio guide](studio/README.md) for offline builds, file formats and model limits.
 
 ## Quick start (Docker Compose)
 

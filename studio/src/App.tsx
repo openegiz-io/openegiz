@@ -79,7 +79,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
     ['twin', Workflow, t('Twin', 'Двойник', 'Егіз')],
     ['process', GitFork, t('Process', 'Процесс', 'Процесс')],
     ['log', ListTree, t('Events', 'Журнал', 'Журнал')],
-    ['builder', Box, t('Builder', 'Модель', 'Үлгі')],
+    ['builder', Box, t('Line', 'Линия', 'Желі')],
     ['experiments', FlaskConical, t('What if', 'Сценарии', 'Сценарий')],
     ['validation', ClipboardCheck, t('Validate', 'Проверка', 'Тексеру')],
   ] as const;

@@ -1,6 +1,6 @@
 # OpenEgiz Studio
 
-Studio is a local engineering workspace for process mining and discrete-event experiments. Start with a recorded event log, derive cycles from OpenEgiz Telemetry, or build a line from scratch. Test a proposed change, record the decision and check a second observation period. All examples in Studio are synthetic.
+Studio is a local engineering workspace for [visual Twin modelling](TWIN_BUILDER.md), process mining and simulation. Start with a recorded event log, derive cycles from OpenEgiz Telemetry, or build a line from scratch. Test a proposed change, record the decision and check a second observation period. All examples in Studio are synthetic.
 
 ![The bakery log with a rework branch, the Baking inspector and the shift timeline](../docs/img/studio-process.png)
 
@@ -8,9 +8,15 @@ Studio is a local engineering workspace for process mining and discrete-event ex
 
 Use Node.js 22.12 or later and npm. From the repository root run `make studio`. Open [Studio on loopback](http://127.0.0.1:5173/). Use the language selector or open the [Russian](http://127.0.0.1:5173/?lang=ru) or [Kazakh](http://127.0.0.1:5173/?lang=kk) view. Stop the server with Ctrl+C.
 
-The first build installs locked dependencies. It produces both a static site in `studio/dist/` and **one portable file** at `studio/dist/OpenEgiz-Studio.html`. Copy that file to another computer and open it in a modern browser. It includes scripts, fonts, illustrations and license notices. To build both artifacts without running a server, use `make test-studio`.
+The first build installs locked dependencies. It produces a static site in `studio/dist/` and two portable entry points. `OpenEgiz-Studio.html` starts in process analysis and `OpenEgiz-Twin-Builder.html` opens the drawing editor. Each HTML file includes the full application, fonts, illustrations and license notices. Copy either file to another computer and open it in a modern browser. Use `make test-studio` to build without starting a server.
 
-Studio runs independently of Grafana, Docker and the Extended API. It has no server-side project store, credentials or equipment control. The web build and portable file can have different browser storage. Use **Export → Project · JSON** to move a project between them.
+Studio runs independently of Grafana, Docker and the Extended API. Projects stay in the browser. [Optional Ditto synchronization](TWIN_BUILDER.md#exchange-with-eclipse-ditto) can read numeric features and exchange a drawing in a dedicated model Twin. Credentials are entered in the dialog for that session. Studio has no equipment control. The web build and portable file can have different browser storage. Use **Export → Project · JSON** to move a project between them.
+
+## Choose a modelling workflow
+
+- **Twin** opens the [visual Twin Builder](TWIN_BUILDER.md). Connect blocks, define branching rules, advance numerical equations and create new synthetic cases.
+- **Line** generates a sequential synthetic workload from a short table of stages.
+- **What if** replays the full current event log with fixed routes and service samples. It can also replay a log created by Twin Builder.
 
 ## First experiment
 
@@ -83,14 +89,14 @@ The script uses the repository's Python `Mine` class at a fixed one-second integ
 - **Map** uses a directly-follows graph. An arrow counts adjacent events in the same case. A solid line means at least half the frequency of the busiest edge. The share metric counts distinct cases visiting an edge. Repeated visits appear in the same trace. Cases match a reference only if the entire sequence matches.
 - **Cycle** on the map runs from the first start to the last observed end or point. **P90** uses linear interpolation between sorted values. A gap is the time from completion to the next start. Overlaps and unknown completions are omitted from gap means. The marker highlights the largest sum of gaps. Concurrent cases can accumulate more gap time than the length of a shift. The cause may involve transport, scheduling, recording delays or a capacity constraint.
 - **Playback** displays the full logged time range in 45 seconds at 1×. Playback speed has no effect on the simulated results. The timeline draws up to four lanes per activity. Use the inspector for exact concurrency.
-- **Builder** creates a separate synthetic project. Start with three editable stations or copy the reference route. Imported logs supply mean service times, peak concurrency and the median gap between case starts. Review missing durations, limits and independent copies of repeated steps. The builder supports up to 20 sequential stages, 64 slots per stage and 500 cases. Nominal load divides service time by the product of slots and arrival interval. Values above 100% indicate demand beyond nominal capacity. A seed controls the uniform variation of generated service samples.
+- **Line** creates a separate synthetic project. Start with three editable stations or copy the reference route. Imported logs supply mean service times, peak concurrency and the median gap between case starts. Review missing durations, limits and independent copies of repeated steps. The builder supports up to 20 sequential stages, 64 slots per stage and 500 cases. Nominal load divides service time by the product of slots and arrival interval. Values above 100% indicate demand beyond nominal capacity. A seed controls the uniform variation of generated service samples.
 - **Simulation** uses the full project log, independent of display filters. Each operation has a dedicated pool of identical slots. Initial capacity equals its observed peak concurrency, with at least one slot. The first start of a case sets its release. The arrival control scales the offsets from the first release. Each subsequent operation is ready at the previous completion. A chronological calendar schedules first-come, first-served arrivals, breaking ties by case order. Service times reuse individual recorded samples scaled by the configured percentage. Repeated visits to the same activity share the pool. There are no transport delays, outages or shared staff unless they are explicitly represented in the log.
 - **Results** include waiting at entry. The completion count uses the original log span as the horizon. The simulation continues until all cases finish. Logged and simulated queues may differ even for unchanged parameters. Inspect the baseline before interpreting any change.
 - **Validation** compares first-start to final-completion spans on both sides, excluding any unobserved entry queue. Absolute cycle error is the difference in mean cycle times in magnitude. Relative error uses the follow-up mean as denominator. Exact copies of the input or prediction are rejected. Check independence, workload, acquisition times and operating conditions yourself. Agreement of aggregate metrics alone cannot establish causation.
 
 ## Development
 
-`make studio-dev` runs the Vite dev server. `make test-studio` runs formatting checks, domain tests, TypeScript and both production builds. Use `cd studio && npm run format` to apply formatting. The [architecture decision](../docs/adr/0011-studio-workspace.md) explains the boundary with the live stack.
+`make studio-dev` runs the Vite dev server. `make test-studio` runs formatting checks, domain tests, TypeScript and both production builds. Use `cd studio && npm run format` to apply formatting. See [ADR-0011](../docs/adr/0011-studio-workspace.md) and [ADR-0012](../docs/adr/0012-visual-twin-builder.md) for local storage and the boundary with the live stack.
 
 For the browser test, use Python 3.10+ and a Chromium installation supported by the repository's [browser helper](../tests/e2e/browser.mjs).
 
@@ -99,4 +105,4 @@ For the browser test, use Python 3.10+ and a Chromium installation supported by 
 make e2e-studio
 ```
 
-The browser test serves the production site on an ephemeral loopback port. It checks import, route selection, playback, modelling, persistence, validation, locales and multiple viewport sizes. It then disables network access and opens the portable file. Dependencies and licenses for distribution are included in `dist/LICENSES.txt` and embedded in the portable file.
+The browser test serves the production site on an ephemeral loopback port. It checks import, route selection, playback, modelling, persistence, validation, locales and multiple viewport sizes. The tests also disable network access and open the portable files. Run `make e2e-studio-ditto` with Docker Compose for the optional integration test on an isolated cluster. Dependencies and licenses for distribution are included in `dist/LICENSES.txt` and embedded in the portable file.

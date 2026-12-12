@@ -6,6 +6,8 @@ This file records notable changes to OpenEgiz. It follows [Keep a Changelog](htt
 
 ### Added
 
+- [Visual Twin Builder](studio/TWIN_BUILDER.md) with editable process, signal and assembly graphs, reusable components, version snapshots, numerical signals, seeded process simulation and parameter studies. Studio projects with drawings use `openegiz.studio/2`. Earlier projects still open. Optional Ditto exchange is explicit and never sends equipment commands.
+
 - [OpenEgiz Studio](studio/README.md), a standalone EN/RU/KK workspace with process discovery, route comparison, Telemetry-to-event conversion, timeline replay, a line builder, deterministic what-if experiments and follow-up validation. Run `make studio` or open the generated portable HTML file. The Grafana and deployment paths are unchanged.
 - Normalized Telemetry schema ([ADR-0009](docs/adr/0009-normalized-telemetry-on-timescaledb.md)). Each Twin Event becomes Telemetry Records in the TimescaleDB table `telemetry`, with explicit `thing_id`, `feature`, `parent`, and `unit` dimensions and typed `value_num`, `value_str`, and `value_bool` columns. The latest value of each feature is kept in `telemetry_latest`.
 - Units defined on a Twin are attached to every record, including plain-JSON updates that carry only a value.

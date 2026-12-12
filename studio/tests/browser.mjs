@@ -208,7 +208,7 @@ try {
   await seen('10 min');
   await click('What if…');
   await seen('2 min');
-  await click('Builder');
+  await click('Line');
   await click('Copy reference route');
   const stages = page.locator('.build-step');
   assert.equal(await stages.count(), 2);
@@ -225,7 +225,7 @@ try {
   await seen('points');
   await click('What if');
   await seen('Simulation needs more information');
-  await click('Builder');
+  await click('Line');
   await click('Copy reference route');
   assert.equal(await stages.first().getByLabel('Minutes').inputValue(), '');
   await click('Simulate and open');
@@ -275,7 +275,7 @@ try {
   const selected = await page.locator('.station[aria-pressed=true]').boundingBox();
   const canvas = await page.locator('.flow').boundingBox();
   assert.ok(selected.x >= canvas.x && selected.x + selected.width <= canvas.x + canvas.width);
-  await click('Builder');
+  await click('Line');
   await input('Project', 'Mill');
   await click('Add activity');
   await click('Move up 4');
@@ -311,7 +311,7 @@ try {
     await click('Запустить симуляцию');
     await seen('Результат симуляции');
     await checkWidth();
-    await click('Модель');
+    await click('Линия');
     await seen('Конструктор линии');
     await checkWidth();
     await click('Импорт');

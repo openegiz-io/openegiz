@@ -1,6 +1,6 @@
 # Architecture
 
-OpenEgiz keeps the latest state of a Twin separate from the history of its Telemetry. [Studio](../studio/README.md) can reconstruct process cases from an exported history or import a separate event log. Its simulations and decision notes live in local projects. The deployed services below receive no writes from Studio.
+OpenEgiz keeps the latest state of a Twin separate from the history of its Telemetry. [Studio](../studio/README.md) can reconstruct process cases from an exported history or import a separate event log. Its runs and decision notes live in local projects. [Twin Builder](../studio/TWIN_BUILDER.md) can also read numeric features and exchange a model with Ditto on explicit user action. That optional path uses the HTTP API with the current dialog credentials. Simulation itself makes no network requests.
 
 ```mermaid
 flowchart LR

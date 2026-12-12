@@ -40,6 +40,10 @@ _Avoid_: Demo, lab, course scenario, contest scenario
 
 ### Process analysis in Studio
 
+**Drawing** — A Twin Builder model made of components, typed connections, expressions and run parameters. A draft can be edited independently of any completed run.
+
+**Signal** — A numeric value passed from a parameter or formula to another expression. A signal may use a snapshot of a numeric Twin feature.
+
 **Case** — One occurrence of a process, such as a batch or haul cycle. Its case ID groups activities across resources.
 
 **Process Event** — A recorded activity within a case, with a start, optional end and optional resource. An event may be derived from several Telemetry Records.
