@@ -1,6 +1,7 @@
 // Standalone production build on an ephemeral loopback port, no deployment needed.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { preview } from 'vite';
 import { launchChromium } from '../../tests/e2e/browser.mjs';
@@ -57,6 +58,11 @@ try {
   await seen('225');
   assert.equal(await page.locator('.station').count(), 6);
   assert.equal(await page.locator('.connections .edge').count(), 7);
+  await click('Baking · 1');
+  await seen('21');
+  assert.equal(await page.locator('.station').count(), 6);
+  await page.locator('.btn.filter-active').click();
+  await seen('225');
   await click('Variants 3');
   await seen('30 / 42');
   await page.locator('.route-list article').nth(1).getByRole('button', { name: 'Set as reference' }).click();
@@ -165,6 +171,51 @@ try {
   await seen('points');
   await click('What if');
   await seen('Simulation needs more information');
+  await click('Import');
+  const history = execFileSync('python3', ['-B', 'scripts/example-mine-log.py'], {
+    maxBuffer: 2 * 1024 * 1024,
+  });
+  await imported('Example-Mine.csv', history);
+  await seen('OpenEgiz · State history');
+  await seen('50');
+  assert.equal(await page.getByLabel('Cycle start').inputValue(), 'loading');
+  await click('Open project');
+  await seen('Example-Mine');
+  await seen('202');
+  await seen('Variants 2');
+  await click('Events');
+  await seen('org.openegiz.mine:truck-01');
+  await click('Export');
+  const fromTelemetry = JSON.parse(
+    await download(() => page.getByRole('button', { name: /Project · JSON/ }).click()),
+  );
+  assert.equal(fromTelemetry.derivation.samples, 11764);
+  assert.equal(fromTelemetry.derivation.twins, 2);
+  assert.deepEqual(fromTelemetry.derivation.ignored, ['queued_at_crusher', 'queued_at_excavator']);
+  assert.equal(fromTelemetry.events.filter((e) => e.activity === 'refueling').length, 2);
+  console.log('ok  Example Mine → 11,764 telemetry samples → 50 complete traces');
+  await click('Import');
+  await imported(
+    'long.csv',
+    'case_id,activity,start,end\n' +
+      Array.from(
+        { length: 12 },
+        (_, i) =>
+          'C,Station ' +
+          (i + 1) +
+          ',2026-05-18T' +
+          String(i).padStart(2, '0') +
+          ':00Z,2026-05-18T' +
+          String(i).padStart(2, '0') +
+          ':15Z',
+      ).join('\n'),
+  );
+  await click('Open project');
+  await select('Locate activity', 'Station 12');
+  await page.getByRole('heading', { name: 'Station 12', exact: true }).waitFor();
+  const selected = await page.locator('.station[aria-pressed=true]').boundingBox();
+  const canvas = await page.locator('.flow').boundingBox();
+  assert.ok(selected.x >= canvas.x && selected.x + selected.width <= canvas.x + canvas.width);
   await click('Builder');
   await input('Project', 'Mill');
   await click('Add activity');

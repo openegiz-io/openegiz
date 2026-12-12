@@ -15,7 +15,8 @@ import { useWords } from './language';
 import { Flow, type Selection } from './Flow';
 import { IconButton, Bar } from './common';
 import { Inspector } from './Inspector';
-import { Replay, usePlayhead } from './Replay';
+import { Replay } from './Replay';
+import { usePlayhead } from './usePlayhead';
 
 type Props = {
   log: Discovery;
@@ -26,17 +27,18 @@ type Props = {
   focus: string | null;
 };
 export function Process({ project, log, onScenario, onEvents, setReference, focus }: Props) {
-  const { t, duration, number } = useWords();
+  const { t, duration, number, resource } = useWords();
   const [routes, showRoutes] = useState(false);
   const [variant, setVariant] = useState<string | null>(null);
+  const [asset, setAsset] = useState<string | null>(null);
   const [deviations, setDeviations] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const reference = JSON.stringify(project.reference ?? log.variants[0].route);
   const refVariant = log.variants.find((v) => v.id === reference)!;
   const others = log.cases.length - refVariant.cases.length;
   const visible = useMemo(
-    () => selectCases(log, variant, null, deviations ? reference : null) ?? log,
-    [log, variant, deviations, reference],
+    () => selectCases(log, variant, asset, deviations ? reference : null) ?? log,
+    [log, variant, asset, deviations, reference],
   );
   const [choice, choose] = useState<Selection | null>(() => ({
     kind: 'node',
@@ -53,6 +55,7 @@ export function Process({ project, log, onScenario, onEvents, setReference, focu
         };
   const select = (s: Selection) => {
     choose(s);
+    setExpanded(false);
     setShowPanel(true);
   };
   useEffect(() => {
@@ -72,12 +75,13 @@ export function Process({ project, log, onScenario, onEvents, setReference, focu
     return () => window.removeEventListener('keydown', keydown);
   }, [expanded]);
   function filter(next: string | null, onlyDeviations = false) {
+    setAsset(null);
     setVariant(next);
     setDeviations(onlyDeviations);
     showRoutes(false);
   }
   const panel = showPanel && !expanded;
-  const filtered = variant !== null || deviations;
+  const filtered = variant !== null || deviations || !!asset;
   const referenceName = t('Reference', 'Эталон', 'Эталон');
   return (
     <div className={'process' + (expanded ? ' fullscreen' : '')}>
@@ -104,9 +108,13 @@ export function Process({ project, log, onScenario, onEvents, setReference, focu
             <div className="toolbar-end">
               {filtered ? (
                 <button className="btn filter-active" onClick={() => filter(null)}>
-                  {deviations
-                    ? t('Deviations', 'Отклонения', 'Ауытқулар')
-                    : 'V' + String(log.variants.findIndex((v) => v.id === variant) + 1).padStart(2, '0')}{' '}
+                  {asset ? (
+                    <span title={asset}>{resource(project, asset)}</span>
+                  ) : deviations ? (
+                    t('Deviations', 'Отклонения', 'Ауытқулар')
+                  ) : (
+                    'V' + String(log.variants.findIndex((v) => v.id === variant) + 1).padStart(2, '0')
+                  )}{' '}
                   <X />
                 </button>
               ) : (
@@ -223,6 +231,11 @@ export function Process({ project, log, onScenario, onEvents, setReference, focu
               selected={current}
               close={() => setShowPanel(false)}
               onScenario={onScenario}
+              onResource={(value) => {
+                filter(null);
+                setAsset(value);
+                if (window.innerWidth <= 970) setShowPanel(false);
+              }}
               onEvents={onEvents}
             />
           )}

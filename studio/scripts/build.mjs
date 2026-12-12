@@ -3,7 +3,11 @@ import { build } from 'vite';
 
 // The normal site can cache fonts and JS independently. The portable build
 // also runs from file://, including on a workstation without Node or Docker.
-await build();
+await build({
+  build: {
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] } } },
+  },
+});
 const dependencies = [
   'react',
   'react-dom',

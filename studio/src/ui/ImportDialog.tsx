@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FileInput, FileSpreadsheet, Upload } from 'lucide-react';
 import { fields, mapTable, readTable, writeCsv, type Mapping, type Table } from '../domain/csv';
 import { MAX_FILE, StudioError, type LogEvent } from '../domain/log';
 import { newProject, parseProject, type Project } from '../domain/project';
+import { deriveCycles, stateHistory, type Derivation, type StateHistory } from '../domain/telemetry';
 import { download } from '../store';
 import { Alert, Dialog } from './common';
 import { useWords } from './language';
@@ -10,7 +11,7 @@ import { useWords } from './language';
 type Props = {
   close: () => void;
   open: (project: Project) => Promise<void>;
-  followUp?: (source: { name: string; events: LogEvent[] }) => Promise<void>;
+  followUp?: (source: { name: string; events: LogEvent[]; derivation?: Derivation }) => Promise<void>;
 };
 export function ImportDialog({ close, open, followUp }: Props) {
   const { t, error, number } = useWords();
@@ -18,6 +19,18 @@ export function ImportDialog({ close, open, followUp }: Props) {
   const [name, setName] = useState('');
   const [table, setTable] = useState<Table>();
   const [mapping, setMapping] = useState<Mapping>();
+  const [history, setHistory] = useState<StateHistory | null>(null);
+  const [anchor, setAnchor] = useState('');
+  const [ignored, setIgnored] = useState<string[]>([]);
+  const [gap, setGap] = useState(0);
+  const cycles = useMemo(() => {
+    if (!history) return null;
+    try {
+      return deriveCycles(history, anchor, ignored, gap);
+    } catch (e) {
+      return { error: e };
+    }
+  }, [history, anchor, ignored, gap]);
   const [project, setProject] = useState<Project>();
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,6 +45,7 @@ export function ImportDialog({ close, open, followUp }: Props) {
     if (!f || busy) return;
     setProblem('');
     setTable(undefined);
+    setHistory(null);
     setProject(undefined);
     setBusy(true);
     try {
@@ -45,6 +59,17 @@ export function ImportDialog({ close, open, followUp }: Props) {
         setProject(data);
       } else {
         const data = readTable(content);
+        const telemetry = stateHistory(data);
+        if (telemetry) {
+          setHistory(telemetry);
+          setAnchor(telemetry.suggestedStart);
+          setGap(telemetry.suggestedGap);
+          setIgnored(
+            telemetry.states.filter(
+              (key) => key.startsWith('queued_at_') && key !== telemetry.suggestedStart,
+            ),
+          );
+        }
         setTable(data);
         setMapping(data.mapping);
         setName(f.name.replace(/\.[^.]+$/, '').slice(0, 100));
@@ -62,9 +87,11 @@ export function ImportDialog({ close, open, followUp }: Props) {
       if (project)
         await open({ ...project, name: name.trim(), id: crypto.randomUUID(), updatedAt: Date.now() });
       else if (table && mapping) {
-        const events = mapTable(table, mapping);
-        if (followUp) await followUp({ name: file, events });
-        else await open(newProject(name, 'csv', events, { file }));
+        if (cycles && 'error' in cycles) throw cycles.error;
+        const events = cycles?.events ?? mapTable(table, mapping);
+        const derivation = cycles?.derivation;
+        if (followUp) await followUp({ name: file, events, derivation });
+        else await open(newProject(name, derivation ? 'telemetry' : 'csv', events, { file, derivation }));
       }
     } catch (e) {
       setProblem(error(e));
@@ -163,36 +190,127 @@ export function ImportDialog({ close, open, followUp }: Props) {
         )}
         {table && mapping && (
           <>
-            <h3>{t('Map CSV columns', 'Сопоставление столбцов', 'Бағандарды сәйкестендіру')}</h3>
-            <div className="column-mapping">
-              {fields.map((field, i) => (
-                <label className="field" key={field}>
-                  {names[field]}
-                  {i < 3 ? ' *' : ''}
-                  <select
-                    value={mapping[field]}
-                    onChange={(e) => {
-                      setMapping({ ...mapping, [field]: +e.target.value });
-                      setProblem('');
-                    }}
-                  >
-                    <option value={-1}>—</option>
-                    {table.headers.map((h, index) => (
-                      <option key={index} value={index}>
-                        {h}
-                      </option>
+            {history ? (
+              <div className="telemetry-import">
+                <h3>OpenEgiz · {t('State history', 'История состояний', 'Күйлер тарихы')}</h3>
+                <p>
+                  {t(
+                    'Each Twin produces one case between two entries into the selected state. Studio omits incomplete cycles and splits the timeline at long sample gaps.',
+                    'Два входа одного двойника в выбранное состояние ограничивают цикл. Неполные циклы пропускаются. Длинные разрывы в показаниях разделяют историю.',
+                    'Бір егіздің таңдалған күйге екі рет кіруі циклді шектейді. Толық емес циклдер алынып тасталады. Ұзақ үзілістер тарихты бөледі.',
+                  )}
+                </p>
+                <div className="telemetry-fields">
+                  <label className="field">
+                    {t('Cycle start', 'Начало цикла', 'Цикл басы')}
+                    <select
+                      value={anchor}
+                      onChange={(e) => {
+                        setAnchor(e.target.value);
+                        setIgnored(ignored.filter((s) => s !== e.target.value));
+                        setProblem('');
+                      }}
+                    >
+                      {history.states.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    {t('Gap limit, s (0 disables)', 'Разрыв, с (0 выключает)', 'Үзіліс шегі, с (0 өшіреді)')}
+                    <input
+                      type="number"
+                      min={0}
+                      max={31536000}
+                      value={Number.isNaN(gap) ? '' : gap}
+                      onChange={(e) => {
+                        setGap(e.target.valueAsNumber);
+                        setProblem('');
+                      }}
+                    />
+                  </label>
+                </div>
+                <strong>{t('Treat these states as gaps', 'Считать паузами', 'Үзіліс ретінде санау')}</strong>
+                <div className="state-options">
+                  {history.states
+                    .filter((s) => s !== anchor)
+                    .map((s) => (
+                      <label key={s}>
+                        <input
+                          type="checkbox"
+                          checked={ignored.includes(s)}
+                          onChange={(e) => {
+                            setIgnored(e.target.checked ? [...ignored, s] : ignored.filter((x) => x !== s));
+                            setProblem('');
+                          }}
+                        />
+                        {s}
+                      </label>
                     ))}
-                  </select>
-                </label>
-              ))}
-            </div>
-            <small>
-              {t(
-                'ISO 8601, e.g. 2026-05-18T06:15:00+05:00. Times without an offset use UTC. End times enable simulation.',
-                'ISO 8601, например 2026-05-18T06:15:00+05:00. Без часового пояса используется UTC. Для симуляции укажи время окончания.',
-                'ISO 8601, мысалы 2026-05-18T06:15:00+05:00. Белдеусіз уақыт UTC ретінде оқылады. Үлгілеу үшін аяқталу уақытын көрсетіңіз.',
-              )}
-            </small>
+                </div>
+                {cycles &&
+                  ('error' in cycles ? (
+                    <Alert>{error(cycles.error)}</Alert>
+                  ) : (
+                    <div className="state-report" role="status">
+                      <span>
+                        {t('Readings', 'Показания', 'Көрсеткіштер')} <b>{number(history.samples)}</b>
+                      </span>
+                      <span>
+                        {t('Twins used', 'Двойники', 'Егіздер')} <b>{number(cycles.derivation.twins)}</b>
+                      </span>
+                      <span>
+                        {t('Full cycles', 'Полные циклы', 'Толық циклдер')} <b>{number(cycles.cycles)}</b>
+                      </span>
+                      <span>
+                        {t('Breaks', 'Разрывы', 'Үзілістер')} <b>{number(cycles.derivation.breaks)}</b>
+                      </span>
+                    </div>
+                  ))}
+                <small>
+                  {t(
+                    'Durations are estimates between sampled changes. Only derived events and settings are saved.',
+                    'Длительность оценивается по времени смены показаний. Сохраняются полученные события и настройки.',
+                    'Ұзақтық көрсеткіштер арасындағы уақытпен бағаланады. Тек есептелген оқиғалар мен параметрлер сақталады.',
+                  )}
+                </small>
+              </div>
+            ) : (
+              <>
+                <h3>{t('Map CSV columns', 'Сопоставление столбцов', 'Бағандарды сәйкестендіру')}</h3>
+                <div className="column-mapping">
+                  {fields.map((field, i) => (
+                    <label className="field" key={field}>
+                      {names[field]}
+                      {i < 3 ? ' *' : ''}
+                      <select
+                        value={mapping[field]}
+                        onChange={(e) => {
+                          setMapping({ ...mapping, [field]: +e.target.value });
+                          setProblem('');
+                        }}
+                      >
+                        <option value={-1}>—</option>
+                        {table.headers.map((h, index) => (
+                          <option key={index} value={index}>
+                            {h}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <small>
+                  {t(
+                    'ISO 8601, e.g. 2026-05-18T06:15:00+05:00. Times without an offset use UTC. End times enable simulation.',
+                    'ISO 8601, например 2026-05-18T06:15:00+05:00. Без часового пояса используется UTC. Для симуляции укажи время окончания.',
+                    'ISO 8601, мысалы 2026-05-18T06:15:00+05:00. Белдеусіз уақыт UTC ретінде оқылады. Үлгілеу үшін аяқталу уақытын көрсетіңіз.',
+                  )}
+                </small>
+              </>
+            )}
             <div className="preview-table">
               <table>
                 <thead>
@@ -227,7 +345,7 @@ export function ImportDialog({ close, open, followUp }: Props) {
         <button
           className="btn primary"
           onClick={submit}
-          disabled={!ready || busy || (!followUp && !name.trim())}
+          disabled={!ready || busy || !!(cycles && 'error' in cycles) || (!followUp && !name.trim())}
         >
           <Upload />
           {followUp

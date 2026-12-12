@@ -67,6 +67,18 @@ export function Flow({ project, log, selected, select, at, expanded, toggleExpan
       };
     });
   }
+  function locate(key: string) {
+    const point = layout.positions.get(key);
+    if (!point || factor === 0) return;
+    const target = Math.min(1.15, (bounds.w - 24) / width, (bounds.h - 62) / height);
+    if (target > 0)
+      setView({
+        zoom: target / factor,
+        x: (layout.width / 2 - point.x) * target,
+        y: (layout.height / 2 - point.y) * target,
+      });
+    select({ kind: 'node', key });
+  }
   function start(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0 || (e.target as Element).closest('button, select, .edge, .map-controls, .legend'))
       return;
@@ -110,6 +122,22 @@ export function Flow({ project, log, selected, select, at, expanded, toggleExpan
           <option value="cases">{t('Share of cases', 'Доля процессов', 'Процестер үлесі')}</option>
         </select>
       </div>
+      {(activities.length > 6 || factor < 0.55) && (
+        <div className="map-controls locate">
+          <select
+            aria-label={t('Locate activity', 'Найти операцию', 'Операцияны табу')}
+            value=""
+            onChange={(e) => locate(e.target.value)}
+          >
+            <option value="">{t('Locate activity', 'Найти операцию', 'Операцияны табу')}</option>
+            {activities.map(([key]) => (
+              <option key={key} value={key}>
+                {label(project, key)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="map-controls top-right">
         <IconButton label={t('Zoom out', 'Уменьшить', 'Кішірейту')} onClick={() => zoom(1 / 1.2)}>
           <Minus />
@@ -259,7 +287,7 @@ export function Flow({ project, log, selected, select, at, expanded, toggleExpan
         {peak && (
           <span>
             <i className="warning-swatch">!</i>
-            {t('Largest total gap', 'Максимум ожидания', 'Ең ұзақ жиынтық үзіліс')}
+            {t('Largest total gap', 'Максимум пауз суммарно', 'Ең ұзақ жиынтық үзіліс')}
           </span>
         )}
       </div>

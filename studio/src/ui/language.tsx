@@ -82,6 +82,21 @@ const errors: Record<Issue, Label> = {
     'Параметры выходят за пределы модели.',
     'Параметрлер үлгі шегінен тыс.',
   ],
+  noStates: [
+    'The telemetry export needs rows with feature=state and a text value.',
+    'В выгрузке телеметрии нужны строки с feature=state и текстовым значением.',
+    'Телеметрияда feature=state және мәтіндік мәні бар жолдар қажет.',
+  ],
+  noCycles: [
+    'No complete cycles. Choose a repeated entry state or a longer period.',
+    'Нет полных циклов. Выбери повторяющееся состояние входа или более длинный период.',
+    'Толық цикл жоқ. Қайталанатын кіріс күйін немесе ұзағырақ кезеңді таңдаңыз.',
+  ],
+  ambiguousState: [
+    'A Twin has conflicting states at the same millisecond.',
+    'Два разных состояния одного двойника в одну миллисекунду.',
+    'Бір миллисекундта бір егіздің екі түрлі күйі бар.',
+  ],
   sameLog: [
     'This is the source log. Choose an independent follow-up period.',
     'Это исходный журнал. Выбери независимый период для проверки.',
@@ -182,5 +197,18 @@ export function useWords() {
   return locales.get(useContext(LanguageContext))!;
 }
 export function assetFor(project: Project, activity: string): Asset {
+  if (project.origin === 'telemetry') {
+    switch (activity) {
+      case 'loading':
+        return 'loader';
+      case 'hauling':
+      case 'returning':
+        return 'truck';
+      case 'dumping':
+        return 'crusher';
+      case 'refueling':
+        return 'fuel';
+    }
+  }
   return project.line?.stages.find((s) => s.name === activity)?.asset ?? 'machine';
 }

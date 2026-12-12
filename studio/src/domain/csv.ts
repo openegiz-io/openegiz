@@ -98,10 +98,14 @@ export function readTable(input: string) {
 }
 export type Table = ReturnType<typeof readTable>;
 
-function time(value: string) {
+export function time(value: string) {
   // Parse ISO dates consistently, regardless of the operator's timezone. Reject
   // normalized invalid dates (for instance February 30) before offset conversion.
-  const iso = value.trim().replace(' ', 'T');
+  const iso = value
+    .trim()
+    .replace(' ', 'T')
+    .replace(/(\.\d{3})\d{1,6}(?=Z|[+-]|$)/, '$1')
+    .replace(/([+-]\d{2})$/, '$1:00');
   const match =
     /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?$/.exec(
       iso,

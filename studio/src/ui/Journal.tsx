@@ -130,6 +130,27 @@ export function Journal({
           {project.file || t('Synthetic events', 'Синтетические события', 'Синтетикалық оқиғалар')} · UTC
         </div>
       </div>
+      {project.derivation && project.events === log.events && (
+        <div className="state-report">
+          <span>
+            {t('Cycle start', 'Начало цикла', 'Цикл басы')} <b>{project.derivation.startState}</b>
+          </span>
+          <span>
+            {t('Twin count', 'Двойники', 'Егіздер')} <b>{project.derivation.twins}</b>
+          </span>
+          <span>
+            {t('Readings', 'Показания', 'Көрсеткіштер')} <b>{number(project.derivation.samples)}</b>
+          </span>
+          <span>
+            {t('Breaks', 'Разрывы', 'Үзілістер')} <b>{project.derivation.breaks}</b>
+          </span>
+          {project.derivation.ignored.length > 0 && (
+            <span>
+              {t('As gaps', 'Паузы', 'Үзілістер')} <b>{project.derivation.ignored.join(', ')}</b>
+            </span>
+          )}
+        </div>
+      )}
       <div className="data-scroll">
         <table>
           <thead>

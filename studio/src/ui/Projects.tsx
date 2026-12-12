@@ -118,7 +118,11 @@ export function Projects({
                     {title(p)}
                     <small>
                       {date(p.updatedAt)} ·{' '}
-                      {p.origin === 'csv' ? 'CSV' : t('Synthetic', 'Синтетика', 'Синтетика')}
+                      {p.origin === 'telemetry'
+                        ? 'OpenEgiz · ' + t('Telemetry', 'Телеметрия', 'Телеметрия')
+                        : p.origin === 'csv'
+                          ? 'CSV'
+                          : t('Synthetic', 'Синтетика', 'Синтетика')}
                     </small>
                   </span>
                   {p.id === project.id && <Check className="checked" />}

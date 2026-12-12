@@ -712,3 +712,49 @@ dialog::backdrop {
   display: grid;
   gap: 12px;
 }
+.telemetry-import {
+  font-size: 13px;
+}
+.telemetry-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+.state-options,
+.state-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  overflow-wrap: anywhere;
+}
+.state-options {
+  margin: 10px 0;
+  max-height: 132px;
+  overflow: auto;
+}
+.state-options label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.state-options input {
+  margin: 0;
+  accent-color: var(--teal);
+}
+.state-report {
+  padding: 10px 12px;
+  color: var(--deep);
+  font-size: 12px;
+  background: var(--wash);
+  border-radius: 7px;
+  margin: 12px 0;
+}
+.journal .state-report {
+  margin: 0 22px 12px;
+  max-height: 86px;
+  overflow: auto;
+}

@@ -14,8 +14,9 @@ type Props = {
   close: () => void;
   onScenario: (activity: string) => void;
   onEvents: (selection: Selection) => void;
+  onResource: (resource: string) => void;
 };
-export function Inspector({ log, project, selected, close, onScenario, onEvents }: Props) {
+export function Inspector({ log, project, selected, close, onScenario, onEvents, onResource }: Props) {
   const { label, t, number, duration, resource } = useWords();
   const edge = selected.kind === 'edge' ? log.edges.get(selected.key) : undefined;
   const node = log.nodes.get(edge?.to ?? selected.key);
@@ -50,7 +51,7 @@ export function Inspector({ log, project, selected, close, onScenario, onEvents 
             <h2>{name}</h2>
             {peak ? (
               <span className="hot-label">
-                {t('Longest total gap', 'Максимум ожидания', 'Ең ұзақ жиынтық үзіліс')}
+                {t('Longest total gap', 'Наибольшая сумма пауз', 'Ең ұзақ жиынтық үзіліс')}
               </span>
             ) : (
               <small>
@@ -148,12 +149,32 @@ export function Inspector({ log, project, selected, close, onScenario, onEvents 
             <h3>
               {t('Resources', 'Ресурсы', 'Ресурстар')} <small>{node.resources.size}</small>
             </h3>
-            {[...node.resources].slice(0, 5).map((r) => (
-              <div key={r} className="resource">
-                {resource(project, r)}
-              </div>
-            ))}
-            {node.resources.size > 5 && <small>+ {node.resources.size - 5}</small>}
+            <div className="resource-list">
+              {[...node.resources].slice(0, 100).map((r) => (
+                <button
+                  key={r}
+                  className="resource"
+                  title={t(
+                    'Show all cases using this resource',
+                    'Показать все процессы с этим ресурсом',
+                    'Осы ресурсты қолданған процестерді көрсету',
+                  )}
+                  onClick={() => onResource(r)}
+                >
+                  {resource(project, r)}
+                  <ChevronRight />
+                </button>
+              ))}
+            </div>
+            {node.resources.size > 100 && (
+              <small>
+                {t(
+                  'First 100. Search the event log for more.',
+                  'Первые 100. Остальные можно найти в журнале событий.',
+                  'Алғашқы 100. Қалғанын оқиға журналынан табыңыз.',
+                )}
+              </small>
+            )}
           </section>
         )}
         <button className="text-button" onClick={() => onEvents({ ...selected, scope: log.events })}>

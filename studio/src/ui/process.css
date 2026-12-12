@@ -618,3 +618,58 @@
   border: 5px solid transparent;
   border-top: 7px solid #195d8f;
 }
+.map-controls.locate {
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.map-controls.locate select {
+  max-width: 168px;
+}
+@media (max-width: 1110px), (max-height: 720px) {
+  .map-controls.locate {
+    top: auto;
+    bottom: 8px;
+    left: auto;
+    right: 10px;
+    transform: none;
+  }
+  .flow:has(.locate) .legend span:not(:first-child) {
+    display: none;
+  }
+}
+@media (max-width: 660px) {
+  .map-controls.locate {
+    bottom: 6px;
+  }
+  .flow:has(.locate) .legend {
+    display: none;
+  }
+}
+.resources .resource-list {
+  max-height: 178px;
+  overflow: auto;
+}
+.resources button.resource {
+  width: 100%;
+  padding-right: 4px;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1.5;
+}
+.resources button.resource .lucide {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--sub);
+}
+.resources button.resource:hover {
+  background: var(--wash);
+  color: var(--deep);
+}
+.filter-active span {
+  max-width: min(20vw, 260px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}

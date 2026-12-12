@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { checkSize, labelSchema, logSchema, MAX_FILE, StudioError, type LogEvent } from './log';
 import { lineSchema, generate, exampleLines, type Example } from './examples';
+import { derivationSchema } from './telemetry';
 import { discover } from './mining';
 import { ENGINE, matchesModel, modelSchema, canSimulate } from './simulation';
 
@@ -10,7 +11,9 @@ const scenarioSchema = z.object({
   createdAt: z.number().int().nonnegative().max(7258118400000),
   model: modelSchema,
   decision: z.string().max(2000).optional(),
-  followUp: z.object({ name: labelSchema, events: logSchema }).optional(),
+  followUp: z
+    .object({ name: labelSchema, events: logSchema, derivation: derivationSchema.optional() })
+    .optional(),
 });
 export type Scenario = z.infer<typeof scenarioSchema>;
 const projectSchema = z.object({
@@ -18,8 +21,9 @@ const projectSchema = z.object({
   engine: z.literal(ENGINE),
   id: labelSchema,
   name: labelSchema,
-  origin: z.enum(['bakery', 'mine', 'csv', 'builder']),
+  origin: z.enum(['bakery', 'mine', 'csv', 'builder', 'telemetry']),
   file: labelSchema.optional(),
+  derivation: derivationSchema.optional(),
   line: lineSchema.optional(),
   events: logSchema,
   updatedAt: z.number().int().nonnegative().max(7258118400000),
@@ -32,7 +36,7 @@ export function newProject(
   name: string,
   origin: Project['origin'],
   events: LogEvent[],
-  meta: Pick<Project, 'file' | 'line'> = {},
+  meta: Pick<Project, 'file' | 'line' | 'derivation'> = {},
 ): Project {
   checkSize(events);
   if (!labelSchema.safeParse(name).success) throw new StudioError('invalidProject');

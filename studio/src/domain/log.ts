@@ -12,7 +12,7 @@ export const labelSchema = z
   .min(1)
   .max(120)
   .regex(/^[^\p{Cc}]+$/u);
-const timestamp = z.number().int().min(-2208988800000).max(7258118400000);
+export const timestamp = z.number().int().min(-2208988800000).max(7258118400000);
 export const eventSchema = z
   .object({
     caseId: labelSchema,
@@ -37,6 +37,9 @@ export type Issue =
   | 'overlap'
   | 'missingDuration'
   | 'limit'
+  | 'noStates'
+  | 'noCycles'
+  | 'ambiguousState'
   | 'sameLog';
 export class StudioError extends Error {
   constructor(
