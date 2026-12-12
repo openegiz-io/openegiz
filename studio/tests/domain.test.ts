@@ -4,7 +4,7 @@ import { mapTable, readTable, writeCsv } from '../src/domain/csv';
 import { bakery, bakeryFollowUp, generate, lineSchema } from '../src/domain/examples';
 import { checkSize, edgeKey, MAX_EVENTS, percentile, type LogEvent } from '../src/domain/log';
 import { discover, firstDifference, selectCases } from '../src/domain/mining';
-import { exampleProject, parseProject, projectJson, sameLog } from '../src/domain/project';
+import { exampleProject, parseProject, projectJson, sameLog, nextPeriod } from '../src/domain/project';
 import { draftLine, lineLoad } from '../src/domain/line';
 import { inferModel, simulate, validateAgainst } from '../src/domain/simulation';
 
@@ -184,7 +184,7 @@ test('portable projects validate the engine, routes, station identity and holdou
   assert.throws(() => parseProject(JSON.stringify({ ...project, engine: 'old' })), {
     code: 'invalidProject',
   });
-  assert.throws(() => parseProject(JSON.stringify({ ...project, reference: ['none'] })), {
+  assert.throws(() => parseProject(JSON.stringify({ ...project, reference: [''] })), {
     code: 'invalidProject',
   });
   project.scenarios[0].followUp = { name: 'same', events: [...project.events].reverse() };
@@ -243,4 +243,25 @@ test('draft a line from measured activity durations and flag overload without fi
   const incomplete = draftLine(log, ['Review']);
   assert.equal(lineLoad(incomplete), null);
   assert.equal(lineSchema.safeParse(incomplete).success, false);
+});
+
+test('the next period keeps the prescribed route even when every case deviates', () => {
+  const project = exampleProject('bakery', 'Bakery');
+  const source = discover(project.events);
+  project.reference = ['Mixing', 'Required inspection', 'Packing'];
+  const scenario = {
+    name: 'More ovens',
+    id: 'experiment',
+    createdAt: 0,
+    model: inferModel(source),
+    followUp: bakeryFollowUp(),
+  };
+  const next = nextPeriod(project, scenario, 'Tuesday');
+  assert.notEqual(next.id, project.id);
+  assert.deepEqual(next.predecessor, { scenarioId: scenario.id, projectId: project.id });
+  assert.equal(next.scenarios.length, 0);
+  assert.deepEqual(parseProject(projectJson(next)).reference, project.reference);
+  const line = draftLine(discover(next.events), next.reference!);
+  assert.equal(line.stages[1].minutes, 0);
+  assert.equal(source.events[0].start + 86400000, next.events[0].start);
 });

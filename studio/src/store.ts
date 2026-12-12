@@ -1,4 +1,5 @@
 import type { Project, Workspace } from './domain/project';
+import { StudioError } from './domain/log';
 import { projectJson } from './domain/project';
 
 const PROJECTS = 'projects',
@@ -25,7 +26,7 @@ async function transact<T>(
       const tx = db.transaction(stores, mode);
       const request = run(tx);
       tx.oncomplete = () => resolve(request.result);
-      tx.onabort = () => reject(tx.error ?? new Error('Aborted'));
+      tx.onabort = () => reject(tx.error ?? new StudioError('conflict'));
     });
   } finally {
     db.close();

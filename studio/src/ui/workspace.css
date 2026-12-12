@@ -825,3 +825,18 @@ dialog::backdrop {
 .load-summary small {
   flex: 1 0 100%;
 }
+.reference-total {
+  margin-top: 14px;
+}
+.missing-reference {
+  margin-bottom: 14px;
+}
+.page-lead.row > div {
+  flex: 1;
+  min-width: min(320px, 100%);
+}
+@media (max-width: 860px) {
+  .page-lead.row > div {
+    flex-basis: 100%;
+  }
+}

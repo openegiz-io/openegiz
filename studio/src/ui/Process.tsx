@@ -6,14 +6,16 @@ import {
   Filter,
   GitFork,
   PanelRightOpen,
+  Pencil,
   Workflow,
   X,
 } from 'lucide-react';
 import { firstDifference, selectCases, type Discovery } from '../domain/mining';
+import { labelSchema } from '../domain/log';
 import type { Project } from '../domain/project';
 import { useWords } from './language';
 import { Flow, type Selection } from './Flow';
-import { IconButton, Bar } from './common';
+import { IconButton, Bar, Dialog } from './common';
 import { Inspector } from './Inspector';
 import { Replay } from './Replay';
 import { usePlayhead } from './usePlayhead';
@@ -33,9 +35,10 @@ export function Process({ project, log, onScenario, onEvents, setReference, focu
   const [asset, setAsset] = useState<string | null>(null);
   const [deviations, setDeviations] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const reference = JSON.stringify(project.reference ?? log.variants[0].route);
-  const refVariant = log.variants.find((v) => v.id === reference)!;
-  const others = log.cases.length - refVariant.cases.length;
+  const rule = project.reference ?? log.variants[0].route;
+  const reference = JSON.stringify(rule);
+  const refVariant = log.variants.find((v) => v.id === reference);
+  const others = log.cases.length - (refVariant?.cases.length ?? 0);
   const visible = useMemo(
     () => selectCases(log, variant, asset, deviations ? reference : null) ?? log,
     [log, variant, asset, deviations, reference],
@@ -95,6 +98,7 @@ export function Process({ project, log, onScenario, onEvents, setReference, focu
             </button>
             <button
               aria-pressed={routes}
+              aria-label={t('Variants', 'Варианты', 'Нұсқалар') + ' ' + log.variants.length}
               onClick={() => {
                 showRoutes(true);
                 playhead.seek(null);
@@ -159,8 +163,11 @@ export function Process({ project, log, onScenario, onEvents, setReference, focu
         <Variants
           project={project}
           log={log}
-          reference={refVariant.route}
-          compare={setReference}
+          reference={rule}
+          compare={(route) => {
+            setDeviations(false);
+            setReference(route);
+          }}
           filter={filter}
         />
       ) : (
@@ -255,6 +262,7 @@ type RoutesProps = {
 function Variants({ log, project, reference, compare, filter }: RoutesProps) {
   const { t, number, duration, label } = useWords();
   const [limit, setLimit] = useState(50);
+  const [editing, edit] = useState(false);
   const referenceId = JSON.stringify(reference);
   const exceptions = log.cases.filter((c) => c.variant !== referenceId).length;
   return (
@@ -271,11 +279,43 @@ function Variants({ log, project, reference, compare, filter }: RoutesProps) {
               )}
             </p>
           </div>
+          <button className="btn" onClick={() => edit(true)}>
+            <Pencil />
+            {t('Edit reference', 'Задать эталон', 'Эталонды өзгерту')}
+          </button>
           <button className="btn" disabled={!exceptions} onClick={() => filter(null, true)}>
             <Filter />
             {t('Deviations', 'Отклонения', 'Ауытқулар')} · {number(exceptions)}
           </button>
         </div>
+        {editing && (
+          <ReferenceEditor
+            project={project}
+            log={log}
+            reference={reference}
+            compare={(route) => {
+              compare(route);
+              edit(false);
+            }}
+            close={() => edit(false)}
+          />
+        )}
+        {exceptions === log.cases.length && (
+          <section className="sheet missing-reference">
+            <h3>
+              {t(
+                'Reference · no exact matches',
+                'Эталон · нет полных совпадений',
+                'Эталон · толық сәйкестік жоқ',
+              )}
+            </h3>
+            <div className="route-steps">
+              {reference.map((name, i) => (
+                <span key={i}>{label(project, name)}</span>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="route-list">
           {log.variants.slice(0, limit).map((v, i) => {
             const diff = firstDifference(v.route, reference);
@@ -326,5 +366,72 @@ function Variants({ log, project, reference, compare, filter }: RoutesProps) {
         )}
       </div>
     </div>
+  );
+}
+
+function ReferenceEditor({
+  project,
+  log,
+  reference,
+  compare,
+  close,
+}: Omit<RoutesProps, 'filter'> & { close: () => void }) {
+  const { t, label, number } = useWords();
+  const [text, setText] = useState(() => reference.map((s) => label(project, s)).join('\n'));
+  const known = new Map([...log.nodes.keys(), ...reference].map((key) => [label(project, key), key]));
+  const route = text
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => known.get(s) ?? s);
+  const valid =
+    route.length > 0 && route.length <= 25000 && route.every((s) => labelSchema.safeParse(s).success);
+  const match = log.variants.find((v) => v.id === JSON.stringify(route))?.cases.length ?? 0;
+  return (
+    <Dialog title={t('Edit reference', 'Задать эталон', 'Эталонды өзгерту')} close={close}>
+      <div className="dialog-content">
+        <p>
+          {t(
+            'Enter one activity per line, including required steps that never occurred. Select a name to append it.',
+            'Введи по одной операции в строке. Можно включить обязательные шаги, которых нет в журнале. Нажми на название, чтобы добавить его в конец.',
+            'Әр жолға бір операция енгізіңіз. Журналда кездеспеген міндетті қадамдарды қосуға болады. Соңына қосу үшін атауды таңдаңыз.',
+          )}
+        </p>
+        <textarea
+          aria-label={t('Required sequence', 'Эталонная последовательность', 'Эталон реті')}
+          rows={7}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <div className="changes">
+          {[...log.nodes.keys()].map((key) => (
+            <button key={key} onClick={() => setText(text.trimEnd() + '\n' + label(project, key))}>
+              {label(project, key)}
+            </button>
+          ))}
+        </div>
+        <p className="reference-total">
+          {valid
+            ? t('Matching cases', 'Полных совпадений', 'Толық сәйкестік') +
+              ' · ' +
+              number(match) +
+              ' / ' +
+              number(log.cases.length)
+            : t(
+                'Use 1–120 characters per name.',
+                'Укажи от 1 до 120 символов в названии.',
+                'Атауы 1–120 таңбадан тұруы керек.',
+              )}
+        </p>
+      </div>
+      <footer>
+        <button className="btn" onClick={close}>
+          {t('Cancel', 'Отмена', 'Бас тарту')}
+        </button>
+        <button className="btn primary" onClick={() => compare(route)} disabled={!valid}>
+          {t('Save reference', 'Сохранить эталон', 'Эталонды сақтау')}
+        </button>
+      </footer>
+    </Dialog>
   );
 }

@@ -97,6 +97,11 @@ const errors: Record<Issue, Label> = {
     'Два разных состояния одного двойника в одну миллисекунду.',
     'Бір миллисекундта бір егіздің екі түрлі күйі бар.',
   ],
+  conflict: [
+    'Another tab changed or removed this project. Your edit was not saved. Keep a local copy and reload.',
+    'Проект изменён или удалён в другой вкладке. Правка не сохранилась. Сохрани локальную копию и обнови страницу.',
+    'Жоба басқа қойындыда өзгертілді не жойылды. Өңдеу сақталмады. Көшірмені сақтап, бетті жаңартыңыз.',
+  ],
   sameLog: [
     'This log duplicates the source or prediction. Choose an independent period.',
     'Журнал повторяет исходные данные или прогноз. Выбери независимый период.',

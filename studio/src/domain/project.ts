@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { checkSize, labelSchema, logSchema, MAX_FILE, StudioError, type LogEvent } from './log';
-import { lineSchema, generate, exampleLines, type Example } from './examples';
+import { lineSchema, generate, exampleLines, bakeryFollowUpLine, type Example } from './examples';
 import { derivationSchema } from './telemetry';
 import { discover } from './mining';
 import { ENGINE, matchesModel, modelSchema, canSimulate, simulate } from './simulation';
@@ -33,7 +33,9 @@ const projectSchema = z.object({
   events: logSchema,
   updatedAt: z.number().int().nonnegative().max(7258118400000),
   scenarios: z.array(scenarioSchema).max(50),
+  // The prescribed route can include activities missing from this period.
   reference: z.array(labelSchema).min(1).max(25000).optional(),
+  predecessor: z.object({ projectId: labelSchema, scenarioId: labelSchema }).optional(),
 });
 export type Project = z.infer<typeof projectSchema>;
 export type Workspace = Pick<Project, 'id' | 'name' | 'origin' | 'updatedAt'>;
@@ -67,6 +69,22 @@ export function exampleProject(kind: Example, name: string) {
   };
 }
 
+export function nextPeriod(project: Project, scenario: Scenario, name: string): Project {
+  const follow = scenario.followUp;
+  if (!follow) throw new StudioError('invalidProject');
+  const origin = follow.example ? 'bakery' : follow.derivation ? 'telemetry' : 'csv';
+  const base = newProject(name, origin, follow.events, {
+    file: follow.name,
+    derivation: follow.derivation,
+    line: follow.example ? bakeryFollowUpLine() : undefined,
+  });
+  return {
+    ...base,
+    reference: project.reference ?? discover(project.events).variants[0].route,
+    predecessor: { projectId: project.id, scenarioId: scenario.id },
+  };
+}
+
 export function sameLog(a: LogEvent[], b: LogEvent[]) {
   if (a.length !== b.length) return false;
   const signature = (items: LogEvent[]) =>
@@ -81,8 +99,6 @@ export function parseProject(input: string): Project {
   try {
     const project = projectSchema.parse(JSON.parse(input));
     const log = discover(project.events);
-    if (project.reference && !log.variants.some((t) => t.id === JSON.stringify(project.reference)))
-      throw new StudioError('invalidProject');
     const ids = new Set<string>();
     if (project.scenarios.length && canSimulate(log)) throw new StudioError('invalidProject');
     for (const scenario of project.scenarios) {

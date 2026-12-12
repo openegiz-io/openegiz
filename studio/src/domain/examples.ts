@@ -103,13 +103,16 @@ export function generate(line: Line, example?: Example) {
 
 // A second synthetic shift is fixed independently of the user's experiment.
 // It always has three oven slots, different service draws and the next date.
-export function bakeryFollowUp() {
-  const line = {
+export function bakeryFollowUpLine(): Line {
+  return {
     ...bakery,
     seed: 773,
     spread: 16,
     stages: bakery.stages.map((stage) => (stage.asset === 'oven' ? { ...stage, capacity: 3 } : stage)),
   };
+}
+export function bakeryFollowUp() {
+  const line = bakeryFollowUpLine();
   const nextDay = 24 * 60 * MINUTE;
   const events = generate(line, 'bakery').map((e) => ({
     ...e,

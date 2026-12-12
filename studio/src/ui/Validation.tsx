@@ -4,7 +4,7 @@ import { bakeryFollowUp, MINUTE } from '../domain/examples';
 import { download } from '../store';
 import { writeCsv } from '../domain/csv';
 import { discover, type Discovery } from '../domain/mining';
-import type { Project, Scenario } from '../domain/project';
+import { nextPeriod, type Project, type Scenario } from '../domain/project';
 import { simulate, validateAgainst } from '../domain/simulation';
 import { useWords } from './language';
 import { Alert, Empty, Metric } from './common';
@@ -14,6 +14,7 @@ type Props = {
   log: Discovery;
   initial: Scenario | undefined;
   save: (s: Scenario) => Promise<boolean>;
+  create: (project: Project) => Promise<void>;
   upload: (s: Scenario) => void;
   back: (s?: Scenario) => void;
 };
@@ -68,8 +69,9 @@ export function Validation(props: Props) {
   );
 }
 
-function Review({ project, scenario, log, save, upload }: Props & { scenario: Scenario }) {
-  const { t, label, duration, number, date } = useWords();
+function Review({ project, scenario, log, save, upload, create }: Props & { scenario: Scenario }) {
+  const { t, label, duration, number, date, title, error } = useWords();
+  const [problem, setProblem] = useState('');
   const [note, setNote] = useState(scenario.decision ?? '');
   const [busy, setBusy] = useState(false);
   const result = useMemo(() => simulate(log, scenario.model), [log, scenario.model]);
@@ -96,6 +98,18 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
     setBusy(true);
     try {
       await save({ ...scenario, followUp: bakeryFollowUp() });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function continueAnalysis() {
+    if (!actual) return;
+    setBusy(true);
+    try {
+      const name = title(project).slice(0, 95) + ' · ' + new Date(actual.start).toISOString().slice(0, 10);
+      await create(nextPeriod(project, scenario, name));
+    } catch (e) {
+      setProblem(error(e));
     } finally {
       setBusy(false);
     }
@@ -172,7 +186,7 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
               : t('Import CSV', 'Загрузить CSV', 'CSV жүктеу')}
           </button>
         </div>
-        {project.origin === 'bakery' && !follow && (
+        {project.origin === 'bakery' && !project.predecessor && !follow && (
           <div className="trial-suggestion row follow-up">
             <p>
               {t(
@@ -193,6 +207,9 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
                 {t('Synthetic · 3 ovens', 'Учебная смена · 3 печи', 'Оқу ауысымы · 3 пеш')}
               </span>
             )}
+            <button className="btn" disabled={busy || !saved} onClick={continueAnalysis}>
+              {t('Open as new project', 'Открыть как новый проект', 'Жаңа жоба ретінде ашу')}
+            </button>
             <button
               className="text-button"
               onClick={() => download('follow-up.csv', writeCsv(follow.events))}
@@ -201,6 +218,7 @@ function Review({ project, scenario, log, save, upload }: Props & { scenario: Sc
             </button>
           </div>
         )}
+        {problem && <Alert>{problem}</Alert>}
         {!saved && (
           <small>
             {t(

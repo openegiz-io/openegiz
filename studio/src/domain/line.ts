@@ -11,7 +11,7 @@ export function draftLine(log: Discovery, route: string[], known?: Line): Line {
   const arrivals = log.cases.slice(1).map((t, i) => t.start - log.cases[i].start);
   const names = new Set<string>();
   const stages = route.map((activity) => {
-    const node = log.nodes.get(activity)!;
+    const node = log.nodes.get(activity);
     const template = byName.get(activity);
     let name = activity;
     let n = 1;
@@ -19,8 +19,8 @@ export function draftLine(log: Discovery, route: string[], known?: Line): Line {
     names.add(name);
     return {
       name,
-      minutes: template?.minutes ?? toMinutes(node.service),
-      capacity: template?.capacity ?? Math.max(1, node.peak),
+      minutes: template?.minutes ?? toMinutes(node?.service ?? null),
+      capacity: template?.capacity ?? Math.max(1, node?.peak ?? 0),
       asset: template?.asset ?? ('machine' as const),
     };
   });

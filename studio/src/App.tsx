@@ -284,6 +284,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
           )}
           {view === 'validation' && (
             <Validation
+              create={create}
               log={source}
               project={project}
               initial={scenario}

@@ -65,6 +65,15 @@ try {
   await seen('225');
   await click('Variants 3');
   await seen('30 / 42');
+  await click('Edit reference');
+  await input('Required sequence', 'Mixing\nAudited quality check\nPacking');
+  await seen('Matching cases · 0 / 42');
+  await click('Save reference');
+  await seen('Reference · no exact matches');
+  await click('Map');
+  await seen('Match');
+  await seen('0%');
+  await click('Variants 3');
   await page.locator('.route-list article').nth(1).getByRole('button', { name: 'Set as reference' }).click();
   await seen('Deviations · 33');
   await page.locator('.route-list article').first().getByRole('button', { name: 'Set as reference' }).click();
@@ -166,6 +175,21 @@ try {
   await select('Compare with', saved.scenarios[0].id);
   assert.match(await page.locator('.metric-hint').first().textContent(), /1 h 7 min/);
   assert.equal(await page.locator('.metric-value').first().textContent(), '1 h 32 min');
+  await click('Validate');
+  await click('Open as new project');
+  await seen('Copy of bakery · 2026-05-19');
+  await seen('1 h 8 min');
+  await click('Validate');
+  await seen('No saved scenario yet');
+  await click('Projects');
+  await page.locator('.project-link').filter({ hasText: 'Copy of bakery' }).first().waitFor();
+  await page
+    .locator('.project-link')
+    .filter({ hasText: 'Copy of bakery' })
+    .filter({ hasNotText: '2026-05-19' })
+    .click();
+  await click('Validate');
+  await seen('Synthetic · 3 ovens');
   console.log('ok  baseline, capacity sweep, scenario, decision, holdout, persistence and portable exports');
 
   await click('Import');
@@ -298,6 +322,41 @@ try {
     await checkWidth();
   }
   console.log('ok  EN/RU/KK; desktop, tablet and phone layouts');
+  const other = await context.newPage();
+  other.setDefaultTimeout(6000);
+  await other.goto(origin + '/?lang=en');
+  await other.getByRole('button', { name: 'Variants 2' }).click();
+  await page.goto(origin + '/?lang=en');
+  await click('Variants 2');
+  await click('Set as reference');
+  await seen('Deviations · 51');
+  await other.getByRole('button', { name: 'Set as reference' }).click();
+  await other.getByText(/Another tab changed/).waitFor();
+  await other.close();
+  await page.reload();
+  await click('Variants 2');
+  await seen('Deviations · 51');
+  const privateContext = await browser.newContext({ locale: 'en-US' });
+  await privateContext.addInitScript(() =>
+    Object.defineProperty(window, 'indexedDB', {
+      get() {
+        throw new Error('Storage disabled');
+      },
+    }),
+  );
+  const ephemeral = await privateContext.newPage();
+  ephemeral.setDefaultTimeout(6000);
+  await ephemeral.goto(origin);
+  await ephemeral.getByText(/Local storage unavailable/).waitFor();
+  await ephemeral.getByRole('button', { name: 'Export', exact: true }).click();
+  const [ephemeralExport] = await Promise.all([
+    ephemeral.waitForEvent('download'),
+    ephemeral.getByRole('button', { name: /Project · JSON/ }).click(),
+  ]);
+  const ephemeralJson = JSON.parse(await fs.readFile(await ephemeralExport.path(), 'utf8'));
+  assert.equal(ephemeralJson.events.length, 225);
+  await privateContext.close();
+  console.log('ok  stale tab writes refused and in-memory export available without IndexedDB');
   await context.setOffline(true);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(pathToFileURL('dist/OpenEgiz-Studio.html').href + '?lang=ru');

@@ -15,13 +15,14 @@ Studio runs independently of Grafana, Docker and the Extended API. It has no ser
 ## First experiment
 
 1. Open **Projects → Bakery · Line 01** or use the sample already open on first launch. The log contains 42 batches and 225 events.
-2. In **Variants**, inspect the three routes. Thirty batches follow the reference route. Nine add a weight check and three return to shaping after that check. Select a different reference to change which routes count as deviations.
+2. In **Variants**, inspect the three routes. Thirty batches follow the reference route. Nine add a weight check and three return to shaping after that check. Select a different reference or use **Edit reference** to enter one required activity per line. A prescribed route can have zero matches.
 3. In **Map**, select **Baking**. Inspect the hand-off gap, select a resource to see complete cases visiting it, or open the underlying events. Scrub the timeline to see concurrent operations. Clear any filter to return to the full log.
 4. From **Baking**, choose **What if…**. Check the unmodified replay against the log. Increase parallel slots from two to three. **Compare capacities** explores nearby slot counts. Choose **Run simulation** to evaluate a particular setting.
 5. The mean case time changes from about 92 to 67 minutes in this model. Name and save the scenario. **Replay** opens its simulated events. **Back to source log** restores the original display. A new run can also use another saved scenario as its comparison.
 6. Select **Validate**, save a decision and choose **Use sample shift**. This second synthetic shift always has three ovens and a different random seed, regardless of the scenario selected. Compare the predicted 66.6-minute cycle with 68.1 minutes in the sample shift. Review gaps and service times separately. For real work, import a separately collected period instead.
+7. Select **Open as new project** to start the next analysis from the follow-up events. The new project inherits the reference route and records the predecessor IDs. The earlier project retains its log and decision.
 
-A saved experiment records its model settings and engine version against the project's input. Editing a saved experiment creates a new draft. Saving the draft adds a scenario and preserves the original. Export the project before clearing site data or changing device.
+A saved experiment records its model settings and engine version against the project's input. Editing a saved experiment creates a new draft. Saving the draft adds a scenario and preserves the original. If another tab changes the same project, Studio rejects the stale write. Keep a copy of any unsaved edits and reload the current revision. Export the project before clearing site data or changing device.
 
 ## Prepare an event log
 
