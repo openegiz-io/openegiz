@@ -8,13 +8,14 @@ Studio is a local engineering workspace for [visual Twin modelling](TWIN_BUILDER
 
 Use Node.js 22.12 or later and npm. From the repository root run `make studio`. Open [Studio on loopback](http://127.0.0.1:5173/). Use the language selector or open the [Russian](http://127.0.0.1:5173/?lang=ru) or [Kazakh](http://127.0.0.1:5173/?lang=kk) view. Stop the server with Ctrl+C.
 
-The first build installs locked dependencies. It produces a static site in `studio/dist/` and two portable entry points. `OpenEgiz-Studio.html` starts in process analysis and `OpenEgiz-Twin-Builder.html` opens the drawing editor. Each HTML file includes the full application, fonts, illustrations and license notices. Copy either file to another computer and open it in a modern browser. Use `make test-studio` to build without starting a server.
+The first build installs locked dependencies. It produces a static site in `studio/dist/` and three portable entry points. `OpenEgiz-Studio.html` starts in process analysis, `OpenEgiz-Twin-Builder.html` opens the drawing editor and `OpenEgiz-Physics.html` starts with a continuous model. Each HTML file includes the full application, fonts, illustrations and license notices. Copy any one to another computer and open it in a modern browser. Use `make test-studio` to build without starting a server.
 
 Studio runs independently of Grafana, Docker and the Extended API. Projects stay in the browser. [Optional Ditto synchronization](TWIN_BUILDER.md#exchange-with-eclipse-ditto) can read numeric features and exchange a drawing in a dedicated model Twin. Credentials are entered in the dialog for that session. Studio has no equipment control. The web build and portable file can have different browser storage. Use **Export → Project · JSON** to move a project between them.
 
 ## Choose a modelling workflow
 
 - **Twin** opens the [visual Twin Builder](TWIN_BUILDER.md). Connect blocks, define branching rules, advance numerical equations and create new synthetic cases.
+- **[Continuous simulation](PHYSICS.md)** uses the same editor for differential equations, timed inputs and feedback. Open [the physics workspace](http://127.0.0.1:5173/?view=physics) to start with an oven, compare a measurement file or generate state intervals for Process Mining.
 - **Line** generates a sequential synthetic workload from a short table of stages.
 - **What if** replays the full current event log with fixed routes and service samples. It can also replay a log created by Twin Builder.
 

@@ -18,6 +18,8 @@ Run `make studio` with Node.js 22.12+ and npm. Open [Studio](http://127.0.0.1:51
 
 Open [Twin Builder](http://127.0.0.1:5173/?view=twin) to wire equipment, signals and equations on a canvas. Start a new Twin project without a log, derive a drawing from process history or load a Ditto Twin file. Run a parameter study and send the simulated event log to Process Mining. See the [Twin Builder walkthrough](studio/TWIN_BUILDER.md) and [Studio guide](studio/README.md) for offline builds, file formats and model limits.
 
+Open [continuous simulation](http://127.0.0.1:5173/?view=physics) to model heating, feedback control and coupled motion. Change the input schedule, compare measurements with the prediction and turn threshold crossings into process events. The [physics guide](studio/PHYSICS.md) includes four synthetic examples and a calibration exercise.
+
 ## Quick start (Docker Compose)
 
 Install Docker with Compose v2.20 or newer, Git, and Make. Allocate at least 6 GiB of memory to Docker. The platform supports Linux `amd64` and `arm64` containers. On Windows, run the commands in WSL2 with Docker integration enabled.

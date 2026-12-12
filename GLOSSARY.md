@@ -42,7 +42,13 @@ _Avoid_: Demo, lab, course scenario, contest scenario
 
 **Drawing** — A Twin Builder model made of components, typed connections, expressions and run parameters. A draft can be edited independently of any completed run.
 
-**Signal** — A numeric value passed from a parameter or formula to another expression. A signal may use a snapshot of a numeric Twin feature.
+**Signal** — A numeric value passed from a parameter, formula or continuous state to another expression. A signal may use a snapshot of a numeric Twin feature.
+
+**Continuous State** — A quantity with an initial value and a differential equation in model time. All continuous states in one drawing advance together.
+
+**Input Profile** — A sequence of timed settings on a parameter. The drawing specifies a held value or linear interpolation between successive settings.
+
+**Measurement** — A timestamped observation supplied to compare against a predicted state. Studio keeps the measurement set in its local project, separate from the input profiles.
 
 **Case** — One occurrence of a process, such as a batch or haul cycle. Its case ID groups activities across resources.
 

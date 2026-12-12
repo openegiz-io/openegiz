@@ -16,4 +16,6 @@ The [first local workspace](studio/README.md) links process mining, trace replay
 
 [Twin Builder](studio/TWIN_BUILDER.md) adds editable models for routing, queues, sampled equations and equipment assemblies. It can start from a drawing, an event log or numeric properties of a Ditto Twin. Experiments can use a shared drawing and keep observations and results local.
 
-The next question for a pilot is how well the reconstructed cases and predicted cycle times agree with independently labelled shifts. Keep the source, model assumptions, intervention and subsequent measurements distinguishable when evaluating that evidence.
+[Continuous simulation](studio/PHYSICS.md) connects a physical model to process analysis. A simulated controller can react to a state, a case can read signals at release, and a threshold can generate an event log. A fit on one part of a measurement series can be checked on the remainder.
+
+The next question for a pilot is how well the predicted trajectories, reconstructed cases and cycle times agree with independent measurements and labelled shifts. Keep the source, model assumptions, intervention and subsequent measurements distinguishable when evaluating that evidence.

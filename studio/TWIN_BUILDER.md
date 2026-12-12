@@ -32,14 +32,18 @@ The two simulations answer different questions. **Twin** generates a new workloa
 | Type | Endpoints | Meaning |
 | --- | --- | --- |
 | Flow | Inlet or operation → operation or outlet | A case follows one outgoing route per visit. Multiple incoming routes share the destination pool. |
-| Signal | Parameter or formula → formula, operation or inlet | The source variable becomes available to the destination expression. Insert its name into a formula or routing weight to use it. |
+| Signal | Parameter, formula or state → formula, state, operation or inlet | The source variable becomes available to the destination expression. Insert its name into a derivative, formula or routing weight to use it. |
 | Composition | Assembly → component | Groups physical parts in the object tree. A component can have one parent. No process case travels on this link. |
 
-Use an explicit **Inlet** to enter a loop or choose among several first operations. Without an inlet, there must be exactly one operation with no incoming flow. A terminal operation ends the case. Add an **Outlet** for an explicit exit such as a decision to finish or return. Every flow component must be reachable, with a path to a terminal. Feedback is allowed in flow. Signal and composition cycles are rejected.
+Use an explicit **Inlet** to enter a loop or choose among several first operations. Without an inlet, there must be exactly one operation with no incoming flow. A terminal operation ends the case. Add an **Outlet** for an explicit exit such as a decision to finish or return. Every flow component must be reachable, with a path to a terminal. Signal feedback must pass through a **State**. Composition cycles are rejected.
 
 Select an edge to reconnect it or edit its routing weight. Two weights of 3 and 1 give probabilities of 75% and 25%. A zero weight disables only that branch. For a deterministic single return, set the return edge to `visit == 1` and the exit edge to `visit > 1`. The engine stops with a diagnostic when a visited decision has no positive weight. A case can take at most 256 steps. Concurrent cases and shared slots are supported. Parallel splits of an individual case and synchronized joins are outside this scheduling model.
 
-## Numerical models
+## Continuous models
+
+Add a **State** to give a quantity an initial value and a derivative. **Run settings** controls time units, solver steps and output points. Try **Projects → Tank · Level control** for feedback or **Oven · Quality checks** to route batches based on temperature. See [continuous simulation](PHYSICS.md) for equations, input profiles, measurements, parameter fitting and the Process Mining handoff.
+
+## Sampled numerical models
 
 Open **Projects → Oven · Energy** and choose **Run**. The example has two inputs and three equations. The chart follows the selected signal. Move across it to inspect a sample. Use **Download signal CSV** for the complete series.
 
@@ -75,8 +79,8 @@ Signals are evaluated in dependency order once per sample. In a process, a case 
 - Pan the background, zoom with the wheel or pinch, and use the minimap or object tree for navigation. Switch to box selection for a group. Use **F** to fit, **Delete** to remove, **Ctrl/⌘ D** to duplicate, **Ctrl/⌘ Z** to undo and **Ctrl/⌘ Shift Z** to redo. Use the toolbar on touchscreens.
 - **My components** saves selected blocks, assembly descendants, upstream signal sources and internal connections. Inserting creates an independent copy and rebinds formulas when variable names collide. Export a reusable component to import it in another project's library. Check any external Twin references after copying. Two copies can still refer to the same physical Twin.
 - Draft edits are saved in the current browser. The editor keeps up to 50 undo steps in memory. **Versions** saves named drawings in the project. Restoring is an undoable edit. A project holds up to 20 versions and 20 reusable components.
-- **Download drawing** exports an `openegiz.twin/1` file. **Open drawing** replaces the draft with that drawing or appends the components from a Ditto Twin file. Header **Import** opens either kind of file as a new project.
-- Header **Export → Project · JSON** includes the saved draft, versions, library, logs and project experiments. Projects containing graph data use `openegiz.studio/2`. Existing `openegiz.studio/1` files open without conversion until you store a drawing. Use the newer Studio to reopen version 2. Keep independent backups before clearing site data or changing browser, origin or machine.
+- **Download drawing** exports an `openegiz.twin/1` sampled drawing or an `openegiz.twin/2` continuous drawing. **Open drawing** replaces the draft with that drawing or appends the components from a Ditto Twin file. Header **Import** opens either kind of file as a new project.
+- Header **Export → Project · JSON** includes the saved draft, versions, library, logs and project experiments. Sampled drawings use `openegiz.studio/2`. Continuous models, pinned baselines and measurement sets use `openegiz.studio/3`. Existing `openegiz.studio/1` files open without conversion until you store a drawing. Keep independent backups before clearing site data or changing browser, origin or machine.
 - A generated project retains a snapshot of the executed drawing. Opening its file reproduces the event log against that snapshot, including order, time, identities and resource slots. You can edit the next draft without changing the run.
 
 ### What a discovered model assumes

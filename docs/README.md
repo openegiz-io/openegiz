@@ -6,6 +6,7 @@ Start with the [quick start](../README.md#quick-start-docker-compose). Use the g
 |---|---|
 | [OpenEgiz Studio](../studio/README.md) | Explore event logs, reconstruct cases from Telemetry, simulate a change and validate a later period |
 | [Twin Builder](../studio/TWIN_BUILDER.md) | Draw and run models, evaluate equations, reuse assemblies and synchronize a drawing with Ditto |
+| [Continuous simulation](../studio/PHYSICS.md) | Model coupled states, run a simulated feedback loop, fit a parameter to measurements and mine state intervals |
 | [Architecture](architecture.md) | How Telemetry, Twin state, history, Grafana, and 3D Scenes fit together |
 | [Docker Compose](docker-compose.md) | Dev and Production Profiles, release images, HTTPS, and MQTTS |
 | [Kubernetes with Helm](kubernetes.md) | OCI installation, TLS Ingress, and upgrades |

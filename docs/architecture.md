@@ -2,6 +2,8 @@
 
 OpenEgiz keeps the latest state of a Twin separate from the history of its Telemetry. [Studio](../studio/README.md) can reconstruct process cases from an exported history or import a separate event log. Its runs and decision notes live in local projects. [Twin Builder](../studio/TWIN_BUILDER.md) can also read numeric features and exchange a model with Ditto on explicit user action. That optional path uses the HTTP API with the current dialog credentials. Simulation itself makes no network requests.
 
+[Continuous simulation](../studio/PHYSICS.md) runs inside Twin Builder. Physical equations share one simulation clock. The solver can provide signal values to the process generator when a case is released. The case then follows the same queue calendar as other Studio workloads. An alternative route to Process Mining creates one trace from threshold intervals. [ADR-0013](adr/0013-continuous-simulation.md) defines this boundary and the replay contract.
+
 ```mermaid
 flowchart LR
     Producer[Asset or simulator] -->|Telemetry commands| Mosquitto[MQTT broker]
