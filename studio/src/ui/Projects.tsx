@@ -1,0 +1,207 @@
+import { useState } from 'react';
+import { Box, Check, Copy, FileInput, Folder, Pencil, Trash2 } from 'lucide-react';
+import type { Project, Workspace } from '../domain/project';
+import type { Example } from '../domain/examples';
+import { Machine } from './Machine';
+import { useWords } from './language';
+import { Alert, Dialog, IconButton } from './common';
+
+type Props = {
+  project: Project;
+  catalog: Workspace[];
+  close: () => void;
+  open: (id: string) => Promise<void>;
+  duplicate: () => Promise<void>;
+  rename: (name: string) => Promise<void>;
+  remove: (p: Workspace) => Promise<void>;
+  example: (kind: Example) => Promise<void>;
+  build: () => void;
+  upload: () => void;
+};
+export function Projects({
+  project,
+  catalog,
+  close,
+  open,
+  rename,
+  duplicate,
+  remove,
+  example,
+  build,
+  upload,
+}: Props) {
+  const { t, date, error, exampleName, title } = useWords();
+  const [mode, setMode] = useState('');
+  const [name, setName] = useState(title(project));
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function action(fn: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setProblem('');
+    try {
+      await fn();
+      setMode('');
+    } catch (e) {
+      setProblem(error(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog title={t('Local projects', 'Локальные проекты', 'Жергілікті жобалар')} close={close} wide>
+      <div className="dialog-content">
+        <div className="new-projects">
+          <button disabled={busy} onClick={build}>
+            <Box />
+            {t('Build a line', 'Создать линию', 'Желі құру')}
+          </button>
+          <button disabled={busy} onClick={upload}>
+            <FileInput />
+            {t('Import file', 'Импорт файла', 'Файл импорттау')}
+          </button>
+        </div>
+        <h3>{t('Open a fresh example', 'Открыть новый пример', 'Жаңа мысал ашу')}</h3>
+        <div className="new-projects">
+          {(['bakery', 'mine'] as const).map((kind) => (
+            <button disabled={busy} key={kind} onClick={() => action(() => example(kind))}>
+              <Machine asset={kind === 'bakery' ? 'oven' : 'truck'} />
+              {exampleName(kind)}
+            </button>
+          ))}
+        </div>
+        <h3>{t('Saved in this browser', 'Сохранено в этом браузере', 'Осы браузерде сақталған')}</h3>
+        {catalog.map((p) => (
+          <div className="project-line row" key={p.id}>
+            {mode === 'rename' && p.id === project.id ? (
+              <form
+                className="row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void action(() => rename(name.trim()));
+                }}
+              >
+                <input
+                  className="control"
+                  aria-label={t('Name', 'Название', 'Атауы')}
+                  maxLength={120}
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <button className="btn primary" disabled={busy || !name.trim()}>
+                  <Check />
+                  {t('Save', 'Сохранить', 'Сақтау')}
+                </button>
+              </form>
+            ) : mode === 'delete-' + p.id ? (
+              <>
+                <span>
+                  {t('Delete', 'Удалить', 'Жою')} «{title(p)}»?
+                </span>
+                <button className="btn toolbar-end" onClick={() => setMode('')}>
+                  {t('Cancel', 'Отмена', 'Бас тарту')}
+                </button>
+                <button className="btn danger" disabled={busy} onClick={() => action(() => remove(p))}>
+                  {t('Delete locally', 'Удалить локально', 'Жергілікті жою')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  className="project-link"
+                  disabled={busy}
+                  onClick={() => (p.id === project.id ? close() : action(() => open(p.id)))}
+                >
+                  <Folder />
+                  <span>
+                    {title(p)}
+                    <small>
+                      {date(p.updatedAt)} ·{' '}
+                      {p.origin === 'csv' ? 'CSV' : t('Synthetic', 'Синтетика', 'Синтетика')}
+                    </small>
+                  </span>
+                  {p.id === project.id && <Check className="checked" />}
+                </button>
+                {p.id === project.id ? (
+                  <>
+                    <IconButton
+                      label={t('Rename', 'Переименовать', 'Атауын өзгерту')}
+                      onClick={() => setMode('rename')}
+                    >
+                      <Pencil />
+                    </IconButton>
+                    <IconButton
+                      disabled={busy}
+                      label={t('Duplicate', 'Создать копию', 'Көшірме жасау')}
+                      onClick={() => action(duplicate)}
+                    >
+                      <Copy />
+                    </IconButton>
+                  </>
+                ) : (
+                  <IconButton
+                    disabled={busy}
+                    label={t('Delete', 'Удалить', 'Жою') + ' ' + p.name}
+                    onClick={() => setMode('delete-' + p.id)}
+                  >
+                    <Trash2 />
+                  </IconButton>
+                )}
+              </>
+            )}
+          </div>
+        ))}
+        <small>
+          {t(
+            'Export JSON for backups or to use a project on a different device. Clearing site data removes local projects.',
+            'Для резервной копии и переноса на другое устройство экспортируй JSON. Очистка данных сайта удалит локальные проекты.',
+            'Сақтық көшірме немесе басқа құрылғыға көшіру үшін JSON экспорттаңыз. Сайт деректерін тазарту жобаларды жояды.',
+          )}
+        </small>
+        {problem && <Alert>{problem}</Alert>}
+      </div>
+    </Dialog>
+  );
+}
+
+export function Guide({ close }: { close: () => void }) {
+  const { t } = useWords();
+  return (
+    <Dialog title={t('Working in Studio', 'Работа в Studio', 'Studio қолдану')} close={close}>
+      <div className="dialog-content guide">
+        <h3>01 · Process Mining</h3>
+        <p>
+          {t(
+            'Each case is a sequence of events ordered by start. Labels on the paths count hand-offs. Mean service time appears beneath each station. Select a transition or activity to inspect the source.',
+            'Каждый процесс — цепочка событий по времени начала. На стрелках указано число переходов, под оборудованием — среднее время работы. Выбери операцию или переход для разбора событий.',
+            'Әр процесс басталу уақыты бойынша реттелген оқиғалар тізбегі. Көрсеткілер өту санын, жабдық астындағы жазу орташа жұмыс уақытын көрсетеді. Операцияны не өтуді таңдаңыз.',
+          )}
+        </p>
+        <p>
+          {t(
+            'The frequent routes use at least half the count of the busiest link. A gap is the time between a completion and the next start. Overlaps and missing ends are excluded from gap averages. P90 is the 90th percentile.',
+            'Сплошная линия означает не менее половины частоты самого частого перехода. Пауза — время между концом операции и следующим началом. Пересечения и пропущенные окончания исключаются из среднего. P90 — 90-й процентиль.',
+            'Жиі өтулер ең танымал өтудің кемінде жартысындай кездеседі. Үзіліс бір операцияның соңы мен келесісінің басталуы арасындағы уақыт. Қабаттасу мен аяқталмаған оқиғалар орташа үзіліске кірмейді. P90 — 90-процентиль.',
+          )}
+        </p>
+        <h3>02 · {t('Replay and experiment', 'Воспроизведение и сценарии', 'Ойнату және сценарийлер')}</h3>
+        <p>
+          {t(
+            'Drag the timeline to inspect a moment. At 1× the full log plays in 45 seconds. Choose What if to change capacity, service times or arrival spacing across the full log. Save a run to replay it.',
+            'Перемещай курсор по шкале времени. При скорости 1× журнал воспроизводится за 45 секунд. В «Что, если» меняй число мест, время работы или интервал поступления. Расчёт идёт по полному журналу. Сохрани результат для воспроизведения.',
+            'Уақыт жүгірткісін жылжытыңыз. 1× жылдамдықпен журнал 45 секундта ойнатылады. «Егер» бөлімінде орын санын, жұмыс уақытын, келу аралығын өзгертіңіз. Толық журнал қолданылады. Ойнату үшін нәтижені сақтаңыз.',
+          )}
+        </p>
+        <h3>03 · {t('Check the outcome', 'Проверка результата', 'Нәтижені тексеру')}</h3>
+        <p>
+          {t(
+            'Record your decision and import a separate period for validation. The examples are synthetic. Projects stay on this device. Use JSON export to keep a copy.',
+            'Запиши решение и загрузи отдельный период для проверки. Примеры синтетические. Проекты хранятся в браузере. Экспортируй JSON для резервной копии.',
+            'Шешімді жазып, тексеру үшін бөлек кезеңді жүктеңіз. Мысалдар жасанды. Жобалар браузерде сақталады. Сақтық көшірме үшін JSON экспорттаңыз.',
+          )}
+        </p>
+      </div>
+    </Dialog>
+  );
+}

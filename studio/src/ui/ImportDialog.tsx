@@ -1,0 +1,240 @@
+import { useState } from 'react';
+import { FileInput, FileSpreadsheet, Upload } from 'lucide-react';
+import { fields, mapTable, readTable, writeCsv, type Mapping, type Table } from '../domain/csv';
+import { MAX_FILE, StudioError, type LogEvent } from '../domain/log';
+import { newProject, parseProject, type Project } from '../domain/project';
+import { download } from '../store';
+import { Alert, Dialog } from './common';
+import { useWords } from './language';
+
+type Props = {
+  close: () => void;
+  open: (project: Project) => Promise<void>;
+  followUp?: (source: { name: string; events: LogEvent[] }) => Promise<void>;
+};
+export function ImportDialog({ close, open, followUp }: Props) {
+  const { t, error, number } = useWords();
+  const [file, setFile] = useState('');
+  const [name, setName] = useState('');
+  const [table, setTable] = useState<Table>();
+  const [mapping, setMapping] = useState<Mapping>();
+  const [project, setProject] = useState<Project>();
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const names = {
+    caseId: t('Case ID', 'ID процесса', 'Процесс ID'),
+    activity: t('Activity', 'Операция', 'Операция'),
+    start: t('Start', 'Начало', 'Басталуы'),
+    end: t('End', 'Окончание', 'Аяқталуы'),
+    resource: t('Resource', 'Ресурс', 'Ресурс'),
+  };
+  async function load(f: File | undefined) {
+    if (!f || busy) return;
+    setProblem('');
+    setTable(undefined);
+    setProject(undefined);
+    setBusy(true);
+    try {
+      if (f.size > MAX_FILE) throw new StudioError('size');
+      const content = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer());
+      setFile(f.name.slice(0, 120));
+      if (/\.json$/i.test(f.name)) {
+        if (followUp) throw new StudioError('format');
+        const data = parseProject(content);
+        setName(data.name);
+        setProject(data);
+      } else {
+        const data = readTable(content);
+        setTable(data);
+        setMapping(data.mapping);
+        setName(f.name.replace(/\.[^.]+$/, '').slice(0, 100));
+      }
+    } catch (e) {
+      setProblem(error(e instanceof TypeError ? new StudioError('format') : e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submit() {
+    setBusy(true);
+    setProblem('');
+    try {
+      if (project)
+        await open({ ...project, name: name.trim(), id: crypto.randomUUID(), updatedAt: Date.now() });
+      else if (table && mapping) {
+        const events = mapTable(table, mapping);
+        if (followUp) await followUp({ name: file, events });
+        else await open(newProject(name, 'csv', events, { file }));
+      }
+    } catch (e) {
+      setProblem(error(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const ready = !!(table || project);
+  function template() {
+    const start = Date.UTC(2026, 0, 1, 6);
+    download(
+      'openegiz-events.csv',
+      writeCsv(
+        ['A', 'B', 'C'].flatMap((caseId, i) => {
+          const at = start + i * 120000;
+          return [
+            { caseId, activity: 'Load', start: at, end: at + 60000, resource: 'Unit 01' },
+            {
+              caseId,
+              activity: 'Pack',
+              start: at + 120000 + i * 30000,
+              end: at + 270000 + i * 30000,
+              resource: 'Unit 02',
+            },
+          ];
+        }),
+      ),
+    );
+  }
+  return (
+    <Dialog
+      wide
+      title={
+        followUp
+          ? t('Import follow-up period', 'Загрузить журнал для проверки', 'Тексеру журналын жүктеу')
+          : t('Import data', 'Импорт данных', 'Дерек импорттау')
+      }
+      close={close}
+    >
+      <div className="dialog-content">
+        <label
+          className={'drop' + (ready ? ' loaded' : '')}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void load(e.dataTransfer.files[0]);
+          }}
+        >
+          <input
+            type="file"
+            aria-label={t('Choose file', 'Выбрать файл', 'Файл таңдау')}
+            disabled={busy}
+            accept={followUp ? '.csv,.tsv' : '.csv,.tsv,.json'}
+            onChange={(e) => {
+              void load(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          {ready ? <FileSpreadsheet /> : <FileInput />}
+          <div>
+            <strong>
+              {ready
+                ? file
+                : t(
+                    'Drop a file or choose from disk',
+                    'Перетащи файл или выбери на диске',
+                    'Файлды сүйреп әкеліңіз не дискіден таңдаңыз',
+                  )}
+            </strong>
+            <p>CSV / TSV · UTF-8 {followUp ? '' : ' / OpenEgiz Studio JSON'} · 24 MiB</p>
+          </div>
+        </label>
+        <div className="row import-info">
+          <small>
+            {t(
+              'Processed in this browser. Up to 25,000 events.',
+              'Обработка в этом браузере. До 25 000 событий.',
+              'Осы браузерде өңделеді. 25 000 оқиғаға дейін.',
+            )}
+          </small>
+          <button type="button" className="text-button" onClick={template}>
+            {t('Sample CSV', 'Образец CSV', 'CSV үлгісі')}
+          </button>
+        </div>
+        {ready && !followUp && (
+          <label className="field">
+            {t('New project name', 'Название нового проекта', 'Жаңа жоба атауы')}
+            <input required value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+          </label>
+        )}
+        {project && (
+          <p>
+            {number(project.events.length)} {t('events', 'событий', 'оқиға')} ·{' '}
+            {number(project.scenarios.length)} {t('saved scenarios', 'сценариев', 'сценарий')}
+          </p>
+        )}
+        {table && mapping && (
+          <>
+            <h3>{t('Map CSV columns', 'Сопоставление столбцов', 'Бағандарды сәйкестендіру')}</h3>
+            <div className="column-mapping">
+              {fields.map((field, i) => (
+                <label className="field" key={field}>
+                  {names[field]}
+                  {i < 3 ? ' *' : ''}
+                  <select
+                    value={mapping[field]}
+                    onChange={(e) => {
+                      setMapping({ ...mapping, [field]: +e.target.value });
+                      setProblem('');
+                    }}
+                  >
+                    <option value={-1}>—</option>
+                    {table.headers.map((h, index) => (
+                      <option key={index} value={index}>
+                        {h}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <small>
+              {t(
+                'ISO 8601, e.g. 2026-05-18T06:15:00+05:00. Times without an offset use UTC. End times enable simulation.',
+                'ISO 8601, например 2026-05-18T06:15:00+05:00. Без часового пояса используется UTC. Для симуляции укажи время окончания.',
+                'ISO 8601, мысалы 2026-05-18T06:15:00+05:00. Белдеусіз уақыт UTC ретінде оқылады. Үлгілеу үшін аяқталу уақытын көрсетіңіз.',
+              )}
+            </small>
+            <div className="preview-table">
+              <table>
+                <thead>
+                  <tr>
+                    {table.headers.map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.rows.slice(0, 3).map((row, i) => (
+                    <tr key={i}>
+                      {row.map((value, j) => (
+                        <td key={j}>{value}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <small>
+              {t('Rows', 'Строки', 'Жолдар')} · {number(table.rows.length)}
+            </small>
+          </>
+        )}
+        {problem && <Alert>{problem}</Alert>}
+      </div>
+      <footer>
+        <button className="btn" onClick={close}>
+          {t('Cancel', 'Отмена', 'Бас тарту')}
+        </button>
+        <button
+          className="btn primary"
+          onClick={submit}
+          disabled={!ready || busy || (!followUp && !name.trim())}
+        >
+          <Upload />
+          {followUp
+            ? t('Compare', 'Сравнить', 'Салыстыру')
+            : t('Open project', 'Открыть проект', 'Жобаны ашу')}
+        </button>
+      </footer>
+    </Dialog>
+  );
+}

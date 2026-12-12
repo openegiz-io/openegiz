@@ -25,6 +25,23 @@ jobs:
       - name: Static checks (same as `make lint`)
         run: make lint
 
+  studio-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            studio/package-lock.json
+            tests/e2e/package-lock.json
+      - name: Install test browser
+        run: cd tests/e2e && npm ci --no-audit --no-fund && npx playwright-core install --with-deps chromium
+      - name: Exercise Studio and its offline build
+        run: make e2e-studio
+
   compose-e2e:
     # Keep this check name aligned with main's required status checks.
     name: compose e2e (${{ matrix.runner }})

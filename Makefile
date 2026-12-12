@@ -181,6 +181,29 @@ copy-build:
 	@bash scripts/copy-build.sh $(SRC)
 
 # ---------------------------------------------------------------------------
+# Standalone OpenEgiz Studio (no Docker, credentials or running stack required)
+# ---------------------------------------------------------------------------
+.PHONY: studio studio-dev test-studio e2e-studio
+
+studio/node_modules/.studio-installed: studio/package.json studio/package-lock.json
+	cd studio && npm ci --prefer-offline --no-audit --no-fund
+	@touch $@
+
+## Build the portable HTML and serve the workspace on loopback
+studio: studio/node_modules/.studio-installed
+	cd studio && npm run build && npm run preview
+
+studio-dev: studio/node_modules/.studio-installed
+	cd studio && npm run dev
+
+test-studio: studio/node_modules/.studio-installed
+	cd studio && npm run check
+
+e2e-studio: test-studio
+	@[ -x tests/e2e/node_modules/.bin/playwright-core ] || (cd tests/e2e && npm ci --no-audit --no-fund)
+	cd studio && npm run test:browser
+
+# ---------------------------------------------------------------------------
 # Checks
 # ---------------------------------------------------------------------------
 
@@ -193,6 +216,7 @@ lint:
 	git ls-files -z '*.py' | xargs -0 python3 -c 'import ast, sys; [ast.parse(open(f, encoding="utf-8").read(), f) for f in sys.argv[1:]]'
 	@# Repository hygiene: no banned lab/course identifiers or stray legacy naming.
 	@python3 scripts/repo-hygiene.py
+	@$(MAKE) test-studio
 	@# First-party Grafana plugins: TypeScript type-check, lint,
 	@# EN/RU/KK catalog completeness, unit tests, production webpack build, and
 	@# Plugin Bundle integrity verification.

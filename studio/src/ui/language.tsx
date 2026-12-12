@@ -1,0 +1,186 @@
+import { createContext, useContext } from 'react';
+import type { Project } from '../domain/project';
+import type { Asset } from '../domain/examples';
+import { StudioError, type Issue } from '../domain/log';
+
+export const languages = ['en', 'ru', 'kk'] as const;
+export type Language = (typeof languages)[number];
+export const LanguageContext = createContext<Language>('en');
+type Label = [en: string, ru: string, kk: string];
+export type Translate = (...values: Label) => string;
+const exampleNames: Record<string, Label> = {
+  Mixing: ['Mixing', 'Замес', 'Илеу'],
+  Shaping: ['Shaping', 'Формовка', 'Қалыптау'],
+  'Weight check': ['Weight check', 'Контроль веса', 'Салмақ бақылау'],
+  Proofing: ['Proofing', 'Расстойка', 'Тындыру'],
+  Baking: ['Baking', 'Выпечка', 'Пісіру'],
+  Packing: ['Packing', 'Упаковка', 'Қаптау'],
+  Loading: ['Loading', 'Погрузка', 'Тиеу'],
+  Haul: ['Haul', 'Перевозка', 'Тасымалдау'],
+  Crushing: ['Crushing', 'Дробление', 'Ұсақтау'],
+  Refuelling: ['Refuelling', 'Заправка', 'Жанармай құю'],
+  Return: ['Return', 'Возврат', 'Қайту'],
+};
+const errors: Record<Issue, Label> = {
+  empty: [
+    'The log is empty. Include a header and events.',
+    'В журнале нужны заголовок и события.',
+    'Журналға тақырып пен оқиғалар қажет.',
+  ],
+  size: [
+    'Use a file up to 24 MiB with at most 25,000 events per log.',
+    'Выбери файл до 24 МиБ и не более 25 000 событий в журнале.',
+    '24 МиБ-қа дейінгі файлды таңдаңыз. Бір журналда 25 000 оқиғаға дейін.',
+  ],
+  invalidRow: [
+    'Check the case, activity, date and end time.',
+    'Проверь идентификатор, операцию, дату и время окончания.',
+    'Идентификаторды, операцияны, күн мен аяқталу уақытын тексеріңіз.',
+  ],
+  format: [
+    'Check CSV quotes and delimiters.',
+    'Проверь кавычки и разделитель в CSV.',
+    'CSV файлындағы тырнақшалар мен бөлгішті тексеріңіз.',
+  ],
+  headers: [
+    'Choose distinct columns for case, activity and start. Each header must be unique.',
+    'Выбери разные столбцы для процесса, операции и начала. Заголовки должны быть уникальными.',
+    'Процесс, операция және бастау үшін әртүрлі бағандар таңдаңыз. Тақырыптар бірегей болуы керек.',
+  ],
+  tooManyActivities: [
+    'Use at most 60 distinct activities.',
+    'В одном проекте доступно до 60 разных операций.',
+    'Жобада 60 түрлі операцияға дейін пайдалануға болады.',
+  ],
+  tooManyEdges: [
+    'Filter the log to 240 distinct transitions or fewer.',
+    'Отфильтруй журнал до 240 разных переходов или меньше.',
+    'Журналды 240 түрлі өтуден асырмай сүзіңіз.',
+  ],
+  invalidProject: [
+    'Choose a compatible Studio project file.',
+    'Выбери совместимый файл проекта Studio.',
+    'Үйлесімді Studio жоба файлын таңдаңыз.',
+  ],
+  invalidModel: [
+    'Check the parameters and use unique activity names.',
+    'Проверь параметры и уникальность названий операций.',
+    'Параметрлер мен операция атауларының бірегейлігін тексеріңіз.',
+  ],
+  overlap: [
+    'Some activities overlap within a case. Replay requires sequential traces.',
+    'Внутри процесса есть параллельные операции. Для расчёта нужны последовательные маршруты.',
+    'Процесте операциялар қабаттасады. Есептеуге тізбекті бағыттар қажет.',
+  ],
+  missingDuration: [
+    'Some end times are missing. Import start and end times to simulate this log.',
+    'Не хватает времени окончания операций. Для симуляции загрузи начало и конец каждой операции.',
+    'Кейбір аяқталу уақыты жоқ. Үлгілеу үшін әр операцияның басталуы мен аяқталуын жүктеңіз.',
+  ],
+  limit: [
+    'These parameters exceed the model limits.',
+    'Параметры выходят за пределы модели.',
+    'Параметрлер үлгі шегінен тыс.',
+  ],
+  sameLog: [
+    'This is the source log. Choose an independent follow-up period.',
+    'Это исходный журнал. Выбери независимый период для проверки.',
+    'Бұл бастапқы журнал. Тексеру үшін тәуелсіз кезеңді таңдаңыз.',
+  ],
+};
+export function initialLanguage(): Language {
+  const preferred = new URLSearchParams(location.search).get('lang');
+  if (languages.includes(preferred as Language)) return preferred as Language;
+  try {
+    const stored =
+      localStorage.getItem('openegiz.studio.language') || localStorage.getItem('openegiz.locale');
+    if (languages.includes(stored as Language)) return stored as Language;
+  } catch {
+    /* Private contexts may disable Web Storage. */
+  }
+  const language = navigator.language.split('-')[0] as Language;
+  return languages.includes(language) ? language : 'en';
+}
+
+export function words(language: Language) {
+  const index = languages.indexOf(language);
+  const t: Translate = (...values) => values[index];
+  const fmt = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  const dateFmt = new Intl.DateTimeFormat(language, {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const clockFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
+  const number = (n: number) => fmt.format(n);
+  function duration(value: number | null) {
+    if (value === null) return '—';
+    const a = Math.abs(value);
+    if (a === 0) return '0 ' + t('min', 'мин', 'мин');
+    if (a < 1000) return number(value) + ' ' + t('ms', 'мс', 'мс');
+    if (a < 60000) return number(value / 1000) + ' ' + t('s', 'с', 'с');
+    if (a < 3_600_000) return number(value / 60000) + ' ' + t('min', 'мин', 'мин');
+    const mins = Math.round(a / 60000);
+    return (
+      (value < 0 ? '−' : '') +
+      Math.floor(mins / 60) +
+      ' ' +
+      t('h', 'ч', 'сағ') +
+      (mins % 60 ? ' ' + (mins % 60) + ' ' + t('min', 'мин', 'мин') : '')
+    );
+  }
+  function label(project: Project, name: string) {
+    if ((project.origin === 'bakery' || project.origin === 'mine') && Object.hasOwn(exampleNames, name))
+      return t(...exampleNames[name]);
+    return name;
+  }
+  function error(err: unknown) {
+    if (err instanceof StudioError)
+      return (err.line ? t('Row ', 'Строка ', 'Жол ') + err.line + '. ' : '') + t(...errors[err.code]);
+    return t(
+      'Could not complete this action. Export your project and check local storage.',
+      'Не удалось завершить действие. Экспортируй проект и проверь хранилище браузера.',
+      'Әрекет орындалмады. Жобаны экспорттап, жергілікті қойманы тексеріңіз.',
+    );
+  }
+  function exampleName(kind: 'bakery' | 'mine') {
+    return kind === 'bakery'
+      ? t('Bakery · Line 01', 'Хлебозавод · Линия 01', 'Наубайхана · 01 желі')
+      : t('Open pit · Haul cycle', 'Карьер · Перевозка руды', 'Карьер · Кен тасымалы');
+  }
+  function title(project: Pick<Project, 'origin' | 'name'>) {
+    const origin = project.origin;
+    if (
+      (origin === 'mine' || origin === 'bakery') &&
+      languages.some((l) => locales.get(l)?.exampleName(origin) === project.name)
+    )
+      return exampleName(origin);
+    return project.name;
+  }
+  function resource(project: Project, key: string) {
+    if (project.origin !== 'mine' && project.origin !== 'bakery') return key;
+    const [base, suffix] = key.split(' · ');
+    return suffix ? label(project, base) + ' · ' + suffix : key;
+  }
+  return {
+    t,
+    number,
+    duration,
+    title,
+    resource,
+    clock: (v: number) => clockFmt.format(v),
+    date: (v: number) => dateFmt.format(v),
+    label,
+    error,
+    exampleName,
+    language,
+  };
+}
+const locales = new Map(languages.map((l) => [l, words(l)]));
+export function useWords() {
+  return locales.get(useContext(LanguageContext))!;
+}
+export function assetFor(project: Project, activity: string): Asset {
+  return project.line?.stages.find((s) => s.name === activity)?.asset ?? 'machine';
+}

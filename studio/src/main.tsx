@@ -1,0 +1,475 @@
+import { createRoot } from 'react-dom/client';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Box,
+  Boxes,
+  Check,
+  ChevronDown,
+  CircleHelp,
+  ClipboardCheck,
+  Download,
+  FlaskConical,
+  FolderOpen,
+  GitFork,
+  Globe2,
+  HardDrive,
+  ListTree,
+  Upload,
+  X,
+} from 'lucide-react';
+import logo from '../../docs/img/openegiz-icon-dark.svg';
+import favicon from '../../docs/img/openegiz-icon-light.svg';
+import { discover } from './domain/mining';
+import { simulate } from './domain/simulation';
+import { writeCsv } from './domain/csv';
+import { StudioError } from './domain/log';
+import {
+  exampleProject,
+  parseProject,
+  projectJson,
+  sameLog,
+  type Project,
+  type Scenario,
+  type Workspace,
+} from './domain/project';
+import { download, listProjects, readProject, removeProject, saveProject } from './store';
+import { LanguageContext, initialLanguage, languages, useWords, words, type Language } from './ui/language';
+import { Process } from './ui/Process';
+import { Journal } from './ui/Journal';
+import { Builder } from './ui/Builder';
+import { Experiments } from './ui/Experiments';
+import { Validation } from './ui/Validation';
+import { ImportDialog } from './ui/ImportDialog';
+import { Projects, Guide } from './ui/Projects';
+import { Alert, Dialog, IconButton } from './ui/common';
+import type { Selection } from './ui/Flow';
+import '@fontsource-variable/inter/wght.css';
+import './ui/studio.css';
+
+type View = 'process' | 'log' | 'builder' | 'experiments' | 'validation';
+type Modal = 'projects' | 'import' | 'export' | 'help' | 'verify' | null;
+type State = { catalog: Workspace[]; initial: Project; temporary: boolean; lang: Language };
+const ACTIVE = 'openegiz.studio.current';
+function remember(id: string) {
+  try {
+    localStorage.setItem(ACTIVE, id);
+  } catch {
+    /* IndexedDB may still work. */
+  }
+}
+
+async function loadWorkspace(): Promise<State> {
+  const lang = initialLanguage();
+  const create = () => exampleProject('bakery', words(lang).exampleName('bakery'));
+  try {
+    const catalog = await listProjects();
+    if (catalog.length) {
+      let active: string | null = null;
+      try {
+        active = localStorage.getItem(ACTIVE);
+      } catch {
+        /* Prefer latest. */
+      }
+      const item = catalog.find((p) => p.id === active) ?? catalog[0];
+      const stored = await readProject(item.id);
+      if (stored) return { catalog, initial: parseProject(JSON.stringify(stored)), temporary: false, lang };
+    }
+    const initial = create();
+    await saveProject(initial);
+    remember(initial.id);
+    return { catalog: [initial], initial, temporary: false, lang };
+  } catch {
+    const initial = create();
+    return { catalog: [initial], initial, temporary: true, lang };
+  }
+}
+function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (language: Language) => void }) {
+  const { t, language, exampleName, error, title } = useWords();
+  const [project, setProject] = useState(setup.initial);
+  const [catalog, setCatalog] = useState(setup.catalog);
+  const [view, setView] = useState<View>('process');
+  const [modal, show] = useState<Modal>(null);
+  const [message, notify] = useState('');
+  const [focus, setFocus] = useState<string | null>(null);
+  const [target, setTarget] = useState<Selection | null>(null);
+  const [scenarioId, pick] = useState('');
+  const [replay, setReplay] = useState(false);
+  const scenario = project.scenarios.find((s) => s.id === scenarioId);
+  const source = useMemo(() => discover(project.events), [project.events]);
+  const active = useMemo(
+    () => (replay && scenario ? simulate(source, scenario.model).log : source),
+    [replay, source, scenario],
+  );
+  const temporary = setup.temporary;
+  const menu = [
+    ['process', GitFork, t('Process', 'Процесс', 'Процесс')],
+    ['log', ListTree, t('Events', 'Журнал', 'Журнал')],
+    ['builder', Box, t('Builder', 'Модель', 'Үлгі')],
+    ['experiments', FlaskConical, t('What if', 'Сценарии', 'Сценарий')],
+    ['validation', ClipboardCheck, t('Validate', 'Проверка', 'Тексеру')],
+  ] as const;
+  function go(next: View) {
+    setView(next);
+    setTarget(null);
+    setFocus(null);
+    if (next !== 'process' && next !== 'log') setReplay(false);
+    show(null);
+  }
+  function switchProject(next: Project) {
+    setProject(next);
+    pick('');
+    setReplay(false);
+    go('process');
+    notify('');
+    if (!temporary) remember(next.id);
+  }
+  async function persist(next: Project, previous?: number) {
+    if (temporary) projectJson(next);
+    else await saveProject(next, previous);
+    const { id, name, origin, updatedAt } = next;
+    setCatalog((items) => [{ id, name, origin, updatedAt }, ...items.filter((item) => item.id !== id)]);
+    if (temporary) setVolatile((items) => ({ ...items, [id]: next }));
+  }
+  const [volatile, setVolatile] = useState<Record<string, Project>>({ [setup.initial.id]: setup.initial });
+  async function create(next: Project) {
+    await persist(next);
+    switchProject(next);
+  }
+  async function update(patch: Partial<Project>) {
+    const next = { ...project, ...patch, updatedAt: Math.max(Date.now(), project.updatedAt + 1) };
+    await persist(next, project.updatedAt);
+    setProject(next);
+  }
+  async function save(s: Scenario) {
+    try {
+      const scenarios = project.scenarios.some((item) => item.id === s.id)
+        ? project.scenarios.map((item) => (item.id === s.id ? s : item))
+        : [s, ...project.scenarios];
+      if (scenarios.length > 50) throw new StudioError('limit');
+      await update({ scenarios });
+      pick(s.id);
+      return true;
+    } catch (e) {
+      notify(error(e));
+      return false;
+    }
+  }
+  const close = () => show(null);
+  const openImport = () => show('import');
+  const projectTitle = title(project);
+  return (
+    <div className="studio">
+      <header className="app-header">
+        <div className="brand">
+          <img src={logo} alt="" />
+          <span>
+            OpenEgiz <b>Studio</b>
+          </span>
+        </div>
+        <button className="project-switch" title={projectTitle} onClick={() => show('projects')}>
+          <Boxes />
+          <span>{projectTitle}</span>
+          <ChevronDown />
+        </button>
+        <span className="source-label">
+          {project.origin === 'csv' ? 'CSV' : t('Sample data', 'Учебные данные', 'Оқу деректері')}
+        </span>
+        <div className="app-actions">
+          <span
+            className="local-indicator"
+            title={t('Saved in this browser', 'Сохранено в этом браузере', 'Браузерде сақталған')}
+          >
+            <HardDrive />
+            {temporary ? t('In memory', 'В памяти', 'Жадта') : t('Local', 'Локально', 'Жергілікті')}
+            {!temporary && <Check />}
+          </span>
+          <button onClick={openImport} aria-label={t('Import', 'Импорт', 'Импорт')}>
+            <Upload />
+            <span>{t('Import', 'Импорт', 'Импорт')}</span>
+          </button>
+          <button onClick={() => show('export')} aria-label={t('Export', 'Экспорт', 'Экспорт')}>
+            <Download />
+            <span>{t('Export', 'Экспорт', 'Экспорт')}</span>
+          </button>
+          <span className="separator" />
+          <label className="language">
+            <Globe2 />
+            <select
+              aria-label={t('Language', 'Язык', 'Тіл')}
+              value={language}
+              onChange={(e) => {
+                const next = e.target.value as Language;
+                switchLanguage(next);
+                const url = new URL(location.href);
+                if (url.searchParams.has('lang')) {
+                  url.searchParams.set('lang', next);
+                  history.replaceState(null, '', url);
+                }
+              }}
+            >
+              {languages.map((l) => (
+                <option key={l} value={l}>
+                  {l.toUpperCase()}
+                </option>
+              ))}
+            </select>
+            <ChevronDown />
+          </label>
+        </div>
+      </header>
+      <div className="workbench">
+        <nav aria-label={t('Workspace', 'Рабочее пространство', 'Жұмыс кеңістігі')}>
+          {menu.map(([key, Icon, title]) => (
+            <button
+              key={key}
+              aria-current={key === view ? 'page' : undefined}
+              className="rail-key"
+              onClick={() => go(key)}
+            >
+              <Icon />
+              <span>{title}</span>
+            </button>
+          ))}
+          <div className="rail-spacer" />
+          <button className="rail-key project-menu" onClick={() => show('projects')}>
+            <FolderOpen />
+            <span>{t('Projects', 'Проекты', 'Жобалар')}</span>
+          </button>
+          <button className="rail-key" onClick={() => show('help')}>
+            <CircleHelp />
+            <span>{t('Help', 'Справка', 'Көмек')}</span>
+          </button>
+        </nav>
+        <main key={project.id}>
+          {temporary && (
+            <Alert>
+              {t(
+                'Local storage unavailable. Use JSON export before reloading.',
+                'Хранилище недоступно. До перезагрузки экспортируй JSON.',
+                'Сақтау орны қолжетімсіз. Қайта жүктеу алдында JSON экспорттаңыз.',
+              )}
+            </Alert>
+          )}
+          {replay && scenario && (
+            <div className="simulation-banner row">
+              <FlaskConical />
+              <strong>
+                {t('Simulation', 'Симуляция', 'Үлгілеу')} · {scenario.name}
+              </strong>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setReplay(false);
+                  go('process');
+                }}
+              >
+                {t('Back to source log', 'К исходному журналу', 'Бастапқы журналға')}
+                <X />
+              </button>
+            </div>
+          )}
+          {view === 'process' && (
+            <Process
+              key={replay ? 'simulation' : 'log'}
+              project={project}
+              log={active}
+              focus={focus}
+              onEvents={(s) => {
+                go('log');
+                setTarget(s);
+              }}
+              onScenario={(n) => {
+                if (!replay) pick('');
+                go('experiments');
+                setFocus(n);
+              }}
+              setReference={(reference) => void update({ reference }).catch((e) => notify(error(e)))}
+            />
+          )}
+          {view === 'log' && (
+            <Journal
+              project={project}
+              log={active}
+              target={target}
+              openMap={(n) => {
+                go('process');
+                setFocus(n);
+              }}
+            />
+          )}
+          {view === 'builder' && <Builder project={project} create={create} />}
+          {view === 'experiments' && (
+            <Experiments
+              log={source}
+              project={project}
+              focus={focus}
+              initial={scenario}
+              save={save}
+              importLog={openImport}
+              inspect={(s) => {
+                pick(s.id);
+                go('process');
+                setReplay(true);
+              }}
+              verify={(s) => {
+                pick(s.id);
+                go('validation');
+              }}
+            />
+          )}
+          {view === 'validation' && (
+            <Validation
+              log={source}
+              project={project}
+              initial={scenario}
+              save={save}
+              upload={(s) => {
+                pick(s.id);
+                show('verify');
+              }}
+              back={(s) => {
+                pick(s?.id ?? '');
+                go('experiments');
+              }}
+            />
+          )}
+          {message && (
+            <div className="toast row" role="alert">
+              {message}
+              <IconButton label={t('Dismiss', 'Закрыть', 'Жабу')} onClick={() => notify('')}>
+                <X />
+              </IconButton>
+            </div>
+          )}
+        </main>
+      </div>
+      {modal === 'projects' && (
+        <Projects
+          project={project}
+          catalog={catalog}
+          close={close}
+          open={async (id) => {
+            const data = temporary ? volatile[id] : await readProject(id);
+            if (!data) throw new StudioError('invalidProject');
+            switchProject(parseProject(JSON.stringify(data)));
+          }}
+          rename={async (name) => {
+            await update({ name });
+            close();
+          }}
+          duplicate={() =>
+            create({
+              ...project,
+              id: crypto.randomUUID(),
+              name: project.name.slice(0, 105) + ' · ' + t('Copy', 'Копия', 'Көшірме'),
+              updatedAt: Date.now(),
+            })
+          }
+          remove={async (item) => {
+            if (item.id === project.id) return;
+            if (!temporary) await removeProject(item);
+            else
+              setVolatile((prev) => {
+                const next = { ...prev };
+                delete next[item.id];
+                return next;
+              });
+            setCatalog((items) => items.filter((p) => p.id !== item.id));
+          }}
+          example={(id) => create(exampleProject(id, exampleName(id)))}
+          build={() => go('builder')}
+          upload={openImport}
+        />
+      )}
+      {(modal === 'import' || modal === 'verify') && (
+        <ImportDialog
+          close={close}
+          open={create}
+          followUp={
+            modal === 'verify' && scenario
+              ? async (followUp) => {
+                  if (
+                    sameLog(followUp.events, source.events) ||
+                    sameLog(followUp.events, simulate(source, scenario.model).log.events)
+                  )
+                    throw new StudioError('sameLog');
+                  await update({
+                    scenarios: project.scenarios.map((s) => (s.id === scenario.id ? { ...s, followUp } : s)),
+                  });
+                  close();
+                }
+              : undefined
+          }
+        />
+      )}
+      {modal === 'export' && (
+        <Dialog title={t('Export', 'Экспорт', 'Экспорт')} close={close}>
+          <div className="dialog-content export-options">
+            <button
+              onClick={() => {
+                download(project.name + '.studio.json', projectJson(project), 'application/json');
+                close();
+              }}
+            >
+              <Boxes />
+              <span>
+                <strong>{t('Project · JSON', 'Проект · JSON', 'Жоба · JSON')}</strong>
+                <small>
+                  {t(
+                    'Source, model settings, decisions and follow-up logs',
+                    'Исходный журнал, параметры, решения и данные проверки',
+                    'Журнал, параметрлер, шешімдер мен тексеру деректері',
+                  )}
+                </small>
+              </span>
+            </button>
+            <button
+              onClick={() => {
+                download(project.name + (replay ? '-simulation' : '') + '.csv', writeCsv(active.events));
+                close();
+              }}
+            >
+              <ListTree />
+              <span>
+                <strong>
+                  {replay
+                    ? t('Simulation', 'Симуляция', 'Үлгілеу')
+                    : t('Source events', 'Исходные события', 'Бастапқы оқиғалар')}{' '}
+                  · CSV
+                </strong>
+                <small>
+                  {t('All events, UTC', 'Все события, UTC', 'Барлық оқиғалар, UTC')} · {active.events.length}
+                </small>
+              </span>
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {modal === 'help' && <Guide close={close} />}
+    </div>
+  );
+}
+
+function App({ setup }: { setup: State }) {
+  const [language, setLanguage] = useState(setup.lang);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    try {
+      localStorage.setItem('openegiz.studio.language', language);
+    } catch {
+      /* Session only. */
+    }
+  }, [language]);
+  return (
+    <LanguageContext.Provider value={language}>
+      <Studio setup={setup} switchLanguage={setLanguage} />
+    </LanguageContext.Provider>
+  );
+}
+
+const icon = document.createElement('link');
+icon.rel = 'icon';
+icon.href = favicon;
+document.head.append(icon);
+const root = createRoot(document.getElementById('root')!);
+void loadWorkspace().then((setup) => root.render(<App setup={setup} />));
