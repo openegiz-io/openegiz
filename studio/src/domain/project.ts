@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { execute } from '../twin/engine';
 import { blank, blueprintSchema } from '../twin/model';
 import {
   checkSize,
@@ -149,6 +150,26 @@ export function parseProject(input: string): Project {
       )
         throw new StudioError('invalidProject');
       return project;
+    }
+    // A result file carries its executed graph separately from any newer
+    // draft. Verify reproducibility, including event order and resource slots.
+    if (project.executed) {
+      const expected = execute(project.executed.model).run?.log.events;
+      if (
+        !expected ||
+        expected.length !== project.events.length ||
+        expected.some((e, i) => {
+          const observed = project.events[i];
+          return (
+            e.caseId !== observed.caseId ||
+            e.activity !== observed.activity ||
+            e.start !== observed.start ||
+            e.end !== observed.end ||
+            e.resource !== observed.resource
+          );
+        })
+      )
+        throw new StudioError('differentRun');
     }
     const log = discover(project.events);
     const ids = new Set<string>();

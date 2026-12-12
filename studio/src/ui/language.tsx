@@ -97,6 +97,11 @@ const errors: Record<Issue, Label> = {
     'Два разных состояния одного двойника в одну миллисекунду.',
     'Бір миллисекундта бір егіздің екі түрлі күйі бар.',
   ],
+  differentRun: [
+    'The saved model does not reproduce this log. Check the file and its engine version.',
+    'Сохранённая модель не воспроизводит журнал. Проверь файл и версию движка.',
+    'Сақталған үлгі журналды қайталамайды. Файл мен қозғалтқыш нұсқасын тексеріңіз.',
+  ],
   conflict: [
     'Another tab changed or removed this project. Your edit was not saved. Keep a local copy and reload.',
     'Проект изменён или удалён в другой вкладке. Правка не сохранилась. Сохрани локальную копию и обнови страницу.',

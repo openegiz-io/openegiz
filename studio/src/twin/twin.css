@@ -1652,3 +1652,17 @@
     height: 64px;
   }
 }
+
+.tb-signal-hint {
+  display: grid;
+  gap: 10px;
+  padding-block: 12px;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+.tb-signal-hint small {
+  color: var(--amber);
+}
+.guide p + p {
+  margin-top: 9px;
+}

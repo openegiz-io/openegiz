@@ -74,7 +74,7 @@ export function TwinBuilder(props: Props) {
   );
 }
 function Editor({ project, log, update, create }: Props) {
-  const { t, label, error } = useWords();
+  const { t, label, error, precise } = useWords();
   const names = captions(t);
   const api = useReactFlow();
   const file = useRef<HTMLInputElement>(null);
@@ -95,7 +95,7 @@ function Editor({ project, log, update, create }: Props) {
   const fit = () => request((n) => n + 1);
   function mined() {
     if (!log) return blank(project.name);
-    const model = fromLog(
+    return fromLog(
       log,
       project,
       {
@@ -106,17 +106,20 @@ function Editor({ project, log, update, create }: Props) {
       (name) => label(project, name),
       (name) => assetFor(project, name),
     );
-    return model;
   }
-  const [history, set] = useState<EditHistory>(() => {
+  const [bootstrap] = useState(() => {
     if (project.drawing || project.executed)
-      return initialHistory((project.drawing ?? project.executed?.model)!);
+      return { model: (project.drawing ?? project.executed?.model)!, issue: '' };
     try {
-      return initialHistory(mined());
-    } catch {
-      return initialHistory(blank(project.name));
+      return { model: mined(), issue: '' };
+    } catch (e) {
+      return { model: blank(project.name), issue: error(e) };
     }
   });
+  const [history, set] = useState<EditHistory>(() => initialHistory(bootstrap.model));
+  useEffect(() => {
+    if (bootstrap.issue) tell(bootstrap.issue);
+  }, [bootstrap]);
   const doc = history.now;
   const [ids, select] = useState<string[]>(() => {
     const first =
@@ -556,7 +559,7 @@ function Editor({ project, log, update, create }: Props) {
             </button>
             <button className="tb-schedule" onClick={() => open('settings')}>
               <Clock3 />
-              {doc.count} × {doc.cadence} {t('min', 'мин', 'мин')}
+              {doc.count} × {precise(doc.cadence)} {t('min', 'мин', 'мин')}
             </button>
             <button
               className={'tb-status ' + (issues.length ? 'warn' : '')}

@@ -40,6 +40,7 @@ export type Issue =
   | 'noStates'
   | 'noCycles'
   | 'ambiguousState'
+  | 'differentRun'
   | 'conflict'
   | 'sameLog';
 export class StudioError extends Error {

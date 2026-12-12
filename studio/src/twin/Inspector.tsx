@@ -375,6 +375,9 @@ function LinkPanel({ doc, edge, change, focus, link, report }: Actions & { edge:
   const { t } = useWords();
   const a = doc.blocks.find((b) => b.id === edge.from)!,
     b = doc.blocks.find((b) => b.id === edge.to)!;
+  const used =
+    report.plan?.calc.get(b.id)?.variables.has(a.symbol) ||
+    report.plan?.out.get(b.id)?.some((e) => report.plan?.calc.get(e.id)?.variables.has(a.symbol));
   return (
     <>
       <div className={'tb-relation kind-' + edge.kind}>
@@ -416,14 +419,29 @@ function LinkPanel({ doc, edge, change, focus, link, report }: Actions & { edge:
           </small>
         </>
       ) : edge.kind === 'signal' ? (
-        <p>
-          {t(
-            'Available in the destination formula',
-            'В формуле приёмника доступна переменная',
-            'Қабылдаушы формуласындағы айнымалы',
-          )}{' '}
-          <code>{a.symbol}</code>
-        </p>
+        <div className="tb-signal-hint">
+          <p>
+            {t(
+              'Available in the destination formula',
+              'В формуле приёмника доступна переменная',
+              'Қабылдаушы формуласындағы айнымалы',
+            )}{' '}
+            <code>{a.symbol}</code>
+          </p>
+          {report.plan && !used && (
+            <small>
+              {t(
+                'This signal is connected but unused. Include it in an expression to change the calculation.',
+                'Сигнал подключён. Добавь переменную в формулу, чтобы она повлияла на расчёт.',
+                'Сигнал қосылған. Есепке әсер етуі үшін айнымалыны формулаға қосыңыз.',
+              )}
+            </small>
+          )}
+          <button className="text-button" onClick={() => focus(b.id)}>
+            {t('Open destination', 'Открыть приёмник', 'Қабылдаушыны ашу')}
+            <ChevronRight />
+          </button>
+        </div>
       ) : (
         <p>
           {t(

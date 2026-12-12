@@ -238,3 +238,14 @@ test('sampled equations integrate the Example Oven profile and expose the last s
   assert.equal(execute(invalid).issues[0].caseNumber, 4);
   assert.equal(execute(invalid).series.size, 0);
 });
+
+test('an archived run is reproduced from its executed graph, independent of draft edits', async () => {
+  const { parseProject, projectJson } = await import('../src/domain/project');
+  const model = chain('station');
+  const recorded = execute(model).run!.log.events;
+  const project = newProject('Sample run', 'twin', recorded, { executed: { engine: 'graph-1', model } });
+  project.drawing = editBlock(model, 'n1', { capacity: 2, minutes: 7 });
+  assert.deepEqual(parseProject(projectJson(project)), project);
+  project.events[0].resource = 'Other';
+  assert.throws(() => parseProject(projectJson(project)), { code: 'differentRun' });
+});

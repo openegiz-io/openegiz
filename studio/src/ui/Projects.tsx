@@ -225,6 +225,32 @@ export function Guide({ close }: { close: () => void }) {
   return (
     <Dialog title={t('Working in Studio', 'Работа в Studio', 'Studio қолдану')} close={close}>
       <div className="dialog-content guide">
+        <h3>Twin Builder</h3>
+        <p>
+          {t(
+            'Open Twin to derive a drawing from the current log, or start a new Twin project in Projects. Drag equipment onto the canvas or click a library item. Use the object tree to find a block.',
+            'Открой «Двойник», чтобы построить схему из журнала. Для чистого холста выбери «Проекты → Новый проект двойника». Перетащи оборудование или нажми на него в библиотеке. Дерево объектов поможет найти блок.',
+            'Журналдан сызба жасау үшін «Егіз» ашыңыз. Бос кенеп үшін «Жобалар → Жаңа егіз жобасы» таңдаңыз. Жабдықты кітапханадан сүйреңіз немесе басыңыз. Блокты нысан ағашынан табуға болады.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Connect filled outputs to hollow inputs of the same colour, or use Connect. Circles carry cases, purple squares carry numbers, and grey sockets attach components to an assembly. A signal takes effect when its variable is used in a formula.',
+            'Соедини закрашенный выход с пустым входом того же цвета или нажми «Соединить». Зелёные порты передают партии, фиолетовые — числа. Серые связывают части с узлом. Для расчёта укажи подключённую переменную в формуле.',
+            'Боялған шығысты бір түстес бос кіріспен жалғаңыз немесе «Қосу» басыңыз. Жасыл порттар партияларды, күлгін порттар сандарды, сұр порттар құрамды көрсетеді. Айнымалыны формулаға қосыңыз.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Run checks the model and generates a new workload. Open Process Mining to keep the run as a separate project. Use Parameter study to compare inputs. Try Oven · Energy for a sampled numeric Twin.',
+            '«Запуск» проверит схему и рассчитает новую нагрузку. Кнопка Process Mining сохранит результат в отдельном проекте. «Сравнение параметров» покажет эффект изменения одного входа. Для расчёта по времени открой пример «Печь · Энергия».',
+            '«Бастау» сызбаны тексеріп, жаңа жүктемені есептейді. Process Mining нәтижені бөлек жобаға сақтайды. «Параметрді зерттеу» бір кірістің өзгерісін салыстырады. Уақыт бойынша есептеу үшін «Пеш · Энергия» мысалын ашыңыз.',
+          )}
+        </p>
+        <p className="mono">
+          Ctrl/⌘ Z · {t('Undo', 'Отмена', 'Болдырмау')}　 Ctrl/⌘ D · {t('Duplicate', 'Копия', 'Көшірме')}　 F
+          · {t('Fit', 'Уместить', 'Сыйғызу')}
+        </p>
         <h3>01 · Process Mining</h3>
         <p>
           {t(
