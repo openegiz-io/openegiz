@@ -183,7 +183,7 @@ copy-build:
 # ---------------------------------------------------------------------------
 # Standalone OpenEgiz Studio (no Docker, credentials or running stack required)
 # ---------------------------------------------------------------------------
-.PHONY: studio studio-dev test-studio e2e-studio
+.PHONY: studio studio-dev test-studio e2e-studio e2e-studio-ditto
 
 studio/node_modules/.studio-installed: studio/package.json studio/package-lock.json
 	cd studio && npm ci --prefer-offline --no-audit --no-fund
@@ -202,6 +202,11 @@ test-studio: studio/node_modules/.studio-installed
 e2e-studio: test-studio
 	@[ -x tests/e2e/node_modules/.bin/playwright-core ] || (cd tests/e2e && npm ci --no-audit --no-fund)
 	cd studio && npm run test:browser
+
+## Verify manual Twin Builder sync against an isolated Ditto on a temporary port
+e2e-studio-ditto: test-studio
+	@[ -x tests/e2e/node_modules/.bin/playwright-core ] || (cd tests/e2e && npm ci --no-audit --no-fund)
+	bash scripts/test-studio-ditto.sh
 
 # ---------------------------------------------------------------------------
 # Checks

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Boxes,
@@ -13,6 +13,7 @@ import {
   Globe2,
   HardDrive,
   ListTree,
+  Workflow,
   Upload,
   X,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import {
 } from './domain/project';
 import { download, readProject, removeProject, saveProject } from './store';
 import { LanguageContext, languages, useWords, type Language } from './ui/language';
+import { TwinBuilder } from './twin/TwinBuilder';
 import { Process } from './ui/Process';
 import { Journal } from './ui/Journal';
 import { Builder } from './ui/Builder';
@@ -41,14 +43,20 @@ import { Projects, Guide } from './ui/Projects';
 import { Alert, Dialog, IconButton } from './ui/common';
 import type { Selection } from './ui/Flow';
 
-type View = 'process' | 'log' | 'builder' | 'experiments' | 'validation';
+type View = 'twin' | 'process' | 'log' | 'builder' | 'experiments' | 'validation';
 type Modal = 'projects' | 'import' | 'export' | 'help' | 'verify' | null;
 import { remember, type State } from './session';
 function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (language: Language) => void }) {
   const { t, language, exampleName, error, title } = useWords();
   const [project, setProject] = useState(setup.initial);
   const [catalog, setCatalog] = useState(setup.catalog);
-  const [view, setView] = useState<View>('process');
+  const [view, setView] = useState<View>(() =>
+    new URLSearchParams(location.search).get('view') === 'twin' || location.hash === '#twin'
+      ? 'twin'
+      : 'process',
+  );
+  const latest = useRef(setup.initial);
+  const writes = useRef(Promise.resolve());
   const [modal, show] = useState<Modal>(null);
   const [message, notify] = useState('');
   const [focus, setFocus] = useState<string | null>(null);
@@ -63,6 +71,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
   );
   const temporary = setup.temporary;
   const menu = [
+    ['twin', Workflow, t('Twin', 'Двойник', 'Егіз')],
     ['process', GitFork, t('Process', 'Процесс', 'Процесс')],
     ['log', ListTree, t('Events', 'Журнал', 'Журнал')],
     ['builder', Box, t('Builder', 'Модель', 'Үлгі')],
@@ -77,6 +86,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
     show(null);
   }
   function switchProject(next: Project) {
+    latest.current = next;
     setProject(next);
     pick('');
     setReplay(false);
@@ -96,10 +106,21 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
     await persist(next);
     switchProject(next);
   }
-  async function update(patch: Partial<Project>) {
-    const next = { ...project, ...patch, updatedAt: Math.max(Date.now(), project.updatedAt + 1) };
-    await persist(next, project.updatedAt);
-    setProject(next);
+  // Serialize committed editor actions so two quick moves cannot race the
+  // previous-revision check. Other browser tabs still use optimistic locking.
+  function update(patch: Partial<Project>) {
+    const task = writes.current.then(async () => {
+      const current = latest.current;
+      if (current.id !== project.id) throw new StudioError('conflict');
+      const next = { ...current, ...patch, updatedAt: Math.max(Date.now(), current.updatedAt + 1) };
+      await persist(next, current.updatedAt);
+      if (latest.current.id === current.id) {
+        latest.current = next;
+        setProject(next);
+      }
+    });
+    writes.current = task.catch(() => {});
+    return task;
   }
   async function save(s: Scenario) {
     try {
@@ -233,6 +254,7 @@ function Studio({ setup, switchLanguage }: { setup: State; switchLanguage: (lang
               </button>
             </div>
           )}
+          {view === 'twin' && <TwinBuilder project={project} log={source} update={update} create={create} />}
           {view === 'process' && (
             <Process
               key={replay ? 'simulation' : 'log'}

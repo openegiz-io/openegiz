@@ -215,5 +215,10 @@ export function assetFor(project: Project, activity: string): Asset {
         return 'fuel';
     }
   }
+  if (project.executed)
+    return (
+      project.executed.model.blocks.find((b) => b.kind === 'station' && b.name === activity)?.asset ??
+      'machine'
+    );
   return project.line?.stages.find((s) => s.name === activity)?.asset ?? 'machine';
 }

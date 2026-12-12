@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { blueprintSchema } from '../twin/model';
 import { checkSize, labelSchema, logSchema, MAX_FILE, StudioError, type LogEvent } from './log';
 import { lineSchema, generate, exampleLines, bakeryFollowUpLine, type Example } from './examples';
 import { derivationSchema } from './telemetry';
@@ -26,7 +27,16 @@ const projectSchema = z.object({
   engine: z.literal(ENGINE),
   id: labelSchema,
   name: labelSchema,
-  origin: z.enum(['bakery', 'mine', 'csv', 'builder', 'telemetry']),
+  origin: z.enum(['bakery', 'mine', 'csv', 'builder', 'telemetry', 'twin']),
+  // The graph behind a generated log stays fixed while its next draft evolves.
+  executed: z.object({ engine: z.literal('graph-1'), model: blueprintSchema }).optional(),
+  drawing: blueprintSchema.optional(),
+  versions: z
+    .array(
+      z.object({ name: labelSchema, at: z.number().int().min(0).max(7258118400000), model: blueprintSchema }),
+    )
+    .max(20)
+    .optional(),
   file: labelSchema.optional(),
   derivation: derivationSchema.optional(),
   line: lineSchema.optional(),
@@ -43,7 +53,7 @@ export function newProject(
   name: string,
   origin: Project['origin'],
   events: LogEvent[],
-  meta: Pick<Project, 'file' | 'line' | 'derivation'> = {},
+  meta: Pick<Project, 'file' | 'line' | 'derivation' | 'executed' | 'drawing'> = {},
 ): Project {
   checkSize(events);
   if (!labelSchema.safeParse(name).success) throw new StudioError('invalidProject');

@@ -5,10 +5,37 @@ import { build } from 'vite';
 // also runs from file://, including on a workstation without Node or Docker.
 await build({
   build: {
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] } } },
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'canvas',
+              test: /node_modules\/(@xyflow|d3-|zustand|classcat|react-compiler-runtime)/,
+              priority: 2,
+            },
+            { name: 'vendor', test: /node_modules/ },
+          ],
+        },
+      },
+    },
   },
 });
 const dependencies = [
+  '@xyflow/react',
+  '@xyflow/system',
+  'classcat',
+  'zustand',
+  'react-compiler-runtime',
+  'd3-color',
+  'd3-dispatch',
+  'd3-drag',
+  'd3-ease',
+  'd3-interpolate',
+  'd3-selection',
+  'd3-timer',
+  'd3-transition',
+  'd3-zoom',
   'react',
   'react-dom',
   'scheduler',
@@ -23,7 +50,9 @@ const notices = await Promise.all(
   dependencies.map(async (name) => {
     const path = 'node_modules/' + name;
     const { version } = JSON.parse(await readFile(path + '/package.json', 'utf8'));
-    return name + ' ' + version + '\n\n' + (await readFile(path + '/LICENSE', 'utf8'));
+    const file = name === 'classcat' ? 'LICENSE.md' : 'LICENSE';
+    const licensePath = name === 'react-compiler-runtime' ? 'node_modules/react/LICENSE' : path + '/' + file;
+    return name + ' ' + version + '\n\n' + (await readFile(licensePath, 'utf8'));
   }),
 );
 const license = 'OpenEgiz Studio\n\n' + (await readFile('../LICENSE', 'utf8')) + '\n' + notices.join('\n\n');
