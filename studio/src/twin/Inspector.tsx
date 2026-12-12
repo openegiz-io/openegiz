@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import {
   ArrowRight,
   ChevronRight,
@@ -59,7 +59,8 @@ function Equation({
   unit?: string;
   variables: string[];
 }) {
-  const { t, number } = useWords();
+  const { t, precise: number } = useWords();
+  const editor = useRef<HTMLTextAreaElement>(null);
   const [text, set] = useState(expr);
   useEffect(() => set(expr), [expr]);
   const block = doc.blocks.find((b) => b.id === id);
@@ -83,6 +84,7 @@ function Equation({
           {title}
         </span>
         <textarea
+          ref={editor}
           aria-label={title}
           className="mono"
           rows={2}
@@ -119,7 +121,23 @@ function Equation({
       )}
       <div className="tb-variables">
         {variables.map((key) => (
-          <code key={key}>{key}</code>
+          <button
+            key={key}
+            aria-label={t('Insert', 'Вставить', 'Кірістіру') + ' ' + key}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              const field = editor.current!;
+              const start = field.selectionStart,
+                end = field.selectionEnd;
+              const next = text.slice(0, start) + key + text.slice(end);
+              if (next.length > 256) return;
+              set(next);
+              field.focus();
+              requestAnimationFrame(() => field.setSelectionRange(start + key.length, start + key.length));
+            }}
+          >
+            <code>{key}</code>
+          </button>
         ))}
       </div>
       <details>
@@ -131,7 +149,7 @@ function Equation({
             'n — партия нөмірі, 1-ден басталады. visit — келу реті. base — минутпен бастапқы уақыт. Айнымалыларды қосыңыз.',
           )}
         </p>
-        <code>+ − * / % ^ &lt; &lt;= == != &gt;= &gt;</code>
+        <code>+ - * / % ^ &lt; &lt;= == != &gt;= &gt;</code>
         <code>min max abs floor ceil round sqrt clamp if</code>
         <code>
           {block?.kind === 'station'

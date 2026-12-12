@@ -112,7 +112,7 @@ function sockets(wire: Link, a: Block, b: Block, returnLane: boolean) {
 }
 function ComponentNode({ data, selected }: NodeProps<Item>) {
   const { block: b, value, error, count, busy, grouped, tag } = data;
-  const { t, number } = useWords();
+  const { t, precise: number } = useWords();
   const { kinds } = captions(t);
   const scalar = isScalar(b);
   const measure = useUpdateNodeInternals();

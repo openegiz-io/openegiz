@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import {
   AlertCircle,
+  ChartNoAxesCombined,
   CheckCircle2,
   Clock3,
   Database,
@@ -30,7 +31,7 @@ import { assetFor, useWords } from '../ui/language';
 import { IconButton } from '../ui/common';
 import { parseThings } from './ditto';
 import { DittoDialog } from './DittoDialog';
-import { arrange, duplicate, fromLog, attachThings } from './factory';
+import { arrange, duplicate, fromLog, attachThings, insert } from './factory';
 import { checkBlueprint, execute, type Evaluation } from './engine';
 import { initialHistory, revise, travel, type EditHistory } from './history';
 import {
@@ -48,9 +49,11 @@ import {
 } from './model';
 import { captions, message } from './terms';
 import { Canvas } from './Canvas';
+import { Parts } from './Parts';
 import { Library } from './Library';
 import { Inspector, IssueList, WireDialog } from './Inspector';
 import { ModelDialog, NewModel, Versions, exportDrawing } from './BuilderDialogs';
+import { StudyDialog } from './StudyDialog';
 import { Simulation, useActivity } from './Simulation';
 import '@xyflow/react/dist/style.css';
 import './twin.css';
@@ -61,7 +64,7 @@ type Props = {
   update: (patch: Partial<Project>) => Promise<void>;
   create: (project: Project) => Promise<void>;
 };
-type Window = 'settings' | 'versions' | 'connect' | 'new' | 'ditto' | 'signals' | null;
+type Window = 'settings' | 'versions' | 'connect' | 'new' | 'ditto' | 'signals' | 'study' | 'parts' | null;
 export function TwinBuilder(props: Props) {
   return (
     <ReactFlowProvider>
@@ -122,6 +125,9 @@ function Editor({ project, log, update, create }: Props) {
   });
   const report = useMemo(() => checkBlueprint(doc), [doc]);
   const issues = evaluation?.issues ?? report.issues;
+  const canStudy =
+    doc.blocks.some((b) => b.kind === 'station') ||
+    (doc.blocks.some((b) => b.kind === 'input') && doc.blocks.some((b) => b.kind === 'formula'));
   const playback = useActivity(evaluation?.run?.log);
 
   useEffect(() => {
@@ -173,7 +179,12 @@ function Editor({ project, log, update, create }: Props) {
   function apply(h: EditHistory, nextIds?: string[]) {
     if (h === history) return;
     set(h);
-    evaluate(null);
+    // Changing layout is independent of the event stream and the playback clock.
+    const spatialOnly =
+      h.now.links.length === doc.links.length &&
+      JSON.stringify({ ...h.now, blocks: h.now.blocks.map(({ x, y, ...block }) => block) }) ===
+        JSON.stringify({ ...doc, blocks: doc.blocks.map(({ x, y, ...block }) => block) });
+    if (!spatialOnly) evaluate(null);
     setIssues(false);
     tell('');
     if (nextIds) select(nextIds);
@@ -271,6 +282,16 @@ function Editor({ project, log, update, create }: Props) {
       const result = duplicate(doc, new Set(ids));
       change(result.doc, result.selected);
       fit();
+    } catch (e) {
+      tell(error(e));
+    }
+  }
+  function addPart(part: Blueprint) {
+    try {
+      const result = insert(doc, part);
+      change(result.doc, result.selected);
+      fit();
+      reveal();
     } catch (e) {
       tell(error(e));
     }
@@ -457,6 +478,13 @@ function Editor({ project, log, update, create }: Props) {
           >
             <Link2 />
           </IconButton>
+          <IconButton
+            label={t('Parameter study', 'Сравнение параметров', 'Параметрді зерттеу')}
+            disabled={!canStudy}
+            onClick={() => open('study')}
+          >
+            <ChartNoAxesCombined />
+          </IconButton>
         </div>
         <div className="tb-toolset toolbar-end">
           <button
@@ -501,7 +529,16 @@ function Editor({ project, log, update, create }: Props) {
       </div>
       <div className="tb-space">
         {library && (
-          <Library doc={doc} add={add} focus={focus} selected={ids} close={() => showLibrary(false)} />
+          <Library
+            parts={project.parts ?? []}
+            insert={addPart}
+            manage={() => open('parts')}
+            doc={doc}
+            add={add}
+            focus={focus}
+            selected={ids}
+            close={() => showLibrary(false)}
+          />
         )}
         <div className="tb-board">
           <div className="tb-meter">
@@ -631,6 +668,30 @@ function Editor({ project, log, update, create }: Props) {
           close={close}
           blank={() => replace(blank(t('New twin', 'Новый двойник', 'Жаңа егіз')))}
           fromLog={log ? resetFromLog : undefined}
+        />
+      )}
+      {dialog === 'study' && canStudy && (
+        <StudyDialog
+          doc={doc}
+          selected={ids[0]}
+          apply={(model) => {
+            change(model);
+            close();
+          }}
+          close={close}
+        />
+      )}
+      {dialog === 'parts' && (
+        <Parts
+          doc={doc}
+          selected={ids}
+          parts={project.parts ?? []}
+          save={(parts) => update({ drawing: doc, parts })}
+          close={close}
+          usePart={(part) => {
+            close();
+            addPart(part);
+          }}
         />
       )}
       {dialog === 'versions' && (

@@ -40,6 +40,14 @@ const projectSchema = z.object({
   // The graph behind a generated log stays fixed while its next draft evolves.
   executed: z.object({ engine: z.literal('graph-1'), model: blueprintSchema }).optional(),
   drawing: blueprintSchema.optional(),
+  parts: z
+    .array(blueprintSchema)
+    .max(20)
+    .refine(
+      (parts) =>
+        parts.every((p) => p.blocks.length > 0) && new Set(parts.map((p) => p.name)).size === parts.length,
+    )
+    .optional(),
   versions: z
     .array(
       z.object({ name: labelSchema, at: z.number().int().min(0).max(7258118400000), model: blueprintSchema }),
@@ -124,7 +132,10 @@ export function parseProject(input: string): Project {
   if (input.length > MAX_FILE) throw new StudioError('size');
   try {
     const project = projectSchema.parse(JSON.parse(input));
-    if (project.format === 'openegiz.studio/1' && (project.drawing || project.versions || project.executed))
+    if (
+      project.format === 'openegiz.studio/1' &&
+      (project.drawing || project.versions || project.executed || project.parts)
+    )
       throw new StudioError('invalidProject');
     if ((project.origin === 'twin') !== !!project.executed) throw new StudioError('invalidProject');
     if (project.origin === 'design') {

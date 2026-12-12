@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, ChevronRight, FolderTree, GripVertical, Plus, Search, X } from 'lucide-react';
+import { Box, BookmarkPlus, ChevronRight, FolderTree, GripVertical, Plus, Search, X } from 'lucide-react';
 import { assets, type Asset } from '../domain/examples';
 import { type Blueprint, type Kind, type Block } from './model';
 import { dragFormat, Glyph } from './Canvas';
@@ -13,8 +13,11 @@ type Props = {
   focus: (id: string) => void;
   selected: string[];
   close: () => void;
+  parts: Blueprint[];
+  manage: () => void;
+  insert: (part: Blueprint) => void;
 };
-export function Library({ doc, add, focus, selected, close }: Props) {
+export function Library({ doc, add, focus, selected, close, parts, manage, insert }: Props) {
   const { t } = useWords();
   const labels = captions(t);
   const [tree, setTree] = useState(false);
@@ -144,6 +147,29 @@ export function Library({ doc, add, focus, selected, close }: Props) {
         />
       </label>
       <div className="tb-catalog">
+        {!tree && (
+          <>
+            <button className="tb-parts-link" onClick={manage}>
+              <BookmarkPlus />
+              {t('My components', 'Мои компоненты', 'Компоненттерім')}
+              <span>{parts.length}</span>
+            </button>
+            {parts
+              .filter((p) => matches(p.name))
+              .map((part) => (
+                <button
+                  key={part.name}
+                  className="tb-tree tb-saved"
+                  onClick={() => insert(part)}
+                  title={part.name}
+                >
+                  <Glyph kind={part.blocks[0].kind} asset={part.blocks[0].asset} />
+                  <span>{part.name}</span>
+                  <Plus />
+                </button>
+              ))}
+          </>
+        )}
         {tree && (
           <h4>
             {t('Objects', 'Объекты', 'Нысандар')} · {doc.blocks.length}

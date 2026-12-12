@@ -125,6 +125,7 @@ export function initialLanguage(): Language {
 export function words(language: Language) {
   const index = languages.indexOf(language);
   const t: Translate = (...values) => values[index];
+  const precision = new Intl.NumberFormat(language, { maximumSignificantDigits: 6 });
   const fmt = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
   const dateFmt = new Intl.DateTimeFormat(language, {
     timeZone: 'UTC',
@@ -186,6 +187,7 @@ export function words(language: Language) {
   return {
     t,
     number,
+    precise: precision.format,
     duration,
     title,
     resource,

@@ -1,6 +1,6 @@
 import { type Thing, numericFeatures } from './ditto';
 import { identifier, reserved } from './expression';
-import { MAX_BLOCKS } from './model';
+import { MAX_BLOCKS, MAX_LINKS, isScalar } from './model';
 import { Graph, layout, type GraphLabel, type NodeLabel, type EdgeLabel } from '@dagrejs/dagre';
 import type { Discovery } from '../domain/mining';
 import { MINUTE, type Asset } from '../domain/examples';
@@ -140,7 +140,38 @@ export function fromLog(
 export function duplicate(doc: Blueprint, ids: Set<string>, offset = { x: 40, y: 152 }) {
   const blocks = doc.blocks.filter((b) => ids.has(b.id));
   const links = doc.links.filter((e) => ids.has(e.from) && ids.has(e.to));
+  return append(doc, { ...doc, blocks, links }, offset);
+}
+
+// Preserve the inputs needed by a selected calculation, plus descendants
+// of any selected assembly. No wire can point outside the exported part.
+export function capture(doc: Blueprint, ids: string[], name: string): Blueprint {
+  const chosen = new Set(ids);
+  for (const id of chosen) {
+    for (const e of doc.links) {
+      if (e.kind === 'part' && e.from === id) chosen.add(e.to);
+      if (e.kind === 'signal' && e.to === id) chosen.add(e.from);
+    }
+  }
+  const blocks = doc.blocks.filter((b) => chosen.has(b.id));
+  if (!blocks.length) throw new StudioError('invalidModel');
+  const links = doc.links.filter((e) => chosen.has(e.from) && chosen.has(e.to));
+  return parseBlueprint({ ...doc, name, blocks, links });
+}
+
+export function insert(doc: Blueprint, part: Blueprint) {
+  const top = doc.blocks.length ? Math.max(...doc.blocks.map((b) => b.y)) + NODE_H + 94 : 0;
+  const left = doc.blocks.length ? Math.min(...doc.blocks.map((b) => b.x)) : 0;
+  return append(doc, part, {
+    x: left - Math.min(...part.blocks.map((b) => b.x)),
+    y: top - Math.min(...part.blocks.map((b) => b.y)),
+  });
+}
+function append(doc: Blueprint, part: Blueprint, offset: { x: number; y: number }) {
+  const { blocks, links } = part;
   if (!blocks.length) return { doc, selected: [] as string[] };
+  if (doc.blocks.length + blocks.length > MAX_BLOCKS || doc.links.length + links.length > MAX_LINKS)
+    throw new StudioError('limit');
   let next = { ...doc, blocks: [...doc.blocks], links: [...doc.links] };
   const copies = new Map<string, string>();
   const aliases = new Map<string, string>();
@@ -149,8 +180,9 @@ export function duplicate(doc: Blueprint, ids: Set<string>, offset = { x: 40, y:
     const init = newBlock(next, b.kind, b.name, b.x + offset.x, b.y + offset.y, b.asset);
     const copy = { ...b, id: init.id, name: init.name, x: init.x, y: init.y };
     if (b.kind === 'input' || b.kind === 'formula') {
-      copy.symbol = init.symbol;
-      aliases.set(b.id, init.symbol);
+      if (next.blocks.some((other) => isScalar(other) && other.symbol === b.symbol))
+        copy.symbol = init.symbol;
+      aliases.set(b.id, copy.symbol);
     }
     copies.set(b.id, copy.id);
     cloned.push(copy);
@@ -159,7 +191,7 @@ export function duplicate(doc: Blueprint, ids: Set<string>, offset = { x: 40, y:
   function renamed(expr: string, owner: string) {
     const changes = new Map<string, string>();
     for (const e of links.filter((e) => e.to === owner && e.kind === 'signal')) {
-      changes.set(doc.blocks.find((b) => b.id === e.from)!.symbol, aliases.get(e.from)!);
+      changes.set(blocks.find((b) => b.id === e.from)!.symbol, aliases.get(e.from)!);
     }
     return expr.replace(/\b[A-Za-z][A-Za-z0-9_]*\b/g, (k) => changes.get(k) ?? k);
   }

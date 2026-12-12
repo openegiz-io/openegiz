@@ -173,3 +173,48 @@ test('a drawing can start without any events, while old Studio projects keep the
   assert.throws(() => parseProject(JSON.stringify({ ...isolated, events: old.events })));
   assert.throws(() => parseProject(JSON.stringify({ ...old, events: [] })));
 });
+
+test('parameter study keeps the reference, isolates failed runs and never mutates the draft', async () => {
+  const { factors, sample, vary, inputs } = await import('../src/twin/study');
+  let doc = chain('input', 'formula');
+  doc = editBlock(doc, 'n2', { expr: '10/x1' });
+  doc = addLink(doc, 'n1', 'n2', 'signal');
+  const input = factors(doc)[0];
+  assert.deepEqual(inputs(input, -2, 2, 3), [-2, 0, 1, 2]);
+  assert.equal(sample(doc, input, -2, 'formula:n2').result, -5);
+  assert.equal(sample(doc, input, 0, 'formula:n2').issue?.code, 'nonFinite');
+  assert.equal(sample(doc, input, 2, 'formula:n2').result, 5);
+  assert.equal(doc.blocks[0].value, 1);
+  assert.throws(() => vary(doc, input, Infinity));
+  const queue = chain('station');
+  queue.cadence = 2;
+  queue.count = 3;
+  const slots = factors(queue)[0];
+  assert.deepEqual(inputs(slots, 1, 3, 6), [1, 2, 3]);
+  assert.equal(sample(queue, slots, 1, 'cycle').result, 8 * MINUTE);
+  assert.equal(sample(queue, slots, 3, 'cycle').result, 5 * MINUTE);
+});
+
+test('saved assemblies recursively include members and inputs, rebind symbols on insertion and keep the original independent', async () => {
+  const { capture, insert } = await import('../src/twin/factory');
+  let doc = chain('group', 'input', 'formula', 'station', 'station');
+  doc = editBlock(doc, 'n2', { symbol: 'a', value: 5 });
+  doc = editBlock(doc, 'n3', { symbol: 'time', expr: 'a * 2' });
+  doc = editBlock(doc, 'n4', { expr: 'time' });
+  doc = addLink(doc, 'n1', 'n4', 'part');
+  doc = addLink(doc, 'n3', 'n4', 'signal');
+  doc = addLink(doc, 'n2', 'n3', 'signal');
+  doc = addLink(doc, 'n4', 'n5', 'flow');
+  const part = capture(doc, ['n1'], 'Heater');
+  assert.equal(part.blocks.length, 4);
+  assert.equal(part.links.length, 3);
+  const copy = insert(doc, part);
+  assert.equal(copy.doc.blocks.length, 9);
+  assert.equal(copy.doc.links.length, 7);
+  const changed = editBlock(copy.doc, copy.selected[1], { value: 6 });
+  const result = checkBlueprint(changed);
+  assert.equal(result.values.get('n4'), 10);
+  assert.equal(result.values.get(copy.selected[3]), 12);
+  const standalone = insert(blank('Other'), part);
+  assert.equal(execute(standalone.doc).run!.log.nodes.get('station')!.service, 10 * MINUTE);
+});

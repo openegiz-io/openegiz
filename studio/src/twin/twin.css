@@ -1391,3 +1391,153 @@
   flex: 1;
   min-width: min(200px, 100%);
 }
+.tb-study fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.tb-range {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  margin-bottom: 18px;
+}
+.tb-range .field {
+  margin: 0;
+}
+.tb-range .btn {
+  height: 39px;
+}
+.tb-samples {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.tb-samples > div,
+.tb-samples > button {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) minmax(50px, 2fr) minmax(60px, 1fr) minmax(50px, 0.8fr);
+  font-size: 13px;
+  align-items: center;
+  text-align: right;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 6px;
+}
+.tb-samples > div {
+  font-size: 12px;
+  color: var(--sub);
+}
+.tb-samples > button:hover {
+  background: var(--tint);
+}
+.tb-samples > button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--deep);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.tb-samples > button:disabled {
+  opacity: 1;
+}
+.tb-samples > button > .tb-error {
+  grid-column: 2/-1;
+  line-height: 1.35;
+  text-align: left;
+}
+.tb-samples > button b {
+  overflow-wrap: anywhere;
+}
+.tb-samples > div span:first-child,
+.tb-samples button b:first-child {
+  display: flex;
+  text-align: left;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tb-samples button small {
+  font-size: 11px;
+  font-weight: 600;
+}
+.tb-samples > small {
+  display: block;
+  margin-top: 10px;
+}
+.tb-spark {
+  display: block;
+  width: 100%;
+  height: 12px;
+  position: relative;
+  background: #edf3f5;
+  border-radius: 4px;
+}
+.tb-spark i {
+  background: #21a195;
+  display: block;
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+}
+.nominal .tb-spark i {
+  background: #8099b0;
+}
+@media (max-width: 540px) {
+  .tb-range {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tb-samples > div,
+  .tb-samples > button {
+    grid-template-columns: minmax(42px, 1fr) minmax(18px, 2fr) minmax(44px, 1fr) minmax(32px, 0.9fr);
+    font-size: 11.5px;
+    padding-inline: 5px;
+    gap: 8px;
+  }
+  .tb-study + .tb-sync-actions,
+  dialog:has(.tb-study) footer {
+    flex-wrap: wrap;
+  }
+}
+
+.tb-variables button:hover code {
+  background: #e0d7f8;
+}
+.tb-variables button:focus-visible {
+  border-radius: 5px;
+}
+.tb-parts-link {
+  width: 100%;
+  font-size: 12px;
+  color: var(--deep);
+  padding: 8px;
+  gap: 6px;
+  border-radius: 6px;
+  justify-content: flex-start;
+}
+.tb-parts-link span {
+  font-size: 11px;
+  color: var(--quiet);
+  margin-left: auto;
+}
+.tb-parts-link:hover {
+  background: var(--wash);
+}
+.tb-parts-link .lucide {
+  width: 16px;
+}
+.tb-parts .tb-part-line {
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+}
+.tb-parts .tb-part-line small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tb-saved {
+  padding-left: 6px;
+}
+.tb-saved .lucide:last-child {
+  opacity: 1;
+}
