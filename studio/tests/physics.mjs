@@ -122,25 +122,47 @@ try {
   await click('Run');
   await page.locator('.phys-pinned').filter({ hasText: /Δ -/ }).waitFor();
   await click('Compare measurements');
+  const observations = [0, 15, 23, 30, 37, 45, 90, 120].map((time) => {
+    const loss = time <= 45 ? 0.1 : 0.08;
+    const value =
+      20 +
+      (15 / loss) *
+        (1 - Math.exp((-loss * Math.min(time, 45)) / 3)) *
+        Math.exp((-loss * Math.max(0, time - 45)) / 3);
+    return time + ',' + value;
+  });
   await field('Time series file').setInputFiles({
     name: 'trace.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from('time,value\n0,20\n45,165\n120,40'),
+    buffer: Buffer.from('time,value\n' + observations.join('\n')),
   });
   await click('Apply');
   const metric = page.locator('.phys-legend button').filter({ hasText: /RMSE/ });
   await metric.waitFor();
   const errorRows = (await download(metric)).split(/\r?\n/);
-  assert.equal(errorRows.length, 4);
+  assert.equal(errorRows.length, 9);
   assert.equal(errorRows[1], '0,20,20,0');
   const copy = await project();
   assert.equal(copy.format, 'openegiz.studio/3');
   assert.equal(copy.drawing.blocks[1].value, 15);
   assert.equal(copy.baseline.blocks[1].value, 18);
-  assert.equal(copy.observations.points.length, 3);
+  assert.equal(copy.observations.points.length, 8);
   await page.reload();
   await metric.waitFor();
   await importJson(copy, 'measured.studio.json');
+  await metric.waitFor();
+  await click('Fit a parameter');
+  await click('Fit');
+  await page.getByText('Error increased on the reserved points.').waitFor();
+  const comparison = await download(button('CSV'));
+  assert.equal(comparison.split(/\r?\n/).filter((s) => s.startsWith('check,')).length, 2);
+  await click('Apply to draft');
+  await persisted();
+  assert.ok(Math.abs((await drawing()).blocks[3].value - 0.1) < 1e-6);
+  await click('Undo · Ctrl Z');
+  await persisted();
+  assert.equal((await drawing()).blocks[3].value, 0.08);
+  await click('Run');
   await metric.waitFor();
   await click('Compare measurements');
   await click('Remove');
@@ -205,6 +227,11 @@ try {
   assert.equal(inspected.events.filter((e) => e.activity === 'In range').length, 6);
   console.log('ok  threshold episodes, reproducible process files, hybrid case routing and process playback');
 
+  await example(/Level control/);
+  await page.locator('.react-flow__edge').nth(8).waitFor();
+  assert.equal(await field('Signal').inputValue(), 'n1');
+  assert.equal(await field('Second signal').inputValue(), 'n2');
+  assert.match(await block('n1').innerText(), /1.25186/);
   await example(/Damped oscillator/);
   await page.locator('.react-flow__edge').nth(3).waitFor();
   assert.equal(await page.locator('.react-flow__edge').count(), 4);

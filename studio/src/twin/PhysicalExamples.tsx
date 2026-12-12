@@ -1,4 +1,4 @@
-import { ChevronRight, Flame, GitFork, Waves } from 'lucide-react';
+import { ChevronRight, Flame, GitFork, Waves, Droplets } from 'lucide-react';
 import { useWords } from '../ui/language';
 import type { PhysicalExample } from './physics';
 
@@ -16,6 +16,16 @@ export function PhysicalExamples({
       Flame,
       t('Oven · Heating and cooling', 'Печь · Нагрев и остывание', 'Пеш · Қыздыру және суыту'),
       t('Heat balance and energy', 'Баланс тепла и энергия', 'Жылу балансы және энергия'),
+    ],
+    [
+      'tank',
+      Droplets,
+      t('Tank · Level control', 'Резервуар · Уровень', 'Резервуар · Деңгей'),
+      t(
+        'PI control with changing demand',
+        'ПИ-регулятор при переменном оттоке',
+        'Айнымалы шығыстағы ПИ реттегіші',
+      ),
     ],
     [
       'oscillator',

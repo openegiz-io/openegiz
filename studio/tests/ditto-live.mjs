@@ -5,7 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { preview } from 'vite';
 import { launchChromium } from '../../tests/e2e/browser.mjs';
 import { Ditto } from '../src/twin/ditto.ts';
-import { blank } from '../src/twin/model.ts';
+import { blank, editBlock } from '../src/twin/model.ts';
+import { physicalExample } from '../src/twin/physics.ts';
+import { execute } from '../src/twin/engine.ts';
 
 const url = process.env.TEST_DITTO,
   secret = process.env.TEST_DITTO_PASSWORD;
@@ -120,6 +122,40 @@ try {
   assert.equal(changed.model.blocks.find((b) => b.kind === 'input').value, 31);
   assert.equal(changed.model.blocks.length, 2);
   assert.ok(!JSON.stringify(changed).includes(secret));
+  const oven = physicalExample((en) => en, 'oven');
+  const bound = editBlock(oven, 'n2', { thingId: equipmentId, feature: 'power' });
+  await client.publish(changed, bound, policyId);
+  await open();
+  await fill('Model Twin ID', id);
+  await click('Read');
+  await click('Use remote');
+  await page.locator('[data-block="n2"]').filter({ hasText: '18 kW' }).waitFor();
+  await open();
+  await click('Read signals');
+  await click('Read');
+  await seen('31 kW');
+  await click('Apply locally');
+  await page.locator('[data-block="n2"]').filter({ hasText: '31 kW' }).waitFor();
+  await click('Run');
+  await page.locator('[data-block="n3"]').filter({ hasText: '23.25 kWh' }).waitFor();
+  await click('Pin baseline');
+  await page.getByRole('button', { name: 'Unpin baseline' }).waitFor();
+  await click('Compare measurements');
+  await fill('Time series', 'time,value\n0,20\n30,195');
+  await click('Apply');
+  await page.locator('.phys-error-csv').waitFor();
+  await open();
+  await fill('Model Twin ID', id);
+  await click('Read');
+  await click('Update model');
+  await seen('In sync');
+  await click('Close');
+  const thermal = (await client.inspect(id)).model;
+  assert.deepEqual(thermal, editBlock(bound, 'n2', { value: 31 }));
+  assert.ok(Math.abs(execute(thermal).series.get('n3').at(-1) - 23.25) < 1e-8);
+  console.log(
+    'ok  continuous drawing, timed heater after snapshot, local observations and baseline kept private',
+  );
   const payload = await page.evaluate(
     () =>
       new Promise((resolve, reject) => {

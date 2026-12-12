@@ -2,19 +2,23 @@ import { addLink, blank, continuous, newBlock, type Blueprint, type Block } from
 import type { Translate } from '../ui/language';
 
 // All examples are local, synthetic initial-value problems.
-export type PhysicalExample = 'oven' | 'oscillator' | 'inspection';
+export type PhysicalExample = 'oven' | 'oscillator' | 'inspection' | 'tank';
 export function physicalExample(t: Translate, kind: PhysicalExample): Blueprint {
   const title =
-    kind === 'oscillator'
-      ? t('Damped oscillator', 'Затухающие колебания', 'Сөнетін тербеліс')
-      : kind === 'inspection'
-        ? t('Oven · Quality checks', 'Печь · Контроль качества', 'Пеш · Сапаны бақылау')
-        : t('Oven · Heating and cooling', 'Печь · Нагрев и остывание', 'Пеш · Қыздыру және суыту');
+    kind === 'tank'
+      ? t('Tank · Level control', 'Резервуар · Уровень', 'Резервуар · Деңгей')
+      : kind === 'oscillator'
+        ? t('Damped oscillator', 'Затухающие колебания', 'Сөнетін тербеліс')
+        : kind === 'inspection'
+          ? t('Oven · Quality checks', 'Печь · Контроль качества', 'Пеш · Сапаны бақылау')
+          : t('Oven · Heating and cooling', 'Печь · Нагрев и остывание', 'Пеш · Қыздыру және суыту');
   let doc = continuous(
     blank(title),
-    kind === 'oscillator'
-      ? { unit: 's', duration: 16, maxStep: 0.25, samples: 401 }
-      : { unit: 'min', duration: 120, maxStep: 3, samples: 241 },
+    kind === 'tank'
+      ? { unit: 'min', duration: 100, maxStep: 0.5, samples: 501 }
+      : kind === 'oscillator'
+        ? { unit: 's', duration: 16, maxStep: 0.25, samples: 401 }
+        : { unit: 'min', duration: 120, maxStep: 3, samples: 241 },
   );
   function block(kind: Block['kind'], name: string, x: number, y: number, fields: Partial<Block>) {
     const node = { ...newBlock(doc, kind, name, x * 302, y * 192), ...fields };
@@ -23,6 +27,76 @@ export function physicalExample(t: Translate, kind: PhysicalExample): Blueprint 
   }
   function wire(a: Block, b: Block, weight?: string) {
     doc = addLink(doc, a.id, b.id, weight === undefined ? 'signal' : 'flow', weight);
+  }
+  if (kind === 'tank') {
+    const level = block('state', t('Level', 'Уровень', 'Деңгей'), 1, 1, {
+      asset: 'fuel',
+      symbol: 'level',
+      unit: 'm',
+      value: 1.2,
+      expr: '(pump - demand) / 2',
+      description: t(
+        'Ideal tank with a constant cross-section of 2 m². The PI controller sets the simulated inflow. No dry tank or overflow model.',
+        'Идеальный резервуар с сечением 2 м². ПИ-регулятор управляет расчётным притоком. Опустошение и перелив не моделируются.',
+        'Қимасы 2 м² идеал резервуар. ПИ реттегіші модельдегі ағынды басқарады. Босау мен артық толу ескерілмейді.',
+      ),
+    });
+    const target = block('input', t('Setpoint', 'Задание', 'Мақсат'), 0, 0, {
+      symbol: 'target',
+      unit: 'm',
+      value: 1.2,
+      profile: {
+        mode: 'hold',
+        points: [
+          { time: 10, value: 1.6 },
+          { time: 65, value: 1.25 },
+        ],
+      },
+    });
+    const demand = block('input', t('Withdrawal', 'Отток', 'Шығыс'), 0, 1, {
+      symbol: 'demand',
+      unit: 'm³/min',
+      value: 0.09,
+      profile: { mode: 'hold', points: [{ time: 38, value: 0.14 }] },
+    });
+    const error = block('formula', t('Level error', 'Ошибка', 'Қате'), 1, 0, {
+      symbol: 'err',
+      unit: 'm',
+      expr: 'target - level',
+    });
+    const sum = block('state', t('Error integral', 'Интеграл', 'Интеграл'), 2, 0, {
+      symbol: 'I',
+      unit: 'm·min',
+      value: 1,
+      expr: 'err',
+    });
+    const pump = block('formula', t('Pump flow', 'Приток', 'Кіріс'), 2, 1, {
+      symbol: 'pump',
+      unit: 'm³/min',
+      expr: 'clamp(Kp * err + Ki * I, 0, 0.5)',
+      description: t(
+        'Illustrative PI law with a flow limit. The integral continues to accumulate during saturation.',
+        'Учебный ПИ-регулятор с ограничением расхода. При насыщении интеграл продолжает накапливаться.',
+        'Шығыны шектелген ПИ реттегіші. Шектеу кезінде де интеграл жинала береді.',
+      ),
+    });
+    const gain = block('input', t('P gain', 'Коэф. П', 'П коэфф.'), 3, 0, {
+      symbol: 'Kp',
+      unit: 'm²/min',
+      value: 0.65,
+    });
+    const integral = block('input', t('I gain', 'Коэф. И', 'И коэфф.'), 3, 1, {
+      symbol: 'Ki',
+      unit: 'm²/min²',
+      value: 0.09,
+    });
+    wire(level, error);
+    wire(target, error);
+    wire(error, sum);
+    for (const input of [error, sum, gain, integral]) wire(input, pump);
+    wire(demand, level);
+    wire(pump, level);
+    return doc;
   }
   if (kind === 'oscillator') {
     const position = block('state', t('Position', 'Смещение', 'Ығысу'), 0, 1, {

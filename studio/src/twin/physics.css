@@ -428,13 +428,70 @@
   height: 14px;
   flex-shrink: 0;
 }
-.phys-legend button::before {
+.phys-legend .phys-error-csv::before {
   content: '';
   height: 8px;
   width: 8px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 2px solid currentColor;
+}
+.phys-legend .phys-fit-button {
+  color: var(--teal);
+  font-weight: 600;
+}
+.phys-calibration fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.phys-calibration fieldset .tb-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.phys-fit-table {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) repeat(2, minmax(0, 0.8fr));
+  gap: 11px 7px;
+  margin-top: 16px;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: right;
+  align-items: center;
+  padding: 11px 14px;
+  background: var(--tint);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.phys-fit-table div {
+  display: contents;
+}
+.phys-fit-table b:first-child,
+.phys-fit-table span {
+  text-align: left;
+}
+.phys-fit-table small {
+  display: block;
+  margin-top: 3px;
+}
+.phys-fit-table .better {
+  color: var(--teal);
+}
+.phys-fit-table .worse {
+  color: var(--amber);
+}
+.phys-fit .alert {
+  margin-top: 10px;
+}
+@media (max-width: 550px) {
+  .phys-calibration fieldset .tb-pair {
+    grid-template-columns: 1fr;
+  }
+  .phys-fit-table {
+    font-size: 11.5px;
+    padding: 10px 6px;
+    gap: 9px 5px;
+  }
 }
 .phys-pinned {
   color: #7059bf;

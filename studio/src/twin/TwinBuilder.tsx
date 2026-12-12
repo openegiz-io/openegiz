@@ -39,6 +39,7 @@ import {
   addLink,
   blank,
   continuous,
+  timeScale,
   linkIssue,
   newBlock,
   parseBlueprint,
@@ -54,7 +55,6 @@ import { physicalExample } from './physics';
 import { intervals, type Threshold } from './intervals';
 import { ContinuousResults } from './ContinuousResults';
 import { nearestIndex } from './traces';
-import { timeScale } from './model';
 import { Canvas } from './Canvas';
 import { Parts } from './Parts';
 import { Library } from './Library';
@@ -685,6 +685,12 @@ function Editor({ project, log, update, create }: Props) {
               seek={seek}
               selected={ids[0]}
               process={toProcess}
+              apply={(next) => {
+                change(next);
+                const checked = execute(next);
+                evaluate(checked);
+                seek((checked.trajectory?.times.length ?? 1) - 1);
+              }}
               busy={pending}
               close={() => evaluate(null)}
             />

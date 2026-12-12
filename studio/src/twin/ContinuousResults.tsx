@@ -12,6 +12,7 @@ import {
   PinOff,
   Play,
   RotateCcw,
+  SlidersHorizontal,
   X,
   ZoomIn,
   ZoomOut,
@@ -27,6 +28,8 @@ import { timeUnit } from './terms';
 import { ThresholdDialog } from './ThresholdDialog';
 import type { Threshold } from './intervals';
 import { TraceDialog } from './TraceDialog';
+import { CalibrationDialog } from './CalibrationDialog';
+import { candidates } from './calibration';
 import { errorsCsv, interpolate, nearestIndex, residuals, trajectoryCsv } from './traces';
 
 type Props = {
@@ -40,8 +43,9 @@ type Props = {
   busy: boolean;
   close: () => void;
   process: (rule: Threshold) => Promise<void>;
+  apply: (model: Blueprint) => void;
 };
-type Pane = 'metrics' | 'measure' | 'threshold' | null;
+type Pane = 'metrics' | 'measure' | 'threshold' | 'fit' | null;
 function trace(block: Block, result: Evaluation): Trace {
   return {
     values: result.series.get(block.id)!,
@@ -143,6 +147,7 @@ export function ContinuousResults({
   update,
   busy,
   process,
+  apply,
 }: Props) {
   const { t, precise, error } = useWords();
   const clock = doc.clock!;
@@ -153,7 +158,11 @@ export function ContinuousResults({
   const [active, choose] = useState(
     () => states.find((b) => b.id === selected)?.id ?? states[0]?.id ?? options[0].id,
   );
-  const [overlay, compare] = useState(() => states.find((b) => b.id !== active)?.id ?? '');
+  const [overlay, compare] = useState(() => {
+    const primary = options.find((b) => b.id === active)!;
+    const target = options.find((b) => b.id !== active && b.profile && b.unit === primary.unit && b.unit);
+    return target?.id ?? states.find((b) => b.id !== active)?.id ?? '';
+  });
   const [pane, open] = useState<Pane>(null);
   const [expanded, enlarge] = useState(false);
   const [zoom, magnify] = useState(1);
@@ -208,6 +217,10 @@ export function ContinuousResults({
       : undefined;
   const original = reference ? interpolate(reference.times, reference.values, instant, reference.hold) : null;
   const observation = project.observations;
+  const canFit = useMemo(
+    () => !!observation && candidates(doc, block.id).length > 0,
+    [observation, doc, block.id],
+  );
   const fit = useMemo(
     () =>
       block.kind === 'state' &&
@@ -335,6 +348,7 @@ export function ContinuousResults({
           )}
           {fit ? (
             <button
+              className="phys-error-csv"
               onClick={() => download(doc.name + '-errors.csv', '\uFEFF' + errorsCsv(fit, clock))}
               title={t('Download errors CSV', 'Скачать ошибки CSV', 'Қате CSV жүктеу')}
             >
@@ -352,6 +366,12 @@ export function ContinuousResults({
               )}
             </span>
           ) : null}
+          {fit && fit.rows.length >= 4 && canFit && (
+            <button className="phys-fit-button" onClick={() => dialog('fit')}>
+              <SlidersHorizontal />
+              {t('Fit a parameter', 'Подобрать параметр', 'Параметрді таңдау')}
+            </button>
+          )}
         </div>
       )}
       <Scope
@@ -460,6 +480,18 @@ export function ContinuousResults({
         </div>
       )}
       {pane === 'metrics' && <Diagnostics doc={doc} result={result} choice={block} close={dismiss} />}
+      {pane === 'fit' && observation && (
+        <CalibrationDialog
+          doc={doc}
+          state={block}
+          observations={observation}
+          apply={(next) => {
+            dismiss();
+            apply(next);
+          }}
+          close={dismiss}
+        />
+      )}
       {pane === 'measure' && (
         <TraceDialog
           purpose="observation"
